@@ -117,6 +117,23 @@
   #modal-btn, #modal-cancel { margin-top: 12px; width: 100%; border: 2px solid var(--edge); background: #ffe39a; border-radius: 12px; padding: 6px 0 4px; font-weight: 800; font-size: 18px; box-shadow: 0 3px 0 rgba(90,58,40,.3); }
   #modal-cancel { margin-top: 6px; background: var(--paper2); font-size: 15px; }
   @keyframes popin { from { transform: rotate(-.6deg) translateY(30px) scale(.9); opacity: 0; } }
+  #pname { font-weight: 800; font-size: 13px; line-height: 1.1; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; pointer-events: auto; }
+  #btn-acct.in { background: #ffe39a; }
+  #acct { position: fixed; inset: 0; z-index: 31; display: none; place-items: center; background: rgba(60,36,24,.35); padding: 16px; }
+  #acct.on { display: grid; }
+  #acct-body { position: relative; width: min(380px, 100%); padding: 16px 18px 14px; transform: rotate(.5deg); animation: popin .4s cubic-bezier(.3,1.6,.5,1); display: flex; flex-direction: column; gap: 8px; }
+  #acct-body h2 { margin: 0; font-size: 23px; padding-right: 30px; }
+  #acct-body p { margin: 0; font-size: 14.5px; line-height: 1.35; color: var(--ink2); }
+  #acct-body small { font-size: 12.5px; color: var(--ink2); text-align: center; }
+  #acct-body input { font: inherit; font-size: 16px; font-weight: 700; color: var(--ink); background: #fffaf0; border: 2px solid var(--edge); border-radius: 11px; padding: 7px 12px 5px; outline: none; user-select: text; -webkit-user-select: text; }
+  #acct-body input:focus { border-color: var(--coral); box-shadow: 0 0 0 3px rgba(217,100,74,.2); }
+  #acct-body button { border: 2px solid var(--edge); background: var(--paper2); border-radius: 12px; padding: 6px 0 4px; font-weight: 800; font-size: 16px; box-shadow: 0 2px 0 rgba(90,58,40,.3); }
+  #acct-body button.pri { background: #ffe39a; font-size: 18px; }
+  #acct-body button.link { background: none; border: 0; box-shadow: none; color: var(--coral); font-size: 14.5px; padding: 2px 0; }
+  #acct-body button.x { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; padding: 0; font-size: 15px; }
+  #acct-body button:disabled { opacity: .55; cursor: default; }
+  #acct-body .err { color: #c0392b; font-weight: 700; font-size: 14px; min-height: 0; }
+  #acct-body .err:empty { display: none; }
   #loading { position: fixed; inset: 0; display: grid; place-items: center; z-index: 40; background: var(--bg); font-weight: 800; font-size: 22px; color: var(--ink); transition: opacity .6s; }
   #loading.gone { opacity: 0; pointer-events: none; }
   #loading .paw { display: inline-block; animation: bob 1s ease-in-out infinite; }
@@ -146,13 +163,14 @@
 <div id="hud">
   <div id="left">
     <div id="wallet" class="card"><div class="fish">🪙</div><div id="coins">0</div></div>
-    <div id="level" class="card"><div class="star" id="lvl">1</div><div id="xpbar"><i></i></div></div>
+    <div id="level" class="card"><div class="star" id="lvl">1</div><div><div id="pname" title="Tài khoản">Khách</div><div id="xpbar"><i></i></div></div></div>
   </div>
   <div class="title">Làng Mèo Giấy</div>
   <div id="right">
     <div class="tools">
       <button id="btn-music" class="card" title="Nhạc nền" aria-label="Bật/tắt nhạc nền">🎵</button>
       <button id="btn-sound" class="card" title="Âm thanh" aria-label="Bật/tắt âm thanh">🔔</button>
+      <button id="btn-acct" class="card" title="Tài khoản" aria-label="Tài khoản và tên người chơi">👤</button>
       <button id="btn-help" class="card" title="Cách chơi" aria-label="Cách chơi">❔</button>
     </div>
     <canvas id="mini" width="336" height="220" title="Bản đồ thung lũng: chạm để tới"></canvas>
@@ -173,6 +191,7 @@
   <button data-k="cats"><span>🐱</span>Mèo</button>
   <button id="btn-home"><span>🏡</span>Về làng</button>
 </div>
+<div id="acct"><div id="acct-body" class="card"></div></div>
 <div id="modal"><div class="card"><h2 id="modal-title"></h2><div id="modal-body"></div><button id="modal-btn">OK</button><button id="modal-cancel">Để sau</button></div></div>
 <script>addEventListener('unhandledrejection',(e)=>{const l=document.getElementById('loading');if(l&&!l.classList.contains('gone')){console.error(e.reason);l.innerHTML='<div style="text-align:center;padding:20px">Không mở được làng giấy 😿<br><small>Trình duyệt cần hỗ trợ WebGL2.</small></div>';}});</script>
 <script type="module">
@@ -1857,8 +1876,8 @@ function paperLightsChunk() {
     return src;
   }
   const end = src.indexOf(";", at) + 1;
-  const call = src.slice(at + "directLight.color *= ".length, end);
-  lightsPatched = src.slice(0, at) + "gPaperShadow = " + call + "\n#ifdef PAPERCRAFT_PCSS\ngPaperShadowT = orLitT;\n#else\ngPaperShadowT = gPaperShadow;\n#endif\n" + src.slice(end);
+  const call2 = src.slice(at + "directLight.color *= ".length, end);
+  lightsPatched = src.slice(0, at) + "gPaperShadow = " + call2 + "\n#ifdef PAPERCRAFT_PCSS\ngPaperShadowT = orLitT;\n#else\ngPaperShadowT = gPaperShadow;\n#endif\n" + src.slice(end);
   return lightsPatched;
 }
 function paperMaterial({ color = "#ffffff", map = null, normalMap: normalMap2 = null, normalScale = 0.4, side = THREE.FrontSide, emissive = null, emissiveIntensity = 1, vertexColors = false, alphaTest = 0 } = {}) {
@@ -4564,7 +4583,7 @@ function createHarness({
     }
     function clips(n = 24) {
       if (!hero) return [];
-      const found = /* @__PURE__ */ new Map(), stride = H2.heroStride, keep = [walked, gait];
+      const found = /* @__PURE__ */ new Map(), stride = H2.heroStride, keep2 = [walked, gait];
       const scan = (at) => {
         for (const c of cardClips(hero.group)) {
           const k = `${c.a} / ${c.b}`;
@@ -4578,7 +4597,7 @@ function createHarness({
         stride(w, 1);
         scan(`walking ${w.toFixed(1)}`);
       }
-      if (stride) stride(keep[0], keep[1]);
+      if (stride) stride(keep2[0], keep2[1]);
       return [...found.values()];
     }
     const heroClips = clips();
@@ -5770,10 +5789,10 @@ function createWorld(H2) {
   const ROADS = Object.values(roads);
   const plazaD = (x, z) => Math.hypot((x - PLAZA2.x) / PLAZA2.rx, (z - PLAZA2.z) / PLAZA2.rz);
   const lakeD = (x, z) => Math.hypot((x - LAKE.x) / LAKE.rx, (z - LAKE.z) / LAKE.rz);
-  const keep = [];
-  const mark = (x, z, r) => keep.push([x, z, r]);
+  const keep2 = [];
+  const mark = (x, z, r) => keep2.push([x, z, r]);
   const inField = (x, z, m) => FIELDS.some((f) => Math.abs(x - f.cx) < 8.4 + m && z - f.cz < 6.5 + m && f.cz - z < 4.4 + m);
-  const free = (x, z, m = 0) => plazaD(x, z) > 1.12 + m * 0.05 && lakeD(x, z) > 1.12 + m * 0.06 && Math.abs(x - riverX(z)) > RIVER_W + 1.2 + m && ROADS.every((p) => p.dist(x, z) > 2.2 + m) && !inField(x, z, m) && keep.every(([kx, kz, r]) => Math.hypot(x - kx, z - kz) > r + m);
+  const free = (x, z, m = 0) => plazaD(x, z) > 1.12 + m * 0.05 && lakeD(x, z) > 1.12 + m * 0.06 && Math.abs(x - riverX(z)) > RIVER_W + 1.2 + m && ROADS.every((p) => p.dist(x, z) > 2.2 + m) && !inField(x, z, m) && keep2.every(([kx, kz, r]) => Math.hypot(x - kx, z - kz) > r + m);
   mark(...MAKER_AT.feed, 5.5);
   mark(MAKER_AT.coop[0], MAKER_AT.coop[1] + 1, 6.8);
   mark(MAKER_AT.cow[0], MAKER_AT.cow[1] + 1.5, 7.8);
@@ -7250,6 +7269,117 @@ var FeltPianoPlayer = class {
   }
 };
 
+// config.js
+var SUPABASE = {
+  url: "",
+  anonKey: ""
+};
+
+// account.js
+var SESSION_KEY = "lmg-session";
+var MAIL_DOMAIN = "player.cookiebuy.com";
+var enabled = () => !!(SUPABASE.url && SUPABASE.anonKey);
+var session = null;
+try {
+  session = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+} catch {
+  session = null;
+}
+var keep = (s) => {
+  session = s;
+  try {
+    s ? localStorage.setItem(SESSION_KEY, JSON.stringify(s)) : localStorage.removeItem(SESSION_KEY);
+  } catch {
+  }
+};
+var normUser = (u) => String(u || "").trim().toLowerCase();
+function checkUser(u) {
+  u = normUser(u);
+  if (!/^[a-z0-9_]{3,20}$/.test(u)) return "T\xEAn \u0111\u0103ng nh\u1EADp 3\u201320 k\xFD t\u1EF1, ch\u1EC9 g\u1ED3m ch\u1EEF kh\xF4ng d\u1EA5u, s\u1ED1 v\xE0 d\u1EA5u _";
+  return "";
+}
+var checkPass = (p) => String(p || "").length < 6 ? "M\u1EADt kh\u1EA9u c\u1EA7n \xEDt nh\u1EA5t 6 k\xFD t\u1EF1" : "";
+var MSG = {
+  invalid_credentials: "Sai t\xEAn \u0111\u0103ng nh\u1EADp ho\u1EB7c m\u1EADt kh\u1EA9u",
+  user_already_exists: "T\xEAn \u0111\u0103ng nh\u1EADp n\xE0y \u0111\xE3 c\xF3 ng\u01B0\u1EDDi d\xF9ng",
+  weak_password: "M\u1EADt kh\u1EA9u qu\xE1 y\u1EBFu, th\u1EED m\u1EADt kh\u1EA9u d\xE0i h\u01A1n",
+  over_request_rate_limit: "Th\u1EED l\u1EA1i sau \xEDt ph\xFAt nh\xE9",
+  over_email_send_rate_limit: "Th\u1EED l\u1EA1i sau \xEDt ph\xFAt nh\xE9",
+  email_not_confirmed: "T\xE0i kho\u1EA3n ch\u01B0a \u0111\u01B0\u1EE3c k\xEDch ho\u1EA1t"
+};
+async function call(path, { method = "GET", body, auth = false, headers = {}, keepalive = false } = {}) {
+  const h = { apikey: SUPABASE.anonKey, "Content-Type": "application/json", ...headers };
+  if (auth) h.Authorization = "Bearer " + await token();
+  let r;
+  try {
+    r = await fetch(SUPABASE.url + path, { method, headers: h, body: body ? JSON.stringify(body) : void 0, keepalive });
+  } catch {
+    throw new Error("Kh\xF4ng k\u1EBFt n\u1ED1i \u0111\u01B0\u1EE3c m\xE1y ch\u1EE7, ki\u1EC3m tra m\u1EA1ng nh\xE9");
+  }
+  const txt = await r.text();
+  let j = null;
+  try {
+    j = txt ? JSON.parse(txt) : null;
+  } catch {
+    j = null;
+  }
+  if (!r.ok) {
+    const code = j?.error_code || j?.code || j?.error;
+    throw new Error(MSG[code] || (/already registered/i.test(j?.msg || "") ? MSG.user_already_exists : /invalid login/i.test(j?.msg || j?.error_description || "") ? MSG.invalid_credentials : "C\xF3 l\u1ED7i x\u1EA3y ra, th\u1EED l\u1EA1i sau nh\xE9"));
+  }
+  return j;
+}
+var store = (j, user) => {
+  if (!j?.access_token) throw new Error("Kh\xF4ng \u0111\u0103ng nh\u1EADp \u0111\u01B0\u1EE3c, th\u1EED l\u1EA1i sau nh\xE9");
+  keep({ access: j.access_token, refresh: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1e3, id: j.user?.id, user });
+  return session;
+};
+async function token() {
+  if (!session) throw new Error("Ch\u01B0a \u0111\u0103ng nh\u1EADp");
+  if (Date.now() < session.exp - 6e4) return session.access;
+  const r = await fetch(SUPABASE.url + "/auth/v1/token?grant_type=refresh_token", { method: "POST", headers: { apikey: SUPABASE.anonKey, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: session.refresh }) });
+  if (!r.ok) {
+    if (r.status === 400 || r.status === 401) keep(null);
+    throw new Error("Phi\xEAn \u0111\u0103ng nh\u1EADp \u0111\xE3 h\u1EBFt, \u0111\u0103ng nh\u1EADp l\u1EA1i nh\xE9");
+  }
+  const j = await r.json();
+  store(j, session.user);
+  return session.access;
+}
+var current = () => session ? { id: session.id, user: session.user } : null;
+async function signUp(user, pass) {
+  user = normUser(user);
+  const e = checkUser(user) || checkPass(pass);
+  if (e) throw new Error(e);
+  const j = await call("/auth/v1/signup", { method: "POST", body: { email: `${user}@${MAIL_DOMAIN}`, password: pass, data: { username: user } } });
+  if (!j?.access_token) throw new Error("\u0110\xE3 t\u1EA1o t\xE0i kho\u1EA3n nh\u01B0ng ch\u01B0a \u0111\u0103ng nh\u1EADp \u0111\u01B0\u1EE3c. H\xE3y \u0111\u0103ng nh\u1EADp l\u1EA1i");
+  return store(j, user);
+}
+async function signIn(user, pass) {
+  user = normUser(user);
+  if (checkUser(user) || !pass) throw new Error("Sai t\xEAn \u0111\u0103ng nh\u1EADp ho\u1EB7c m\u1EADt kh\u1EA9u");
+  return store(await call("/auth/v1/token?grant_type=password", { method: "POST", body: { email: `${user}@${MAIL_DOMAIN}`, password: pass } }), user);
+}
+function signOut() {
+  const s = session;
+  keep(null);
+  if (s) fetch(SUPABASE.url + "/auth/v1/logout", { method: "POST", headers: { apikey: SUPABASE.anonKey, Authorization: "Bearer " + s.access } }).catch(() => {
+  });
+}
+async function loadSave() {
+  const rows = await call(`/rest/v1/saves?select=name,data,xp,updated_at&user_id=eq.${session.id}`, { auth: true });
+  return rows && rows[0] ? rows[0] : null;
+}
+async function pushSave(name, data, xp, keepalive = false) {
+  await call("/rest/v1/saves?on_conflict=user_id", {
+    method: "POST",
+    auth: true,
+    keepalive,
+    headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+    body: { user_id: session.id, name: String(name || "").slice(0, 24), data, xp: Math.floor(xp), updated_at: (/* @__PURE__ */ new Date()).toISOString() }
+  });
+}
+
 // main.js
 var ITEMS = {
   wheat: { n: "L\xFAa m\xEC", i: "\u{1F33E}", v: 2 },
@@ -7328,7 +7458,9 @@ var fresh = () => ({
   music: true,
   seenHelp: false,
   last: Date.now(),
-  cam: null
+  cam: null,
+  name: "",
+  owner: null
 });
 var S = fresh();
 try {
@@ -7770,7 +7902,7 @@ function deliver(i) {
   addXP(o.xp, W.BOARD[0], W.BOARD[1]);
   S.orders[i] = newOrder();
   bell(76);
-  toast(`${o.who} r\u1EA5t vui! +${coins} \u{1FA99}`);
+  toast(`${o.who} c\u1EA3m \u01A1n ${S.name || "b\u1EA1n"}! +${coins} \u{1FA99}`);
   save();
   refreshSheet();
 }
@@ -7866,15 +7998,17 @@ H.setCameraController((t, dt, c) => {
   }
 });
 if (!S.seenHelp) {
-  showHelp();
+  showHelp(() => {
+    if (!S.name) openAccount("name");
+  });
   S.seenHelp = true;
   save();
 } else {
   const ready = Object.keys(MK).reduce((a, id) => a + (S.mk[id].own ? jobsDone(id) : 0), 0), ripe = S.plots.filter((_, i) => plotState(i) === "ripe").length;
-  if (ready || ripe) toast(`Ch\xE0o m\u1EEBng tr\u1EDF l\u1EA1i! ${ripe ? ripe + " lu\u1ED1ng \u0111\xE3 ch\xEDn" : ""}${ripe && ready ? ", " : ""}${ready ? ready + " m\u1EBB h\xE0ng \u0111\xE3 xong" : ""} \u{1F43E}`);
+  if (ready || ripe) toast(`Ch\xE0o m\u1EEBng ${S.name ? S.name + " " : ""}tr\u1EDF l\u1EA1i! ${ripe ? ripe + " lu\u1ED1ng \u0111\xE3 ch\xEDn" : ""}${ripe && ready ? ", " : ""}${ready ? ready + " m\u1EBB h\xE0ng \u0111\xE3 xong" : ""} \u{1F43E}`);
 }
-function showHelp() {
-  showModal("L\xE0ng M\xE8o Gi\u1EA5y \u{1F431}", "M\u1ED9t thung l\u0169ng gi\u1EA5y g\u1EA5p, n\u01A1i c\xE1c b\xE9 m\xE8o tr\u1ED3ng tr\u1ECDt, nu\xF4i g\xE0 b\xF2 v\xE0 n\u1EA5u m\xF3n ngon.<br><br>\u2022 <b>K\xE9o m\xE0n h\xECnh</b> \u0111\u1EC3 \u0111i kh\u1EAFp thung l\u0169ng; gi\u1EA5y ch\u1EC9 m\u1EDF ra \u1EDF n\u01A1i b\u1EA1n nh\xECn t\u1EDBi.<br>\u2022 <b>Ch\u1EA1m lu\u1ED1ng \u0111\u1EA5t</b> \u0111\u1EC3 gieo h\u1EA1t, ch\u1EA1m l\u1EA7n n\u1EEFa khi ch\xEDn \u0111\u1EC3 thu ho\u1EA1ch.<br>\u2022 <b>Ch\u1EA1m chu\u1ED3ng, m\xE1y xay, qu\u1EA7y b\u1EBFp</b> \u0111\u1EC3 l\xE0m h\xE0ng.<br>\u2022 Mang h\xE0ng t\u1EDBi <b>b\u1EA3ng \u0111\u01A1n h\xE0ng</b> \u0111\u1EC3 \u0111\u1ED5i l\u1EA5y xu v\xE0 sao.<br>\u2022 C\xF3 10 b\xE9 <b>m\xE8o hoang</b> tr\u1ED1n quanh thung l\u0169ng: t\xECm b\xE9 v\xE0 mang m\xF3n b\xE9 th\xEDch \u0111\u1EC3 \u0111\xF3n v\u1EC1 l\xE0ng.", "B\u1EAFt \u0111\u1EA7u th\xF4i!");
+function showHelp(then = null) {
+  showModal("L\xE0ng M\xE8o Gi\u1EA5y \u{1F431}", "M\u1ED9t thung l\u0169ng gi\u1EA5y g\u1EA5p, n\u01A1i c\xE1c b\xE9 m\xE8o tr\u1ED3ng tr\u1ECDt, nu\xF4i g\xE0 b\xF2 v\xE0 n\u1EA5u m\xF3n ngon.<br><br>\u2022 <b>K\xE9o m\xE0n h\xECnh</b> \u0111\u1EC3 \u0111i kh\u1EAFp thung l\u0169ng; gi\u1EA5y ch\u1EC9 m\u1EDF ra \u1EDF n\u01A1i b\u1EA1n nh\xECn t\u1EDBi.<br>\u2022 <b>Ch\u1EA1m lu\u1ED1ng \u0111\u1EA5t</b> \u0111\u1EC3 gieo h\u1EA1t, ch\u1EA1m l\u1EA7n n\u1EEFa khi ch\xEDn \u0111\u1EC3 thu ho\u1EA1ch.<br>\u2022 <b>Ch\u1EA1m chu\u1ED3ng, m\xE1y xay, qu\u1EA7y b\u1EBFp</b> \u0111\u1EC3 l\xE0m h\xE0ng.<br>\u2022 Mang h\xE0ng t\u1EDBi <b>b\u1EA3ng \u0111\u01A1n h\xE0ng</b> \u0111\u1EC3 \u0111\u1ED5i l\u1EA5y xu v\xE0 sao.<br>\u2022 C\xF3 10 b\xE9 <b>m\xE8o hoang</b> tr\u1ED1n quanh thung l\u0169ng: t\xECm b\xE9 v\xE0 mang m\xF3n b\xE9 th\xEDch \u0111\u1EC3 \u0111\xF3n v\u1EC1 l\xE0ng.", "B\u1EAFt \u0111\u1EA7u th\xF4i!", typeof then === "function" ? then : null);
 }
 var PLAZA = W.PLAZA;
 var rndPlaza = () => {
@@ -8424,7 +8558,201 @@ mBtn.addEventListener("click", () => {
   if (S.music) music.start();
   else music.stop();
 });
-$("#btn-help").addEventListener("click", showHelp);
+$("#btn-help").addEventListener("click", () => showHelp());
+var acctEl = $("#acct");
+var acctBody = $("#acct-body");
+var cleanName = (v) => String(v || "").replace(/[<>&"]/g, "").replace(/\s+/g, " ").trim().slice(0, 24);
+function paintName() {
+  $("#pname").textContent = S.name || "Kh\xE1ch";
+  $("#btn-acct").classList.toggle("in", !!current());
+}
+var syncReady = false;
+var lastSig = "";
+var lastSyncAt = 0;
+var syncErr = "";
+var syncText = () => syncErr ? "\u26A0\uFE0F " + syncErr : lastSyncAt ? "\u0110\xE3 l\u01B0u l\xEAn m\xE2y l\xFAc " + new Date(lastSyncAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : "\u0110ang \u0111\u1ED3ng b\u1ED9\u2026";
+var sigOf = () => {
+  const { last, cam: c, ...rest } = S;
+  return JSON.stringify(rest);
+};
+async function pushNow(keepalive = false, force = false) {
+  const u = current();
+  if (!u || !syncReady || noSave) return;
+  S.owner = u.id;
+  const sig = sigOf();
+  if (!force && sig === lastSig) return;
+  save();
+  try {
+    await pushSave(S.name || u.user, JSON.parse(JSON.stringify(S)), S.xp, keepalive);
+    lastSig = sig;
+    lastSyncAt = Date.now();
+    syncErr = "";
+  } catch (x) {
+    syncErr = x.message;
+    if (!current()) paintName();
+  }
+  const st = $("#sync-st");
+  if (st) st.textContent = syncText();
+}
+function adoptRemote(data, id) {
+  noSave = true;
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...data, owner: id, seenHelp: true }));
+  } catch {
+  }
+  location.reload();
+}
+function openAccount(view) {
+  const u = current(), on = enabled();
+  view = view || (u ? "me" : on ? "login" : "name");
+  let h = "";
+  if (view === "name") {
+    h = `<h2>B\u1EA1n t\xEAn l\xE0 g\xEC? \u{1F431}</h2><p>C\xE1c b\xE9 m\xE8o v\xE0 kh\xE1ch trong l\xE0ng s\u1EBD g\u1ECDi b\u1EA1n b\u1EB1ng t\xEAn n\xE0y.</p>
+      <input id="f-name" maxlength="24" placeholder="T\xEAn c\u1EE7a b\u1EA1n" value="${esc(S.name)}"><div class="err" id="f-err"></div>
+      <button class="pri" data-a="save-name">L\u01B0u t\xEAn</button>${on && !u ? '<button class="link" data-a="signup">T\u1EA1o t\xE0i kho\u1EA3n \u0111\u1EC3 ch\u01A1i tr\xEAn nhi\u1EC1u m\xE1y</button><button class="link" data-a="login">\u0110\xE3 c\xF3 t\xE0i kho\u1EA3n? \u0110\u0103ng nh\u1EADp</button>' : ""}`;
+  } else if (view === "login" || view === "signup") {
+    const up = view === "signup";
+    h = `<h2>${up ? "T\u1EA1o t\xE0i kho\u1EA3n" : "\u0110\u0103ng nh\u1EADp"}</h2><p>${up ? "Ti\u1EBFn \u0111\u1ED9 s\u1EBD \u0111\u01B0\u1EE3c l\u01B0u l\xEAn m\xE2y, \u0111\u0103ng nh\u1EADp \u1EDF m\xE1y n\xE0o c\u0169ng ch\u01A1i ti\u1EBFp \u0111\u01B0\u1EE3c." : "Ch\u01A1i ti\u1EBFp ti\u1EBFn \u0111\u1ED9 \u0111\xE3 l\u01B0u trong t\xE0i kho\u1EA3n."}</p>
+      <input id="f-user" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="T\xEAn \u0111\u0103ng nh\u1EADp (ch\u1EEF kh\xF4ng d\u1EA5u, s\u1ED1, _)">
+      <input id="f-pass" type="password" autocomplete="${up ? "new-password" : "current-password"}" placeholder="M\u1EADt kh\u1EA9u (\xEDt nh\u1EA5t 6 k\xFD t\u1EF1)">
+      ${up ? `<input id="f-name" maxlength="24" placeholder="T\xEAn hi\u1EC3n th\u1ECB trong game" value="${esc(S.name)}">` : ""}
+      <div class="err" id="f-err"></div><button class="pri" data-a="${up ? "do-signup" : "do-login"}">${up ? "T\u1EA1o t\xE0i kho\u1EA3n" : "\u0110\u0103ng nh\u1EADp"}</button>
+      <button class="link" data-a="${up ? "login" : "signup"}">${up ? "\u0110\xE3 c\xF3 t\xE0i kho\u1EA3n? \u0110\u0103ng nh\u1EADp" : "Ch\u01B0a c\xF3 t\xE0i kho\u1EA3n? T\u1EA1o m\u1EDBi"}</button>
+      <small>${up ? "Ti\u1EBFn \u0111\u1ED9 \u0111ang ch\u01A1i tr\xEAn m\xE1y n\xE0y s\u1EBD \u0111\u01B0\u1EE3c l\u01B0u v\xE0o t\xE0i kho\u1EA3n m\u1EDBi." : "Ti\u1EBFn \u0111\u1ED9 kh\xE1ch tr\xEAn m\xE1y n\xE0y s\u1EBD \u0111\u01B0\u1EE3c thay b\u1EB1ng ti\u1EBFn \u0111\u1ED9 trong t\xE0i kho\u1EA3n."}</small>`;
+  } else {
+    h = `<h2>${esc(S.name || u.user)}</h2><p>T\xE0i kho\u1EA3n <b>${esc(u.user)}</b> \xB7 ti\u1EBFn \u0111\u1ED9 t\u1EF1 l\u01B0u l\xEAn m\xE2y.<br><small id="sync-st">${syncText()}</small></p>
+      <input id="f-name" maxlength="24" value="${esc(S.name)}" placeholder="T\xEAn hi\u1EC3n th\u1ECB"><div class="err" id="f-err"></div>
+      <button class="pri" data-a="save-name">\u0110\u1ED5i t\xEAn</button><button data-a="sync">L\u01B0u l\xEAn m\xE2y ngay</button><button class="link" data-a="logout">\u0110\u0103ng xu\u1EA5t</button>`;
+  }
+  acctBody.innerHTML = h + '<button class="x" data-a="close" aria-label="\u0110\xF3ng">\u2715</button>';
+  acctEl.classList.add("on");
+  setTimeout(() => acctBody.querySelector("input")?.focus(), 50);
+}
+var closeAccount = () => acctEl.classList.remove("on");
+acctEl.addEventListener("click", (e) => {
+  if (e.target === acctEl) closeAccount();
+});
+acctBody.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") acctBody.querySelector(".pri")?.click();
+  e.stopPropagation();
+});
+acctBody.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-a]");
+  if (!b || b.disabled) return;
+  const a = b.dataset.a, err = (m) => {
+    const el = $("#f-err");
+    if (el) el.textContent = m || "";
+  };
+  unlockAudio();
+  if (a === "close") return closeAccount();
+  if (a === "login" || a === "signup") return openAccount(a);
+  if (a === "save-name") {
+    const n = cleanName($("#f-name").value);
+    if (!n) return err("Nh\u1EADp t\xEAn c\u1EE7a b\u1EA1n nh\xE9");
+    S.name = n;
+    save();
+    paintName();
+    pushNow();
+    closeAccount();
+    bell(76);
+    toast(`Xin ch\xE0o ${n}! \u{1F43E}`);
+    return;
+  }
+  if (a === "logout") {
+    await pushNow(false, true);
+    signOut();
+    noSave = true;
+    try {
+      localStorage.removeItem(SAVE_KEY);
+    } catch {
+    }
+    location.reload();
+    return;
+  }
+  const btns = acctBody.querySelectorAll("button"), busy = (on) => btns.forEach((x) => {
+    x.disabled = on;
+  });
+  if (a === "sync") {
+    busy(true);
+    await pushNow(false, true);
+    busy(false);
+    if (!syncErr) toast("\u2601\uFE0F \u0110\xE3 l\u01B0u ti\u1EBFn \u0111\u1ED9 l\xEAn m\xE2y");
+    return;
+  }
+  if (a === "do-login" || a === "do-signup") {
+    const user = $("#f-user").value, pass = $("#f-pass").value;
+    err("");
+    busy(true);
+    try {
+      if (a === "do-signup") {
+        const n = cleanName($("#f-name")?.value);
+        const ses = await signUp(user, pass);
+        if (n) S.name = n;
+        else if (!S.name) S.name = ses.user;
+        syncReady = true;
+        await pushNow(false, true);
+        if (syncErr) throw new Error(syncErr);
+        paintName();
+        closeAccount();
+        bell(79);
+        toast(`\u{1F389} \u0110\xE3 t\u1EA1o t\xE0i kho\u1EA3n ${ses.user}. Ti\u1EBFn \u0111\u1ED9 s\u1EBD t\u1EF1 l\u01B0u l\xEAn m\xE2y!`);
+      } else {
+        const ses = await signIn(user, pass), r = await loadSave();
+        if (r && r.data) {
+          toast("\u0110ang t\u1EA3i ti\u1EBFn \u0111\u1ED9 c\u1EE7a b\u1EA1n\u2026");
+          adoptRemote(r.data, ses.id);
+          return;
+        }
+        syncReady = true;
+        await pushNow(false, true);
+        paintName();
+        closeAccount();
+        toast(`Ch\xE0o ${S.name || ses.user}! Ti\u1EBFn \u0111\u1ED9 \u0111\xE3 \u0111\u01B0\u1EE3c l\u01B0u l\xEAn m\xE2y \u2601\uFE0F`);
+      }
+    } catch (x) {
+      err(x.message);
+    }
+    busy(false);
+  }
+});
+$("#btn-acct").addEventListener("click", () => {
+  unlockAudio();
+  pluck(67, 0.06);
+  openAccount();
+});
+$("#pname").addEventListener("click", () => {
+  unlockAudio();
+  openAccount();
+});
+paintName();
+(async () => {
+  const u = current();
+  if (!u || !enabled()) return;
+  try {
+    const r = await loadSave();
+    if (r && r.data) {
+      let again = false;
+      try {
+        again = sessionStorage.getItem("lmg-acct-pull") === "1";
+        sessionStorage.setItem("lmg-acct-pull", "1");
+      } catch {
+      }
+      if (!again && (S.owner !== u.id || (+r.xp || 0) > S.xp || Date.parse(r.updated_at) > S.last + 5e3)) {
+        adoptRemote(r.data, u.id);
+        return;
+      }
+    }
+    syncReady = true;
+    pushNow(false, true);
+  } catch (x) {
+    syncErr = x.message;
+    if (!current()) {
+      paintName();
+      toast("Phi\xEAn \u0111\u0103ng nh\u1EADp \u0111\xE3 h\u1EBFt, ch\u1EA1m \u{1F464} \u0111\u1EC3 \u0111\u0103ng nh\u1EADp l\u1EA1i");
+    } else syncReady = true;
+  }
+})();
+setInterval(() => pushNow(), 2e4);
 var cloud = null;
 var cloudSaved = -1;
 var cloudBusy = false;
@@ -8477,11 +8805,13 @@ async function cloudPush() {
 addEventListener("pagehide", () => {
   save();
   cloudPush();
+  pushNow(true);
 });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     save();
     cloudPush();
+    pushNow(true);
   }
 });
 window.__game = { S, ITEMS, MK, W, H, cam, give, addXP, startJob, collect, plantField, harvestField, deliver, adopt, levelInfo, plotState, built: () => W.ents.filter((e) => e.built).length, reset: () => {
