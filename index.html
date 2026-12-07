@@ -169,6 +169,10 @@
   .lday { border: 2px solid rgba(90,58,40,.22); border-radius: 10px; padding: 3px 2px; text-align: center; background: var(--paper2, #fbf3e3); display: flex; flex-direction: column; align-items: center; }
   .lday small { font-size: 10px; font-weight: 800; color: var(--ink2, #7a5a44); } .lday span { font-size: 20px; } .lday b { font-size: 9.5px; line-height: 1.15; }
   .lday.now { border-color: #f2a930; background: #fff3cf; box-shadow: 0 0 0 2px #ffd66b; } .lday.got { opacity: .5; } .lday.got span::after { content: ' ✓'; font-size: 12px; }
+  .crates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 6px 0; }
+  .crate { border: 2px dashed rgba(90,58,40,.35); border-radius: 12px; background: #f3e4c4; padding: 6px 2px 4px; display: flex; flex-direction: column; align-items: center; font-weight: 800; }
+  .crate span { font-size: 26px; } .crate b { font-size: 13px; } .crate small { font-size: 11px; color: var(--ink2, #7a5a44); }
+  .crate.can { border: 2px solid #6fbf73; background: #eaf7e4; animation: gGlow2 1.2s ease-in-out infinite; } .crate.full { border: 2px solid #b08a50; background: #d9b878; opacity: .8; }
   .qbar { height: 7px; border-radius: 4px; background: rgba(90,58,40,.14); overflow: hidden; margin: 3px 0 2px; } .qbar i { display: block; height: 100%; background: #6fbf73; }
   #places { position: fixed; left: 10px; top: calc(170px + env(safe-area-inset-top)); bottom: 96px; width: min(300px, calc(100vw - 20px)); z-index: 14; display: none; flex-direction: column; padding: 8px 8px 6px; pointer-events: auto; }
   #places.on { display: flex; }
@@ -11308,6 +11312,86 @@ function deliver(i) {
   save();
   refreshSheet();
 }
+var TRUCK_GAP_SENT = 20 * 6e4;
+var TRUCK_GAP_MISSED = 10 * 6e4;
+function newTruck() {
+  const pool = itemsUnlocked().filter((k) => k !== "wood"), n = LV < 10 ? 4 : LV < 20 ? 5 : 6, lines = [];
+  for (let i = 0; i < n && pool.length; i++) {
+    const k = pool.splice(Math.floor(Math.random() * pool.length), 1)[0], v = ITEMS[k].v;
+    lines.push({ k, n: Math.max(2, Math.min(30, Math.round((24 + LV * 4) / v))), f: false });
+  }
+  const val = lines.reduce((a, l) => a + ITEMS[l.k].v * l.n, 0);
+  return { lines, ends: now() + (2 * 3600 + n * 1800) * 1e3, coins: Math.round(val * 2.4), xp: Math.round(val / 2) + 20, next: 0, who: ["\u{1F43B} G\u1EA5u M\u1EADt", "\u{1F98A} C\xE1o \u0110\u1ECF", "\u{1F418} Voi X\xE1m", "\u{1F992} H\u01B0\u01A1u Cao"][Math.floor(Math.random() * 4)] };
+}
+function truckTick() {
+  if (VISIT || LV < 3) return;
+  const T2 = S.truck;
+  if (!T2) {
+    S.truck = newTruck();
+    return;
+  }
+  if (T2.next) {
+    if (now() >= T2.next) {
+      S.truck = newTruck();
+      toast(`\u{1F69A} Xe t\u1EA3i c\u1EE7a ${S.truck.who} v\u1EEBa t\u1EDBi! M\u1EDF \u{1F4CB} \u0110\u01A1n h\xE0ng \u203A \u{1F69A} Xe t\u1EA3i`);
+      bell(81);
+      save();
+    }
+    return;
+  }
+  if (now() > T2.ends) {
+    T2.next = now() + TRUCK_GAP_MISSED;
+    T2.lines = [];
+    toast("\u{1F69A} Xe t\u1EA3i \u0111\xE3 h\u1EBFt gi\u1EDD ch\u1EDD v\xE0 r\u1EDDi \u0111i \xB7 xe m\u1EDBi s\u1EBD t\u1EDBi sau 10 ph\xFAt");
+    save();
+  }
+}
+var truckReady = () => !!S.truck && !S.truck.next && S.truck.lines.some((l) => !l.f && have(l.k) >= l.n);
+function fillCrate(i) {
+  const T2 = S.truck, l = T2?.lines[i];
+  if (!l || l.f || T2.next) return;
+  if (have(l.k) < l.n) {
+    toast(`C\xF2n thi\u1EBFu ${itemStr(l.k, l.n - have(l.k))}`);
+    return;
+  }
+  S.items[l.k] -= l.n;
+  l.f = true;
+  guideMark("crate");
+  pluck(72, 0.08);
+  float("\u{1F4E6}", W.BOARD[0], 4, W.BOARD[1], "spark");
+  if (T2.lines.every((x) => x.f)) toast("\u{1F4E6} \u0110\u1EE7 h\xE0ng r\u1ED3i! B\u1EA5m \u{1F69A} Cho xe ch\u1EA1y \u0111\u1EC3 nh\u1EADn th\u01B0\u1EDFng");
+  save();
+  refreshSheet(true);
+}
+function sendTruck() {
+  const T2 = S.truck;
+  if (!T2 || T2.next || !T2.lines.every((l) => l.f)) return;
+  earn(T2.coins);
+  addXP(T2.xp, W.BOARD[0], W.BOARD[1]);
+  give("wood", 5);
+  const g = takeGold(S, 1);
+  guideMark("truck");
+  T2.next = now() + TRUCK_GAP_SENT;
+  T2.lines = [];
+  bell(84);
+  setTimeout(() => bell(88), 200);
+  float(`+${fmt(T2.coins)} \u{1FA99}`, W.BOARD[0], 5, W.BOARD[1], "coin");
+  toast(`\u{1F69A} Xe t\u1EA3i ch\u1EA1y r\u1ED3i! +${fmt(T2.coins)} \u{1FA99} +${T2.xp} \u2B50 + 5 \u{1FAB5}${g ? " + 1 \u{1F7E1}" : ""}`);
+  save();
+  refreshSheet(true);
+}
+function truckHTML() {
+  const T2 = S.truck;
+  if (LV < 3) return '<p class="empty">\u{1F69A} Xe t\u1EA3i \u0111\u01A1n l\u1EDBn m\u1EDF \u1EDF c\u1EA5p 3.</p>';
+  if (!T2 || T2.next) return `<div class="bank"><div class="big">\u{1F69A} Xe t\u1EA3i \u0111ang tr\xEAn \u0111\u01B0\u1EDDng t\u1EDBi</div><p>Xe m\u1EDBi t\u1EDBi sau <b>${fmtT(((T2?.next || now()) - now()) / 1e3)}</b>. Trong l\xFAc ch\u1EDD, h\xE3y chu\u1EA9n b\u1ECB h\xE0ng trong kho nh\xE9.</p></div>`;
+  const left = (T2.ends - now()) / 1e3, done = T2.lines.filter((l) => l.f).length, all = done === T2.lines.length;
+  const h = Math.floor(left / 3600), m = Math.floor(left % 3600 / 60);
+  return `<div class="bank"><div class="big">\u{1F69A} Xe t\u1EA3i c\u1EE7a ${esc(T2.who.slice(T2.who.indexOf(" ") + 1))}</div><p>\u23F3 C\xF2n <b>${h ? h + " gi\u1EDD " : ""}${m} ph\xFAt</b> \xB7 \u0111\xE3 \u0111\xF3ng ${done}/${T2.lines.length} th\xF9ng<br>Th\u01B0\u1EDFng: <b>${fmt(T2.coins)} \u{1FA99} + ${T2.xp} \u2B50 + 5 \u{1FAB5} + 1 \u{1F7E1}</b></p>
+    <div class="acts"><button data-act="tsend" ${all ? "" : "disabled"}>\u{1F69A} Cho xe ch\u1EA1y</button></div></div>
+    <div class="crates">${T2.lines.map((l, i) => `<button class="crate ${l.f ? "full" : have(l.k) >= l.n ? "can" : ""}" data-act="tfill" data-v="${i}" ${l.f ? "disabled" : ""}><span>${ITEMS[l.k].i}</span><b>${l.f ? "\u2713 \u0111\xE3 \u0111\xF3ng" : `${Math.min(have(l.k), l.n)}/${l.n}`}</b><small>${ITEMS[l.k].n}</small></button>`).join("")}</div>
+    <p class="empty">Ch\u1EA1m v\xE0o th\xF9ng \u0111\u1EC3 \u0111\xF3ng h\xE0ng t\u1EEB kho (c\u1EA7n \u0111\u1EE7 s\u1ED1 l\u01B0\u1EE3ng). \u0110\xF3ng t\u1EEBng th\xF9ng l\xFAc n\xE0o c\u0169ng \u0111\u01B0\u1EE3c, mi\u1EC5n l\xE0 tr\u01B0\u1EDBc khi h\u1EBFt gi\u1EDD. H\u1EBFt gi\u1EDD m\xE0 ch\u01B0a \u0111\u1EE7, xe s\u1EBD r\u1EDDi \u0111i.</p>`;
+}
+var oTab = "daily";
 function skipOrder(i) {
   S.orders[i] = newOrder();
   pluck(60, 0.06);
@@ -11468,7 +11552,7 @@ function startVillageGuide() {
 }
 function featureTips() {
   if (VISIT || S.guide?.village !== "done") return;
-  const NEWS = ["land", "builders", "farm", "catwork", "places", "land10"];
+  const NEWS = ["land", "builders", "farm", "catwork", "places", "land10", "truck"];
   const T2 = (id, title, pages, lv = 1) => {
     if (lv <= (S.tipBase || 0) && !NEWS.includes(id)) return;
     queueTips(S, save, id, title, pages);
@@ -11487,6 +11571,7 @@ function featureTips() {
     { icon: "\u{1FA93}", text: "<b>R\xECu</b> (\u{1F3D7}\uFE0F \u203A \u{1F9F0} D\u1EE5ng c\u1EE5) ch\u1EC9 d\xF9ng \u0111\u1EC3 ch\u1EB7t <b>c\xE2y l\u1EBB c\xF3 s\u1EB5n trong l\xE0ng</b> \u0111ang chi\u1EBFm ch\u1ED7 b\u1EA1n mu\u1ED1n x\xE2y. B\u1EA5m n\xFAt \u{1FA93} r\u1ED3i ch\u1EA1m v\xE0o c\xE2y." }
   ]);
   T2("places", "B\u1EA3ng c\xF4ng tr\xECnh", [{ icon: "\u{1F4CD}", text: "B\u1EA5m <b>\u{1F4CD} C\xF4ng tr\xECnh</b> \u1EDF g\xF3c tr\xE1i \u0111\u1EC3 xem danh s\xE1ch chu\u1ED3ng, nh\xE0 m\xE1y, ru\u1ED9ng, nh\xE0 c\u1EE7a b\u1EA1n c\xF9ng tr\u1EA1ng th\xE1i (\u0111ang l\xE0m, \u0111\xE3 xong, \u0111ang x\xE2y). <b>Ch\u1EA1m v\xE0o m\u1ED9t d\xF2ng</b> l\xE0 camera bay t\u1EDBi \u0111\xF3 ngay." }]);
+  if (LV >= 3) T2("truck", "Xe t\u1EA3i \u0111\u01A1n l\u1EDBn", [{ icon: "\u{1F69A}", text: "M\u1EDF <b>\u{1F4CB} \u0110\u01A1n h\xE0ng \u203A \u{1F69A} Xe t\u1EA3i</b>: m\u1ED9t \u0111\u01A1n l\u1EDBn 4-6 th\xF9ng h\xE0ng, c\xF3 <b>h\u1EA1n v\xE0i gi\u1EDD</b>. \u0110\xF3ng t\u1EEBng th\xF9ng t\u1EEB kho, \u0111\u1EE7 h\u1EBFt th\xEC b\u1EA5m <b>Cho xe ch\u1EA1y</b> \u0111\u1EC3 nh\u1EADn th\u1EADt nhi\u1EC1u xu, sao, g\u1ED7 v\xE0 v\xE0ng. H\u1EBFt gi\u1EDD ch\u01B0a xong, xe r\u1EDDi \u0111i v\xE0 xe m\u1EDBi t\u1EDBi sau \xEDt ph\xFAt." }], 3);
   if (LV >= 2) T2("builders", "\u0110\u1ED9i m\xE8o th\u1EE3 x\xE2y", [
     { icon: "\u{1F477}", text: "X\xE2y nh\xE0, mua m\xE1y, mua chu\u1ED3ng hay mua ru\u1ED9ng gi\u1EDD <b>kh\xF4ng xong ngay</b>: m\u1ED9t <b>\u0111\u1ED9i 3 b\xE9 m\xE8o th\u1EE3 x\xE2y</b> s\u1EBD t\u1EDBi d\u1EF1ng gi\xE0n gi\xE1o v\xE0 l\xE0m trong m\u1ED9t l\xFAc. C\xF4ng tr\xECnh l\u1EDBn x\xE2y l\xE2u h\u01A1n." },
     { icon: "\u{1F7E1}", text: "V\u1ED9i th\xEC d\xF9ng <b>v\xE0ng</b>: m\u1ED7i \u{1F7E1} b\u1ECF qua t\u1ED1i \u0111a <b>30 ph\xFAt</b> x\xE2y. Ch\u1EA1m v\xE0o gi\xE0n gi\xE1o \u0111\u1EC3 xem c\xF2n bao l\xE2u v\xE0 b\u1EA5m <b>\u26A1 X\xE2y ngay</b>." },
@@ -11546,6 +11631,7 @@ var QUESTS = [
   { k: "sold", i: "\u{1F4B0}", t: (n) => `B\xE1n \u0111\u01B0\u1EE3c ${n} m\xF3n \u1EDF qu\u1EA7y ven \u0111\u01B0\u1EDDng`, n: [2, 4] },
   { k: "coins", i: "\u{1FA99}", t: (n) => `Ki\u1EBFm \u0111\u01B0\u1EE3c ${fmt(n)} \u{1FA99}`, n: [1, 1], scale: true },
   { k: "make:", item: true, i: "\u{1F3ED}", t: (n, it) => `L\xE0m ra ${n} ${ITEMS[it].i} ${ITEMS[it].n}`, n: [6, 15] },
+  { k: "crate", lv: 3, i: "\u{1F4E6}", t: (n) => `\u0110\xF3ng ${n} th\xF9ng h\xE0ng cho xe t\u1EA3i`, n: [2, 4] },
   { k: "shroom", lv: 2, i: "\u{1F344}", t: (n) => `H\xE1i n\u1EA5m trong r\u1EEBng ${n} l\u1EA7n`, n: [2, 3] }
 ];
 var qStat = (q) => q.any ? gsAny(q.k) : gs(q.k + (q.it || ""));
@@ -11646,6 +11732,7 @@ function questsHTML() {
 }
 dailyRoll();
 setInterval(() => {
+  truckTick();
   if (S.quests?.d !== dayKey()) dailyRoll();
   const n = questsReady(), b = document.getElementById("qdot");
   if (b) {
@@ -12702,6 +12789,11 @@ ui.sheetBody.addEventListener("click", (e) => {
   else if (a === "mmove") moveMaker(v);
   else if (a === "cskip") skipCons(v);
   else if (a === "login") claimLogin();
+  else if (a === "otab") {
+    oTab = v;
+    refreshSheet(true);
+  } else if (a === "tfill") fillCrate(+v);
+  else if (a === "tsend") sendTruck();
   else if (a === "qclaim") claimQuest(+v);
   else if (a === "qroll") rerollQuest(+v);
   else if (a === "chest") claimChest();
@@ -12790,7 +12882,10 @@ function refreshSheet(force = false) {
     html = ks.length ? ks.map((k) => `<div class="row"><div class="ico">${ITEMS[k].i}</div><div class="txt"><b>${ITEMS[k].n}</b> <small>\xD7${have(k)}</small><br><span>b\xE1n ${Math.max(1, Math.round(ITEMS[k].v * 0.6))} \u{1FA99} m\u1ED9t c\xE1i</span></div><button data-act="sell" data-v="${k}">B\xE1n 1</button></div>`).join("") : '<p class="empty">Kho \u0111ang tr\u1ED1ng. Gieo h\u1EA1t tr\xEAn ru\u1ED9ng \u0111\u1EC3 b\u1EAFt \u0111\u1EA7u nh\xE9!</p>';
   } else if (kind === "orders") {
     title = "B\u1EA3ng \u0111\u01A1n h\xE0ng";
-    html = S.orders.map((o, i) => `<div class="row"><div class="ico">${o.who.split(" ")[0]}</div><div class="txt"><b>${esc(o.who.slice(o.who.indexOf(" ") + 1))}</b><br><span class="need">${o.lines.map(([k, q]) => `<span class="${have(k) >= q ? "" : "miss"}">${ITEMS[k].i} ${have(k)}/${q}</span>`).join(" ")}</span><br><span>th\u01B0\u1EDFng ${fmt(Math.round(o.coins * catMult()))} \u{1FA99} \xB7 ${o.xp} \u2B50</span></div><div class="btns"><button data-act="deliver" data-v="${i}" ${canDeliver(o) ? "" : "disabled"}>Giao</button><button class="ghost" data-act="skip" data-v="${i}">\u0110\u1ED5i</button></div></div>`).join("");
+    const tr = S.truck && !S.truck.next ? `${S.truck.lines.filter((l) => l.f).length}/${S.truck.lines.length}` : "";
+    html = `<div class="chips tabs"><button data-act="otab" data-v="daily" class="${oTab === "daily" ? "on" : ""}">\u{1F4CB} \u0110\u01A1n th\u01B0\u1EDDng</button><button data-act="otab" data-v="truck" class="${oTab === "truck" ? "on" : ""}">\u{1F69A} Xe t\u1EA3i ${tr}${truckReady() ? " \u{1F534}" : ""}</button></div>`;
+    if (oTab === "truck") html += truckHTML();
+    else html += S.orders.map((o, i) => `<div class="row"><div class="ico">${o.who.split(" ")[0]}</div><div class="txt"><b>${esc(o.who.slice(o.who.indexOf(" ") + 1))}</b><br><span class="need">${o.lines.map(([k, q]) => `<span class="${have(k) >= q ? "" : "miss"}">${ITEMS[k].i} ${have(k)}/${q}</span>`).join(" ")}</span><br><span>th\u01B0\u1EDFng ${fmt(Math.round(o.coins * catMult()))} \u{1FA99} \xB7 ${o.xp} \u2B50</span></div><div class="btns"><button data-act="deliver" data-v="${i}" ${canDeliver(o) ? "" : "disabled"}>Giao</button><button class="ghost" data-act="skip" data-v="${i}">\u0110\u1ED5i</button></div></div>`).join("");
   } else if (kind === "shop") {
     title = "X\xE2y d\u1EF1ng & trang tr\xED";
     const tabs = [...HOME_LOCKED ? [] : [["myhome", "\u{1F3E1} Nh\xE0 b\u1EA1n"]], ["house", "\u{1F3E0} Nh\xE0"], ["yard", "\u{1F33C} S\xE2n v\u01B0\u1EDDn"], ["decor", "\u{1F333} Trang tr\xED"], ["tools", "\u{1F9F0} D\u1EE5ng c\u1EE5"], ["land", "\u{1FA93} \u0110\u1EA5t m\u1EDBi"], ["village", "\u{1F3EE} L\xE0ng"]];
@@ -12909,7 +13004,7 @@ function placesHTML() {
   const hs = S.build.map((b, i) => BUILD_BY[b.id]?.tab === "house" ? row(BUILD_BY[b.id].i, BUILD_BY[b.id].n, S.cons["b:" + i] ? `\u{1F477} \u0111ang x\xE2y \xB7 c\xF2n ${fmtT(consLeft("b:" + i))}` : "nh\xE0 trong l\xE0ng", b.x, b.z, S.cons["b:" + i] ? "cons" : "") : "").join("");
   if (hs) g.push("<h4>\u{1F3E0} Nh\xE0</h4>" + hs);
   const n = S.orders.filter(canDeliver).length;
-  g.push("<h4>\u{1F3EE} Kh\xE1c</h4>" + row("\u{1F4CB}", "B\u1EA3ng \u0111\u01A1n h\xE0ng", n ? `${n} \u0111\u01A1n giao \u0111\u01B0\u1EE3c` : "ch\u01B0a \u0111\u1EE7 h\xE0ng", W.BOARD[0], W.BOARD[1], n ? "ready" : "") + row("\u{1F6D2}", "Qu\u1EA7y ven \u0111\u01B0\u1EDDng", stallSold() ? `\u{1F4B0} ${stallSold()} m\xF3n \u0111\xE3 b\xE1n` : `${stallListed()} m\xF3n \u0111ang b\xE0y`, SX, SZ, stallSold() ? "ready" : "") + row("\u{1F3E6}", "Ng\xE2n h\xE0ng", "vay ti\u1EC1n \xB7 \u0111\u1ED5i v\xE0ng", BANK_AT[0], BANK_AT[1]));
+  g.push("<h4>\u{1F3EE} Kh\xE1c</h4>" + row("\u{1F4CB}", "B\u1EA3ng \u0111\u01A1n h\xE0ng", [n ? `${n} \u0111\u01A1n giao \u0111\u01B0\u1EE3c` : "ch\u01B0a \u0111\u1EE7 h\xE0ng", S.truck && !S.truck.next && LV >= 3 ? `\u{1F69A} c\xF2n ${fmtT((S.truck.ends - now()) / 1e3)}` : ""].filter(Boolean).join(" \xB7 "), W.BOARD[0], W.BOARD[1], n || truckReady() ? "ready" : "") + row("\u{1F6D2}", "Qu\u1EA7y ven \u0111\u01B0\u1EDDng", stallSold() ? `\u{1F4B0} ${stallSold()} m\xF3n \u0111\xE3 b\xE1n` : `${stallListed()} m\xF3n \u0111ang b\xE0y`, SX, SZ, stallSold() ? "ready" : "") + row("\u{1F3E6}", "Ng\xE2n h\xE0ng", "vay ti\u1EC1n \xB7 \u0111\u1ED5i v\xE0ng", BANK_AT[0], BANK_AT[1]));
   const lands = W.LANDS.map((L, i) => S.land[i] ? row(zoneLeft(i) ? "\u{1FA93}" : "\u{1F3E1}", L.n, zoneLeft(i) ? `\u0111\u1ED9i m\xE8o \u0111ang \u0111\u1ED1n \xB7 c\xF2n ${zoneLeft(i)} c\xE2y` : "\u0111\u1EA5t tr\u1ED1ng \u0111\u1EC3 x\xE2y", ...zoneCentre(i)) : "").join("");
   if (lands) g.push("<h4>\u{1F332} \u0110\u1EA5t \u0111\xE3 mua</h4>" + lands);
   return g.join("");
@@ -13021,7 +13116,7 @@ function frameUI(tms) {
     if (e.kind === "board") {
       const n = S.orders.filter(canDeliver).length;
       el.querySelector(".nm").textContent = "\u0110\u01A1n h\xE0ng";
-      el.querySelector(".st").textContent = n ? `${n} \u0111\u01A1n s\u1EB5n s\xE0ng` : "";
+      el.querySelector(".st").textContent = [n ? `${n} \u0111\u01A1n s\u1EB5n s\xE0ng` : "", S.truck && !S.truck.next && LV >= 3 ? `\u{1F69A} ${S.truck.lines.filter((l) => l.f).length}/${S.truck.lines.length}` : ""].filter(Boolean).join(" \xB7 ");
       el.classList.toggle("ready", n > 0);
       el.classList.add("nobar");
       el.style.setProperty("--c", "#d9644a");
@@ -13498,7 +13593,7 @@ if (VISIT) {
 }
 var interior = createInterior({ S, save, spend, spendGold, toast, bell: (n) => bell(n), fmt, night: () => nightness(S.clock / DAY2 % 1), tiers: T.HOME_TIERS });
 if (!VISIT) mountTravel({ here: "village", level: () => levelInfo().L, save });
-window.__game = { bank, setWork, collectWork, catCycle, dailyRoll, claimLogin, claimQuest, questsReady, prepPlan, startCons, finishCons, skipCons, buyPen, landCost, landOpen, buyMore, capOf, longPress, pickAt, S, ITEMS, MK, W, H, T, cam, K, startPlacing, confirmPlacing, cancelPlacing, upgradeHome, moveHome, interior, gainGold, setChop, chopAt, whyNot, lotR, snapTo, moveMaker, moveField, placing: () => placing, buyLand, zoneLeft, zoneTrees, listItem, sellSlot, worldTick, seasonNow, weatherNow, give, addXP, startJob, collect, plantField, harvestField, deliver, adopt, levelInfo, plotState, built: () => W.ents.filter((e) => e.built).length, reset: () => {
+window.__game = { bank, setWork, collectWork, catCycle, fillCrate, sendTruck, truckTick, dailyRoll, claimLogin, claimQuest, questsReady, prepPlan, startCons, finishCons, skipCons, buyPen, landCost, landOpen, buyMore, capOf, longPress, pickAt, S, ITEMS, MK, W, H, T, cam, K, startPlacing, confirmPlacing, cancelPlacing, upgradeHome, moveHome, interior, gainGold, setChop, chopAt, whyNot, lotR, snapTo, moveMaker, moveField, placing: () => placing, buyLand, zoneLeft, zoneTrees, listItem, sellSlot, worldTick, seasonNow, weatherNow, give, addXP, startJob, collect, plantField, harvestField, deliver, adopt, levelInfo, plotState, built: () => W.ents.filter((e) => e.built).length, reset: () => {
   noSave = true;
   try {
     localStorage.removeItem(SAVE_KEY);
