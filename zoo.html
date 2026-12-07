@@ -5422,6 +5422,66 @@ function createBank({ S: S2, save: save2, toast: toast2, bell: bell2, fmt: fmt2,
   } };
 }
 
+// travel.js
+var PLACES = [
+  { k: "village", n: "L\xE0ng M\xE8o Gi\u1EA5y", i: "\u{1F3E1}", d: "Ru\u1ED9ng v\u01B0\u1EDDn, chu\u1ED3ng tr\u1EA1i, nh\xE0 m\xE1y", url: "./", lv: 1 },
+  { k: "zoo", n: "S\u1EDF Th\xFA Gi\u1EA5y", i: "\u{1F981}", d: "X\xE2y chu\u1ED3ng, mua th\xFA, b\xE1n v\xE9", url: "zoo.html", lv: 1 },
+  { k: "q1", n: "Ph\u1ED1 S\xE0i G\xF2n \xB7 Qu\u1EADn 1", i: "\u{1F3D9}\uFE0F", d: "Ph\u1ED1 \u0111i b\u1ED9, c\xE0 ph\xEA, ch\u1EE3 c\xE1, mua s\u1EAFm, thu\xEA m\u1EB7t b\u1EB1ng kinh doanh", url: "city.html?c=q1", lv: 3 },
+  { k: "sea", n: "Ph\u1ED1 Bi\u1EC3n", i: "\u{1F3D6}\uFE0F", d: "B\xE3i t\u1EAFm, du kh\xE1ch, qu\u1EA7y h\xE0ng, b\u1EBFn t\xE0u l\u1EDBn v\xE0 ghe ra kh\u01A1i c\xE2u c\xE1 bi\u1EC3n", url: "city.html?c=sea", lv: 5 }
+];
+var CSS = `
+#travelbtn { position: fixed; left: 12px; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 7; font-size: 16px; font-weight: 800; padding: 8px 14px 6px; border-radius: 99px; pointer-events: auto; transform: rotate(-1.5deg); }
+#travel { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; background: rgba(40,24,14,.35); touch-action: pan-y; }
+#travel.on { display: flex; }
+#travel .card { width: min(420px, calc(100vw - 24px)); max-height: 86vh; overflow: auto; padding: 12px 14px; }
+#travel h2 { margin: 0 0 6px; font-size: 21px; display: flex; justify-content: space-between; align-items: center; }
+#travel h2 button { border: 0; background: none; font-size: 20px; }
+#travel .pl { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; margin: 6px 0; padding: 8px 10px; border: 2px solid var(--edge, #5a3a28); border-radius: 12px; background: var(--paper2, #f3e6cc); }
+#travel .pl b { font-size: 16px; } #travel .pl small { display: block; color: var(--ink2, #7a5a44); font-weight: 600; line-height: 1.25; }
+#travel .pl .ic { font-size: 30px; }
+#travel .pl.here { background: #ffe39a; } #travel .pl:disabled { opacity: .55; filter: grayscale(.6); }
+body.visiting #travelbtn, body.placing #travelbtn { display: none !important; }
+`;
+function mountTravel({ here, level, save: save2 }) {
+  const st = document.createElement("style");
+  st.textContent = CSS;
+  document.head.appendChild(st);
+  const btn = document.createElement("button");
+  btn.id = "travelbtn";
+  btn.className = "card";
+  btn.innerHTML = "\u{1F5FA}\uFE0F \u0110i ch\u01A1i";
+  document.body.appendChild(btn);
+  const box = document.createElement("div");
+  box.id = "travel";
+  box.innerHTML = '<div class="card"><h2>\u{1F5FA}\uFE0F B\u1EA1n mu\u1ED1n \u0111i \u0111\xE2u? <button data-x>\u2715</button></h2><div class="list"></div></div>';
+  document.body.appendChild(box);
+  const list = box.querySelector(".list");
+  const open = () => {
+    const L = level();
+    list.innerHTML = PLACES.map((p) => {
+      const lock = L < p.lv, cur = p.k === here;
+      return `<button class="pl ${cur ? "here" : ""}" data-go="${p.k}" ${lock || cur ? "disabled" : ""}><span class="ic">${p.i}</span><span><b>${p.n}</b>${cur ? " \xB7 b\u1EA1n \u0111ang \u1EDF \u0111\xE2y" : ""}<small>${lock ? `\u{1F512} M\u1EDF kho\xE1 \u1EDF c\u1EA5p ${p.lv}` : p.d}</small></span></button>`;
+    }).join("");
+    box.classList.add("on");
+  };
+  btn.addEventListener("click", open);
+  box.addEventListener("click", (e) => {
+    if (e.target === box || e.target.closest("[data-x]")) {
+      box.classList.remove("on");
+      return;
+    }
+    const b = e.target.closest("[data-go]");
+    if (!b || b.disabled) return;
+    const p = PLACES.find((q) => q.k === b.dataset.go);
+    try {
+      save2();
+    } catch {
+    }
+    location.href = p.url;
+  });
+  return { open };
+}
+
 // zoo.js
 var D2 = draw2;
 var SAVE_KEY = "lang-meo-giay-v2";
@@ -6741,6 +6801,7 @@ if (!Z.seen) {
   save();
   showModal("\u{1F981} S\u1EDF Th\xFA Gi\u1EA5y", "Ch\xE0o m\u1EEBng t\u1EDBi khu \u0111\u1EA5t s\u1EDF th\xFA! Ban \u0111\u1EA7u \u1EDF \u0111\xE2y ch\u1EC9 c\xF3 \u0111\u1EA5t tr\u1ED1ng v\xE0 c\xE2y.<br><br>\u2022 Ch\u1EA1m bi\u1EC3n <b>MUA \u0110\u1EA4T</b> \u0111\u1EC3 mua l\xF4 \u0111\u1EA7u ti\xEAn (r\u1EA5t r\u1EBB), c\xE2y s\u1EBD \u0111\u01B0\u1EE3c d\u1ECDn s\u1EA1ch.<br>\u2022 M\u1EDF <b>\u{1F3D7}\uFE0F X\xE2y</b> \u0111\u1EC3 l\xE1t \u0111\u01B0\u1EDDng, x\xE2y chu\u1ED3ng theo \xF4 vu\xF4ng.<br>\u2022 M\u1EDF <b>\u{1F981} Th\xFA</b> \u0111\u1EC3 mua " + ANIMALS.length + " lo\xE0i; m\u1ED7i con \u0111\u01B0\u1EE3c xe t\u1EA3i ch\u1EDF t\u1EDBi t\u1EADn chu\u1ED3ng.<br>\u2022 Kh\xE1ch mua v\xE9, ti\u1EC1n d\u1ED3n \u1EDF <b>qu\u1EA7y v\xE9 \u{1F39F}\uFE0F</b>.", "B\u1EAFt \u0111\u1EA7u", null);
 }
+if (!VISIT) mountTravel({ here: "zoo", level: () => levelOf(S.xp || 0), save });
 window.__zoo = { animalDraw, animalH, S, Z, ANIMALS, LOOKS, cam, startPlacing, confirmPlacing, buyAnimal, askPlot, PLOTS, collectTill, ents, reset: () => {
   noSave = true;
 } };
