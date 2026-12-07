@@ -6134,9 +6134,17 @@ var LM_C = {
 };
 var LM_H = { bitexco: 262, nhatho: 21, buudien: 20 };
 async function loadMap(key) {
-  const r = await fetch(`data/${key}.json`);
-  if (!r.ok) throw new Error("map " + r.status);
-  return r.json();
+  let err;
+  for (const base of ["data/", "../data/"]) {
+    try {
+      const r = await fetch(`${base}${key}.json`);
+      if (r.ok) return await r.json();
+      err = new Error("map " + r.status);
+    } catch (e) {
+      err = e;
+    }
+  }
+  throw err;
 }
 var unflat = (a) => {
   const o = [];
