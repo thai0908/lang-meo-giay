@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Sở Thú Giấy · Làng Mèo Giấy</title>
 <meta name="description" content="Game nông trại chill: thung lũng giấy pop-up, trồng trọt, chăn nuôi, nấu ăn và tìm mèo hoang.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
@@ -35,6 +35,16 @@
   body.chop canvas { cursor: crosshair; }
   #zoogo { position: fixed; left: 14px; top: 50%; z-index: 6; pointer-events: auto; display: none; font-size: 16px; font-weight: 800; padding: 10px 14px 8px; transform: translateY(-50%) rotate(-2deg); }
   #zoogo.show { display: block; }
+
+  /* the HUD stays put: no browser pinch / double-tap zoom on phones */
+  html, body { touch-action: none; overscroll-behavior: none; } button, input, .card { touch-action: manipulation; } #sheet-body, #acct-body, #modal .card { touch-action: pan-y; }
+  #catbtn { position: fixed; right: 14px; bottom: 156px; z-index: 6; pointer-events: auto; display: none; font-size: 16px; font-weight: 800; padding: 8px 14px 6px; border-radius: 99px; }
+  #catbtn.show { display: block; }
+  .bank .debt { font-size: 18px; color: #b8503a; } .loan { text-align: left; border: 2px solid var(--edge); border-radius: 12px; padding: 8px 10px; margin: 8px 0; background: var(--paper2); } .loan.late { border-color: #c9483a; background: #f8e0d6; } .loan .acts { margin-top: 6px; }
+  .bank h3, #acct-body h3 { margin: 12px 0 4px; font-size: 16px; } .chips button small { font-weight: 600; opacity: .8; }
+  #visitbar { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 20; display: flex; gap: 8px; align-items: center; background: #fff3c4; border: 2px solid var(--edge); border-radius: 14px; padding: 6px 10px; box-shadow: var(--shadow); font-size: 15px; max-width: 94vw; flex-wrap: wrap; justify-content: center; }
+  #visitbar button { border: 2px solid var(--edge); border-radius: 10px; background: var(--paper); padding: 3px 10px; font-weight: 800; }
+  body.visiting .dock, body.visiting #axebtn, body.visiting #catbtn, body.visiting #zoogo, body.visiting #btn-acct { display: none !important; }
   .bank { text-align: center; } .bank .big { font-size: 34px; font-weight: 800; } .bank p { margin: 6px 0 10px; color: var(--ink2); }
   #coins { font-size: 28px; font-weight: 800; line-height: 1; letter-spacing: .01em; min-width: 2ch; }
   #level { pointer-events: auto; display: flex; align-items: center; gap: 6px; padding: 4px 10px 3px 6px; transform: rotate(.8deg); margin-top: 6px; }
@@ -90,6 +100,7 @@
   #sheet-body { overflow-y: auto; padding: 6px 10px 10px; overscroll-behavior: contain; }
   .row { display: flex; align-items: center; gap: 10px; padding: 7px 4px; border-bottom: 1.5px dashed rgba(90,58,40,.2); }
   .row:last-child { border-bottom: 0; }
+  .row .pic { width: 64px; height: 52px; flex: none; border-radius: 12px; border: 2px solid var(--edge); background: #fbf3e2; object-fit: contain; }
   .row .ico { width: 42px; height: 42px; flex: none; border-radius: 12px; border: 2px solid var(--edge); background: var(--c, var(--paper2)); color: #fff8ea; display: grid; place-items: center; font-weight: 800; font-size: 20px; box-shadow: inset 0 -4px 0 rgba(0,0,0,.15); }
   .row .txt { flex: 1; min-width: 0; line-height: 1.2; font-size: 15px; }
   .row .txt small { color: var(--ink2); font-weight: 700; }
@@ -217,6 +228,12 @@
 </div>
 <div id="place" class="card"><b id="place-name"></b><div id="place-msg">Kéo bản đồ để chọn chỗ</div><div class="acts"><button id="place-ok">✓ Đặt ở đây</button><button id="place-no">✕ Xong</button></div></div>
 <div id="modal"><div class="card"><h2 id="modal-title"></h2><div id="modal-body"></div><button id="modal-btn">OK</button><button id="modal-cancel">Để sau</button></div></div>
+<script>
+  // keep the HUD fixed on phones: block pinch-zoom and gesture zoom of the page (the map has its own pinch zoom)
+  for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+</script>
 <script>addEventListener('unhandledrejection',(e)=>{const l=document.getElementById('loading');if(l&&!l.classList.contains('gone')){console.error(e.reason);l.innerHTML='<div style="text-align:center;padding:20px">Không mở được làng giấy 😿<br><small>Trình duyệt cần hỗ trợ WebGL2.</small></div>';}});</script>
 <script type="module">
 /* papercraft kit: MIT License
@@ -5244,6 +5261,167 @@ function animalDraw(a) {
 }
 var animalH = (a) => a.form === "quad" ? 2.4 + (a.neck || 0.3) * 1.2 + (a.legs ?? 0.5) : a.form === "bird" ? 3.4 : 3.2;
 
+// bank.js
+var GOLD_RATE = 1e3;
+var DAY_MS = 24 * 3600 * 1e3;
+var YEAR_MS = DAY_MS;
+var TERM_MS = 3 * DAY_MS;
+var GRACE_MS = DAY_MS;
+var RATES = { tin: 0.18, the: 0.09 };
+var OVERDUE = 1.5;
+var MAX_LOANS = 3;
+var needFor = (L) => Math.round(12 * L ** 1.65);
+var levelOf = (xp) => {
+  let L = 1, rest = xp;
+  while (rest >= needFor(L)) {
+    rest -= needFor(L);
+    L++;
+  }
+  return L;
+};
+function createBank({ S: S2, save: save2, toast: toast2, bell: bell2, fmt: fmt2, assets, page }) {
+  S2.loans ||= [];
+  S2.assetCache ||= {};
+  let pick = /* @__PURE__ */ new Set(), tab = "gold";
+  const now = () => Date.now();
+  const allAssets = () => {
+    S2.assetCache[page] = assets();
+    return Object.values(S2.assetCache).flat();
+  };
+  const pledged = () => new Set(S2.loans.flatMap((l) => l.pledge || []));
+  function owedOf(l, t = now()) {
+    const due = l.due, a = l.at, r = l.rate;
+    const before = Math.max(0, Math.min(t, due) - a), after = Math.max(0, t - Math.max(a, due));
+    return l.base * (1 + r * before / YEAR_MS + r * OVERDUE * after / YEAR_MS);
+  }
+  const overdue = (l, t = now()) => t > l.due;
+  const isSealed = (l, t = now()) => t > l.due + GRACE_MS;
+  const sealedSet = () => new Set(S2.loans.filter((l) => isSealed(l)).flatMap((l) => l.pledge || []));
+  const owed = () => S2.loans.reduce((a, l) => a + owedOf(l), 0);
+  const unsecuredLimit = () => Math.max(0, 600 + levelOf(S2.xp || 0) * 400 - S2.loans.filter((l) => l.type === "tin").reduce((a, l) => a + owedOf(l), 0));
+  const pickValue = () => allAssets().filter((x) => pick.has(x.k)).reduce((a, x) => a + x.v, 0);
+  const days = (ms) => {
+    const d = ms / DAY_MS;
+    return d >= 1 ? `${d.toFixed(1)} ng\xE0y` : `${Math.max(1, Math.round(ms / 36e5))} gi\u1EDD`;
+  };
+  function borrow(type, amt) {
+    amt = Math.floor(amt);
+    if (S2.loans.length >= MAX_LOANS) {
+      toast2(`Ch\u1EC9 \u0111\u01B0\u1EE3c vay t\u1ED1i \u0111a ${MAX_LOANS} kho\u1EA3n c\xF9ng l\xFAc`);
+      return;
+    }
+    if (amt < 100) {
+      toast2("Kho\u1EA3n vay t\u1ED1i thi\u1EC3u 100 \u{1FA99}");
+      return;
+    }
+    const pledge = type === "the" ? [...pick] : [];
+    if (type === "the" && !pledge.length) {
+      toast2("Ch\u1ECDn t\xE0i s\u1EA3n \u0111\u1EC3 th\u1EBF ch\u1EA5p tr\u01B0\u1EDBc nh\xE9");
+      return;
+    }
+    const t = now();
+    S2.loans.push({ id: t, type, amt, base: amt, rate: RATES[type], at: t, start: t, due: t + TERM_MS, pledge });
+    S2.coins += amt;
+    pick = /* @__PURE__ */ new Set();
+    bell2(76);
+    toast2(`\u{1F3E6} \u0110\xE3 gi\u1EA3i ng\xE2n ${fmt2(amt)} \u{1FA99} \xB7 l\xE3i ${(RATES[type] * 100).toFixed(0)}%/n\u0103m \xB7 h\u1EA1n ${days(TERM_MS)}`);
+    save2();
+  }
+  function repay(id, part) {
+    const l = S2.loans.find((x) => x.id === id);
+    if (!l) return;
+    const due = owedOf(l), pay2 = Math.ceil(part >= 1 ? due : Math.min(due, due * part));
+    if (S2.coins < pay2) {
+      toast2(`C\u1EA7n ${fmt2(pay2)} \u{1FA99} \u0111\u1EC3 tr\u1EA3`);
+      return;
+    }
+    S2.coins -= pay2;
+    bell2(74);
+    if (pay2 >= due - 0.5) {
+      S2.loans = S2.loans.filter((x) => x !== l);
+      toast2("\u2705 \u0110\xE3 t\u1EA5t to\xE1n kho\u1EA3n vay" + (l.pledge?.length ? ", t\xE0i s\u1EA3n th\u1EBF ch\u1EA5p \u0111\u01B0\u1EE3c tr\u1EA3 l\u1EA1i" : ""));
+    } else {
+      l.base = due - pay2;
+      l.at = now();
+      toast2(`\u0110\xE3 tr\u1EA3 ${fmt2(pay2)} \u{1FA99} \xB7 c\xF2n n\u1EE3 ${fmt2(l.base)} \u{1FA99}`);
+    }
+    save2();
+  }
+  function exchangeGold(n) {
+    if ((S2.gold || 0) < n) {
+      toast2("Ch\u01B0a \u0111\u1EE7 v\xE0ng \u{1F7E1}");
+      return;
+    }
+    S2.gold -= n;
+    S2.coins += n * GOLD_RATE;
+    bell2(76);
+    toast2(`\u0110\xE3 \u0111\u1ED5i ${n} \u{1F7E1} l\u1EA5y ${fmt2(n * GOLD_RATE)} \u{1FA99}`);
+    save2();
+  }
+  function html() {
+    const tabs = [["gold", "\u{1F7E1} \u0110\u1ED5i v\xE0ng"], ["loan", "\u{1F3E6} Vay ti\u1EC1n"], ["mine", `\u{1F4D2} Kho\u1EA3n vay${S2.loans.length ? " (" + S2.loans.length + ")" : ""}`]];
+    let h = `<div class="chips tabs">${tabs.map(([k, n]) => `<button data-act="bk-tab" data-v="${k}" class="${tab === k ? "on" : ""}">${n}</button>`).join("")}</div>`;
+    h += `<div class="bank"><div class="big">\u{1F7E1} ${fmt2(S2.gold || 0)} &nbsp; \u{1FA99} ${fmt2(S2.coins)}${S2.loans.length ? ` &nbsp; <span class="debt">n\u1EE3 ${fmt2(owed())}</span>` : ""}</div>`;
+    if (tab === "gold") {
+      h += `<p>1 v\xE0ng \u{1F7E1} \u0111\u1ED5i \u0111\u01B0\u1EE3c <b>${fmt2(GOLD_RATE)} \u{1FA99}</b>. Ch\u1EC9 \u0111\u1ED5i \u0111\u01B0\u1EE3c t\u1EEB v\xE0ng sang b\u1EA1c, kh\xF4ng \u0111\u1ED5i ng\u01B0\u1EE3c l\u1EA1i, n\xEAn v\xE0ng r\u1EA5t qu\xFD!</p>
+        <div class="acts">${[1, 5, 10].map((n) => `<button data-act="bk-gold" data-v="${n}" ${(S2.gold || 0) < n ? "disabled" : ""}>\u0110\u1ED5i ${n} \u{1F7E1}<br><small>\u2192 ${fmt2(n * GOLD_RATE)} \u{1FA99}</small></button>`).join("")}</div>
+        <p><small>Ki\u1EBFm v\xE0ng: giao \u0111\u01A1n h\xE0ng, b\xE1n h\xE0ng \u1EDF qu\u1EA7y, l\xEAn c\u1EA5p, kh\xE1ch qu\xFD \u1EDF s\u1EDF th\xFA. \u0110\u1ED5i \u0111\u01B0\u1EE3c \u1EDF m\u1ECDi n\u01A1i: trong l\xE0ng l\u1EABn s\u1EDF th\xFA.</small></p>`;
+    } else if (tab === "loan") {
+      const lim = Math.floor(unsecuredLimit()), list = allAssets(), used = pledged(), val = pickValue(), secLim = Math.floor(val * 0.7);
+      h += `<p><b>L\xE3i su\u1EA5t theo n\u0103m nh\u01B0 ng\xE2n h\xE0ng th\u1EADt</b> \xB7 1 n\u0103m trong game = 1 ng\xE0y ngo\xE0i \u0111\u1EDDi \xB7 k\u1EF3 h\u1EA1n 3 n\u0103m (3 ng\xE0y). Qu\xE1 h\u1EA1n t\xEDnh l\xE3i 150%; qu\xE1 h\u1EA1n 1 ng\xE0y, t\xE0i s\u1EA3n th\u1EBF ch\u1EA5p b\u1ECB ni\xEAm phong (ng\u1EEBng s\u1EA3n xu\u1EA5t) t\u1EDBi khi tr\u1EA3 h\u1EBFt.</p>
+        <h3>Vay t\xEDn ch\u1EA5p \xB7 ${(RATES.tin * 100).toFixed(0)}%/n\u0103m</h3><p><small>Kh\xF4ng c\u1EA7n t\xE0i s\u1EA3n. H\u1EA1n m\u1EE9c theo c\u1EA5p c\u1EE7a b\u1EA1n: c\xF2n <b>${fmt2(lim)} \u{1FA99}</b>.</small></p>
+        <div class="acts">${[0.25, 0.5, 1].map((k) => {
+        const a = Math.floor(lim * k);
+        return `<button data-act="bk-tin" data-v="${a}" ${a >= 100 && S2.loans.length < MAX_LOANS ? "" : "disabled"}>Vay ${fmt2(a)} \u{1FA99}</button>`;
+      }).join("")}</div>
+        <h3>Vay th\u1EBF ch\u1EA5p \xB7 ${(RATES.the * 100).toFixed(0)}%/n\u0103m</h3><p><small>Ch\u1ECDn t\xE0i s\u1EA3n (v\u01B0\u1EDDn, ru\u1ED9ng, chu\u1ED3ng tr\u1EA1i, kho x\u01B0\u1EDFng, nh\xE0, chu\u1ED3ng s\u1EDF th\xFA). Vay t\u1ED1i \u0111a 70% gi\xE1 tr\u1ECB.</small></p>
+        <div class="chips">${list.length ? list.map((x) => `<button data-act="bk-pick" data-v="${x.k}" class="${pick.has(x.k) ? "on" : ""}" ${used.has(x.k) ? "disabled" : ""}>${x.i} ${x.n}<br><small>${used.has(x.k) ? "\u0111ang th\u1EBF ch\u1EA5p" : fmt2(x.v) + " \u{1FA99}"}</small></button>`).join("") : '<p class="empty">B\u1EA1n ch\u01B0a c\xF3 t\xE0i s\u1EA3n n\xE0o \u0111\u1EC3 th\u1EBF ch\u1EA5p.</p>'}</div>
+        <p>\u0110\xE3 ch\u1ECDn: <b>${fmt2(val)} \u{1FA99}</b> \u2192 vay \u0111\u01B0\u1EE3c t\u1ED1i \u0111a <b>${fmt2(secLim)} \u{1FA99}</b></p>
+        <div class="acts">${[0.5, 1].map((k) => {
+        const a = Math.floor(secLim * k);
+        return `<button data-act="bk-the" data-v="${a}" ${a >= 100 && S2.loans.length < MAX_LOANS ? "" : "disabled"}>Vay ${fmt2(a)} \u{1FA99}</button>`;
+      }).join("")}</div>`;
+    } else {
+      const t = now(), names = Object.fromEntries(allAssets().map((x) => [x.k, x.i + " " + x.n]));
+      h += S2.loans.length ? S2.loans.map((l) => {
+        const o = owedOf(l, t), late = overdue(l, t), seal = isSealed(l, t);
+        return `<div class="loan ${late ? "late" : ""}"><b>${l.type === "the" ? "\u{1F3E0} Th\u1EBF ch\u1EA5p" : "\u{1F91D} T\xEDn ch\u1EA5p"} \xB7 ${fmt2(l.amt)} \u{1FA99} \xB7 ${(l.rate * 100).toFixed(0)}%/n\u0103m</b><br>
+          <span>\u0110ang n\u1EE3 <b>${fmt2(o)} \u{1FA99}</b> \xB7 ${late ? seal ? "\u{1F512} qu\xE1 h\u1EA1n, t\xE0i s\u1EA3n \u0111\xE3 b\u1ECB ni\xEAm phong" : `\u26A0\uFE0F qu\xE1 h\u1EA1n, ni\xEAm phong sau ${days(l.due + GRACE_MS - t)}` : `c\xF2n ${days(l.due - t)}`}</span>
+          ${l.pledge?.length ? `<br><small>Th\u1EBF ch\u1EA5p: ${l.pledge.map((k) => names[k] || k).join(", ")}</small>` : ""}
+          <div class="acts"><button data-act="bk-pay" data-v="${l.id},0.25" ${S2.coins >= o * 0.25 ? "" : "disabled"}>Tr\u1EA3 25%</button><button data-act="bk-pay" data-v="${l.id},1" ${S2.coins >= o ? "" : "disabled"}>T\u1EA5t to\xE1n ${fmt2(o)} \u{1FA99}</button></div></div>`;
+      }).join("") : '<p class="empty">B\u1EA1n ch\u01B0a c\xF3 kho\u1EA3n vay n\xE0o.</p>';
+    }
+    return h + "</div>";
+  }
+  function act(a, v) {
+    if (!a.startsWith("bk-")) return false;
+    if (a === "bk-tab") tab = v;
+    else if (a === "bk-gold") exchangeGold(+v);
+    else if (a === "bk-tin") borrow("tin", +v);
+    else if (a === "bk-the") borrow("the", +v);
+    else if (a === "bk-pick") {
+      pick.has(v) ? pick.delete(v) : pick.add(v);
+    } else if (a === "bk-pay") {
+      const [id, part] = v.split(",");
+      repay(+id, +part);
+    }
+    return true;
+  }
+  let warned = 0;
+  function tick() {
+    const t = now();
+    if (t - warned < 12e4) return;
+    const late = S2.loans.filter((l) => t > l.due - 36e5);
+    if (late.length) {
+      warned = t;
+      toast2(late.some((l) => isSealed(l, t)) ? "\u{1F512} Ng\xE2n h\xE0ng \u0111\xE3 ni\xEAm phong t\xE0i s\u1EA3n th\u1EBF ch\u1EA5p \xB7 tr\u1EA3 n\u1EE3 \u0111\u1EC3 m\u1EDF l\u1EA1i" : "\u{1F3E6} C\xF3 kho\u1EA3n vay s\u1EAFp ho\u1EB7c \u0111\xE3 t\u1EDBi h\u1EA1n \xB7 m\u1EDF v\xED \u{1FA99} \u0111\u1EC3 tr\u1EA3");
+    }
+  }
+  return { html, act, sealed: (k) => sealedSet().has(k), owed, tick, setTab: (k) => {
+    tab = k;
+  } };
+}
+
 // zoo.js
 var D2 = draw2;
 var SAVE_KEY = "lang-meo-giay-v2";
@@ -5263,6 +5441,18 @@ try {
 } catch {
   S = null;
 }
+var VISIT = (() => {
+  if (!/[?&]visit\b/.test(location.search)) return null;
+  try {
+    return JSON.parse(sessionStorage.getItem("lmg-visit") || "null");
+  } catch {
+    return null;
+  }
+})();
+if (VISIT && VISIT.data && VISIT.data.v === 2) {
+  S = JSON.parse(JSON.stringify(VISIT.data));
+  document.body.classList.add("visiting");
+}
 if (!S || S.v !== 2) {
   document.body.innerHTML = '<div style="padding:40px;text-align:center;font-family:sans-serif">H\xE3y v\xE0o <a href="./">L\xE0ng M\xE8o Gi\u1EA5y</a> tr\u01B0\u1EDBc \u0111\u1EC3 b\u1EAFt \u0111\u1EA7u nh\xE9 \u{1F43E}</div>';
   throw new Error("no save");
@@ -5270,7 +5460,7 @@ if (!S || S.v !== 2) {
 S.gold ??= 2;
 S.zoo ||= { land: [], items: [], animals: [], till: 0, last: Date.now() };
 var Z = S.zoo;
-var noSave = false;
+var noSave = !!VISIT;
 var save = () => {
   if (noSave) return;
   S.last = Date.now();
@@ -5411,7 +5601,7 @@ var pop = (key, mk, o) => {
   return H.popup(s.pts, null, { ...o, materials: s.mats });
 };
 var flatMats = /* @__PURE__ */ new Map();
-function flat(w, d, color, x, z, key) {
+function flat(w, d, color, x, z, key, y = 0.03) {
   const k = key || `${w}x${d}${color}`, mats = flatMats.get(k);
   const paint = (P) => {
     P.gradient(shade(color, 0.06), shade(color, -0.06), 0.4);
@@ -5421,7 +5611,7 @@ function flat(w, d, color, x, z, key) {
   const m = mats ? makeCard(shape.rect(w, d), { materials: mats, thickness: 0.04 }) : makeCard(shape.rect(w, d), { paint, paper: H.paper, thickness: 0.04, edgeWidth: 0.04, pxPerUnit: 14, seed: seedN++, back: "kraft", folds: [] });
   if (!mats) flatMats.set(k, m.material);
   m.rotation.x = -Math.PI / 2;
-  m.position.set(x, 0.03, z + d / 2);
+  m.position.set(x, y, z + d);
   m.receiveShadow = true;
   H.scene.add(m);
   return m;
@@ -5494,6 +5684,28 @@ var signPiece = (txt) => () => {
     printText(P, txt, 0, 1.75, 0.42, "#3b2618");
   }];
 };
+var thumbs = /* @__PURE__ */ new Map();
+function thumb(a) {
+  if (thumbs.has(a.id)) return thumbs.get(a.id);
+  const c = document.createElement("canvas");
+  c.width = 120;
+  c.height = 96;
+  const g = c.getContext("2d");
+  const h = animalH(a), k = Math.min(112 / 5.4, 86 / h);
+  g.fillStyle = "#f3e6cc";
+  g.beginPath();
+  g.ellipse(60, 84, 50, 9, 0, 0, 7);
+  g.fill();
+  g.setTransform(k, 0, 0, -k, 60, 88);
+  g.lineJoin = "round";
+  try {
+    animalDraw(a)(g, (col) => col);
+  } catch {
+  }
+  const url = c.toDataURL();
+  thumbs.set(a.id, url);
+  return url;
+}
 function animalPiece(a) {
   return drawnPiece(animalDraw(a), { w: 5, h: a.form === "quad" ? 2.4 + (a.neck || 0.3) * 1.2 + (a.legs ?? 0.5) : a.form === "bird" ? 3.4 : 3.2, name: "animal " + a.id });
 }
@@ -5693,6 +5905,31 @@ var truckPiece = () => drawnPiece((gg, ink) => {
   gg.fillStyle = ink("#c8ccd2", "print");
   for (const x of [-1.6, 0.4, 1.7]) D2.ell(gg, x, 0.42, 0.18, 0.18);
 }, { w: 5.4, h: 3, name: "zoo lorry" });
+function truckNode() {
+  const node = new THREE3.Group(), [pts, paint] = truckPiece(), W = 2;
+  const card = (pp, pa) => makeCard(pp, { paint: pa, paper: H.paper, thickness: 0.07, edgeWidth: 0.05, pxPerUnit: 36, seed: 4242 + node.children.length, back: "mirror", folds: [] });
+  const plain = (c) => (P) => {
+    P.fill(c);
+    P.innerShade(shade(c, -0.5), { alpha: 0.3, blurPx: 6 });
+  };
+  node.add(card(pts, paint));
+  const far = card(pts, paint);
+  far.position.z = -W;
+  node.add(far);
+  for (const [x, h, c] of [[-2.4, 2.8, "#e6d6b4"], [2.5, 2.1, "#b23e32"]]) {
+    const m = card(shape.rect(W, h - 0.5), plain(c));
+    m.rotation.y = (x > 0 ? 1 : -1) * Math.PI / 2;
+    m.position.set(x, 0.5, -W / 2);
+    node.add(m);
+  }
+  for (const [x0, x1, y, c] of [[-2.4, 0.8, 2.8, "#f2e2c4"], [0.9, 2.5, 2.1, "#c9483a"]]) {
+    const m = card(shape.rect(x1 - x0, W), plain(c));
+    m.rotation.x = -Math.PI / 2;
+    m.position.set((x0 + x1) / 2, y, 0);
+    node.add(m);
+  }
+  return node;
+}
 var ents = [];
 var ent = (kind, x, z, build, extra = {}) => {
   const e = { kind, x, z, build, hs: null, built: false, ...extra };
@@ -5780,13 +6017,15 @@ function itemEnt(it, idx) {
   const L = LOOKS[it.id];
   return ent("pen", it.x, it.z, () => {
     const flats = [flat(L.w - 0.3, L.d - 0.3, L.ground, cx, r.z0 + 0.15, "pen-" + it.id)];
-    if (L.pool) flats.push(flat(L.w * 0.45, L.d * 0.4, it.id === "ice" ? "#9fd0e6" : "#8fbcc0", cx + L.w * 0.18, r.z0 + L.d * 0.15, "pool-" + it.id));
+    if (L.pool) flats.push(flat(L.w * 0.45, L.d * 0.4, it.id === "ice" ? "#9fd0e6" : "#8fbcc0", cx + L.w * 0.18, r.z0 + L.d * 0.15, "pool-" + it.id, 0.06));
+    const fk = L.fence === "net" ? "net" : L.fence, lowK = L.fence === "net" ? "rail" : L.fence;
     const hs = [
-      pop(`fence-${L.fence}-${L.w}`, fencePiece(L.fence, L.w), { x: cx, z: r.z0 + 0.2, yaw: 0 }),
-      pop(`fencef-${L.fence}-${L.w / 2 - 1}`, fencePiece(L.fence === "net" ? "rail" : L.fence, L.w / 2 - 1), { x: r.x0 + (L.w / 2 - 1) / 2 + 0.1, z: r.z1 - 0.2, yaw: 0, scale: 0.7 }),
-      pop(`fencef-${L.fence}-${L.w / 2 - 1}`, fencePiece(L.fence === "net" ? "rail" : L.fence, L.w / 2 - 1), { x: r.x1 - (L.w / 2 - 1) / 2 - 0.1, z: r.z1 - 0.2, yaw: 0, scale: 0.7 }),
+      pop(`fence-${fk}-${L.w}`, fencePiece(fk, L.w), { x: cx, z: r.z0 + 0.15, yaw: 0 }),
+      pop(`fence-${lowK}-${L.w}`, fencePiece(lowK, L.w), { x: cx, z: r.z1 - 0.15, yaw: 0, scale: 0.75 }),
+      pop(`fences-${lowK}-${L.d}`, fencePiece(lowK, L.d - 0.3), { x: r.x0 + 0.15, z: (r.z0 + r.z1) / 2, yaw: Math.PI / 2, scale: 0.85 }),
+      pop(`fences-${lowK}-${L.d}`, fencePiece(lowK, L.d - 0.3), { x: r.x1 - 0.15, z: (r.z0 + r.z1) / 2, yaw: -Math.PI / 2, scale: 0.85 }),
       pop("prop-" + it.id, propPiece(it.id), { x: r.x0 + 1.8, z: r.z0 + 1.6, yaw: 0, scale: 0.9 }),
-      pop("pensign-" + it.id, signPiece(L.i + " " + L.n.toUpperCase()), { x: cx, z: r.z1 + 0.4, yaw: 0, scale: 0.9 })
+      pop("pensign-" + it.id, signPiece(L.i + " " + L.n.toUpperCase()), { x: cx, z: r.z1 + 0.5, yaw: 0, scale: 0.9 })
     ];
     return { hs, flats };
   }, { idx });
@@ -5815,7 +6054,7 @@ var trucks = [];
 function sendTruck(rec, beast) {
   const it = Z.items[rec.pen], r = rectOf(it), cx = (r.x0 + r.x1) / 2;
   const route = [[0, 74], [0, 36], [cx, 36], [cx, r.z1 + 2.6]];
-  const e = ent("truck", 0, 74, () => ({ hs: [pop("truck", truckPiece, { x: 0, z: 74, yaw: 0, scale: 1 })] }), { route, seg: 0, rec, beast, state: "in", wait: 0 });
+  const e = ent("truck", 0, 74, () => ({ hs: [H.popup(null, null, { node: truckNode(), height: 3, x: 0, z: 74, yaw: 0 })] }), { route, seg: 0, rec, beast, state: "in", wait: 0 });
   buildEnt(e);
   e.seen = true;
   trucks.push(e);
@@ -5836,15 +6075,22 @@ var ptrs = /* @__PURE__ */ new Map();
 var drag = null;
 var pinch = null;
 var unitsPerPx = () => 2 * cam.dist * Math.tan(THREE3.MathUtils.degToRad(H.camera.fov / 2)) / canvas.getBoundingClientRect().height;
+var holdT = 0;
 canvas.addEventListener("pointerdown", (e) => {
   unlockAudio();
   canvas.setPointerCapture?.(e.pointerId);
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (ptrs.size === 1) {
-    drag = { x: e.clientX, y: e.clientY, t0: performance.now(), moved: 0, last: performance.now() };
+    drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now(), moved: 0, last: performance.now() };
     cam.vx = cam.vz = 0;
     cam.goal = null;
+    const d0 = drag;
+    clearTimeout(holdT);
+    holdT = setTimeout(() => {
+      if (drag === d0 && d0.moved < 9 && ptrs.size === 1 && !placing && !VISIT) longPress(d0.x0, d0.y0);
+    }, 650);
   } else if (ptrs.size === 2) {
+    clearTimeout(holdT);
     const [a, b] = [...ptrs.values()];
     pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), dist: cam.tdist };
     if (drag) drag.moved = 99;
@@ -5864,6 +6110,7 @@ canvas.addEventListener("pointermove", (e) => {
   drag.y = e.clientY;
   drag.last = tn;
   drag.moved += Math.abs(dx) + Math.abs(dy);
+  if (drag.moved >= 9) clearTimeout(holdT);
   const wx = -dx * k, wz = -dy * k / Math.sin(PITCH);
   cam.x += wx;
   cam.z += wz;
@@ -5873,6 +6120,7 @@ canvas.addEventListener("pointermove", (e) => {
 var endPtr = (e) => {
   if (!ptrs.has(e.pointerId)) return;
   ptrs.delete(e.pointerId);
+  clearTimeout(holdT);
   if (ptrs.size < 2) pinch = null;
   if (drag && ptrs.size === 0) {
     if (drag.moved < 9 && performance.now() - drag.t0 < 600) {
@@ -5901,6 +6149,26 @@ var ray = new THREE3.Raycaster();
 var ndcV = new THREE3.Vector2();
 var groundPl = new THREE3.Plane(new THREE3.Vector3(0, 1, 0), 0);
 var gHit = new THREE3.Vector3();
+function longPress(cx, cy) {
+  const r = canvas.getBoundingClientRect();
+  ndcV.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndcV, H.camera);
+  let idx = -1;
+  for (const h of ray.intersectObjects(H.scene.children, true)) {
+    let e = null;
+    for (let q = h.object; q && !e; q = q.parent) e = q.userData.ent || null;
+    if (e && (e.kind === "pen" || e.kind === "deco") && h.object.visible) {
+      idx = e.idx;
+      break;
+    }
+  }
+  if (idx < 0 && ray.ray.intersectPlane(groundPl, gHit)) idx = Z.items.findIndex((it) => it.t !== "path" && gHit.x > rectOf(it).x0 && gHit.x < rectOf(it).x1 && gHit.z > rectOf(it).z0 && gHit.z < rectOf(it).z1);
+  if (idx < 0) return;
+  drag = null;
+  navigator.vibrate?.(25);
+  pluck(72, 0.08);
+  startMove(idx);
+}
 function tap(cx, cy) {
   const r = canvas.getBoundingClientRect();
   ndcV.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
@@ -5914,6 +6182,10 @@ function tap(cx, cy) {
     let e = null;
     for (let q = h.object; q && !e; q = q.parent) e = q.userData.ent || null;
     if (!e || !h.object.visible) continue;
+    if (VISIT && e.kind !== "beast" && e.kind !== "backsign") {
+      toast("\u{1F440} \u0110\xE2y l\xE0 s\u1EDF th\xFA c\u1EE7a b\u1EA1n b\xE8 \xB7 ch\u1EC9 xem th\xF4i nh\xE9");
+      return;
+    }
     if (e.kind === "booth") {
       collectTill();
       return;
@@ -5936,7 +6208,7 @@ function tap(cx, cy) {
       return;
     }
   }
-  if (ray.ray.intersectPlane(groundPl, gHit)) {
+  if (!VISIT && ray.ray.intersectPlane(groundPl, gHit)) {
     const p = plotOf(gHit.x, gHit.z);
     if (p && !owned(p)) askPlot(p);
   }
@@ -6061,11 +6333,13 @@ function collectTill() {
   }
   save();
 }
-var rate = () => Z.animals.reduce((s, r) => s + (ANIMAL[r.sp]?.ap || 0), 0) + Z.items.filter((i) => i.t === "deco").reduce((s, i) => s + (DECO[i.id]?.ap || 0), 0) * (Z.animals.length ? 1 : 0);
+var TILL_MIN = 300;
+var rate = () => Z.animals.filter((r) => !bank.sealed("z:" + r.pen)).reduce((s, r) => s + (ANIMAL[r.sp]?.ap || 0), 0) + Z.items.filter((i) => i.t === "deco").reduce((s, i) => s + (DECO[i.id]?.ap || 0), 0) * (Z.animals.length ? 1 : 0);
 function goVillage() {
   save();
-  location.href = "./";
+  location.href = VISIT ? "./?visit=1" : "./";
 }
+var bank = createBank({ S, save, toast: (m) => toast(m), bell: (n) => bell(n), fmt, page: "zoo", assets: () => Z.items.map((it, i) => it.t === "pen" ? { k: "z:" + i, n: "Chu\u1ED3ng " + LOOKS[it.id].n, i: LOOKS[it.id].i, v: LOOKS[it.id].cost } : null).filter(Boolean) });
 var sheetKind = null;
 var tabK = "pens";
 function openSheet(k) {
@@ -6105,15 +6379,18 @@ function refreshSheet(force = false) {
     else if (!room) html += '<p class="empty">C\xE1c chu\u1ED3ng lo\u1EA1i n\xE0y \u0111\xE3 \u0111\u1EA7y \xB7 x\xE2y th\xEAm chu\u1ED3ng nh\xE9.</p>';
     html += ANIMALS.filter((a) => a.hab === shopHab).map((a) => {
       const have = Z.animals.filter((r) => r.sp === a.id).length;
-      return `<div class="row"><div class="ico">${LOOKS[a.hab].i}</div><div class="txt"><b>${a.n}</b>${have ? ` <small>c\xF3 ${have}</small>` : ""}<br><span>+${a.ap} v\xE9/ph\xFAt${a.gold ? " \xB7 lo\xE0i qu\xFD" : ""}</span></div><button data-act="buy" data-v="${a.id}" ${room && canPay(a) ? "" : "disabled"}>Mua<br><small>${priceStr(a)}</small></button></div>`;
+      return `<div class="row"><img class="pic" src="${thumb(a)}" alt=""><div class="txt"><b>${a.n}</b>${have ? ` <small>c\xF3 ${have}</small>` : ""}<br><span>+${a.ap} v\xE9/ph\xFAt${a.gold ? " \xB7 lo\xE0i qu\xFD" : ""}</span></div><button data-act="buy" data-v="${a.id}" ${room && canPay(a) ? "" : "disabled"}>Mua<br><small>${priceStr(a)}</small></button></div>`;
     }).join("");
   } else if (kind === "pen") {
     const it = Z.items[+arg], L = LOOKS[it.id], list = Z.animals.filter((r) => r.pen === +arg);
     title = `Chu\u1ED3ng ${L.n}`;
     html = `<p class="empty">${list.length}/${L.cap} con${list.length ? ": " + list.map((r) => ANIMAL[r.sp].n + (r.here ? "" : " (\u0111ang ch\u1EDF t\u1EDBi \u{1F69A})")).join(", ") : ""}</p><div class="acts"><button data-act="htab" data-v="${it.id}">\u{1F981} Mua th\xFA cho chu\u1ED3ng n\xE0y</button></div>`;
+  } else if (kind === "bank") {
+    title = "\u{1F3E6} Ng\xE2n h\xE0ng M\xE8o Gi\u1EA5y";
+    html = bank.html();
   } else if (kind === "till") {
     title = "Qu\u1EA7y v\xE9";
-    html = `<div class="bank"><div class="big">\u{1F39F}\uFE0F ${fmt(Math.floor(Z.till))} \u{1FA99}</div><p>Kh\xE1ch tham quan mua v\xE9: <b>${fmt(rate())} \u{1FA99} m\u1ED7i ph\xFAt</b>${Z.animals.length ? "" : " (ch\u01B0a c\xF3 th\xFA n\xEAn ch\u01B0a c\xF3 kh\xE1ch)"}. Qu\u1EA7y ch\u1EE9a t\u1ED1i \u0111a 2 gi\u1EDD ti\u1EC1n v\xE9.</p><div class="acts"><button data-act="collect" ${Z.till >= 1 ? "" : "disabled"}>Thu ti\u1EC1n v\xE9</button></div></div>`;
+    html = `<div class="bank"><div class="big">\u{1F39F}\uFE0F ${fmt(Math.floor(Z.till))} \u{1FA99}</div><p>Kh\xE1ch tham quan mua v\xE9: <b>${fmt(rate())} \u{1FA99} m\u1ED7i ph\xFAt</b>${Z.animals.length ? "" : " (ch\u01B0a c\xF3 th\xFA n\xEAn ch\u01B0a c\xF3 kh\xE1ch)"}. Ti\u1EC1n v\xE9 ch\u1EA1y t\u1EEBng gi\xE2y, qu\u1EA7y ch\u1EE9a t\u1ED1i \u0111a 5 gi\u1EDD.</p><div class="acts"><button data-act="collect" ${Z.till >= 1 ? "" : "disabled"}>Thu ti\u1EC1n v\xE9</button></div></div>`;
   }
   ui.title.textContent = title;
   if (force || ui.body.dataset.html !== html) {
@@ -6127,6 +6404,14 @@ ui.body.addEventListener("click", (e) => {
   if (!b || b.disabled) return;
   const a = b.dataset.act, v = b.dataset.v;
   pluck(67, 0.05);
+  if (VISIT) {
+    toast("\u{1F440} \u0110\xE2y l\xE0 s\u1EDF th\xFA c\u1EE7a b\u1EA1n b\xE8 \xB7 ch\u1EC9 xem th\xF4i nh\xE9");
+    return;
+  }
+  if (bank.act(a, v)) {
+    refreshSheet(true);
+    return;
+  }
   if (a === "tab") {
     tabK = v;
     refreshSheet(true);
@@ -6154,6 +6439,11 @@ document.querySelectorAll(".dock button[data-k]").forEach((b) => b.addEventListe
   sheetKind === b.dataset.k ? closeSheet() : openSheet(b.dataset.k);
 }));
 $("#btn-village").addEventListener("click", goVillage);
+$("#wallet").addEventListener("click", () => {
+  unlockAudio();
+  pluck(67, 0.05);
+  openSheet("bank");
+});
 $("#btn-gate").addEventListener("click", () => {
   cam.goal = [0, 24];
 });
@@ -6176,14 +6466,14 @@ function buyAnimal(id) {
 }
 var placing = null;
 var snapTo = (w, d, x, z) => [Math.round((x - w / 2) / GRID) * GRID + w / 2, Math.round((z - d / 2) / GRID) * GRID + d / 2];
-function whyNot(t, id, x, z) {
+function whyNot(t, id, x, z, skip = -1) {
   const L = t === "pen" ? LOOKS[id] : t === "deco" ? DECO[id] : PATH, r = { x0: x - L.w / 2, z0: z - L.d / 2, x1: x + L.w / 2, z1: z + L.d / 2 };
   for (const [px, pz] of [[r.x0 + 0.1, r.z0 + 0.1], [r.x1 - 0.1, r.z0 + 0.1], [r.x0 + 0.1, r.z1 - 0.1], [r.x1 - 0.1, r.z1 - 0.1]]) {
     const p = plotOf(px, pz);
     if (!p) return "Ngo\xE0i khu \u0111\u1EA5t s\u1EDF th\xFA";
     if (!owned(p)) return "L\xF4 \u0111\u1EA5t n\xE0y ch\u01B0a mua";
   }
-  for (const it of Z.items) if (hit(r, rectOf(it))) return it.t === "path" ? "V\u01B0\u1EDBng \u0111\u01B0\u1EDDng \u0111i" : it.t === "pen" ? "\u0110\xE8 l\xEAn chu\u1ED3ng " + LOOKS[it.id].n : "V\u01B0\u1EDBng \u0111\u1ED3 trang tr\xED";
+  for (const [j, it] of Z.items.entries()) if (j !== skip && hit(r, rectOf(it))) return it.t === "path" ? "V\u01B0\u1EDBng \u0111\u01B0\u1EDDng \u0111i" : it.t === "pen" ? "\u0110\xE8 l\xEAn chu\u1ED3ng " + LOOKS[it.id].n : "V\u01B0\u1EDBng \u0111\u1ED3 trang tr\xED";
   return "";
 }
 var cellTex = (() => {
@@ -6230,13 +6520,23 @@ function startPlacing(t, id) {
   $("#place-name").textContent = `${L.i} ${t === "pen" ? "Chu\u1ED3ng " : ""}${L.n}`;
   stepPlacing();
 }
+function startMove(idx) {
+  const it = Z.items[idx], L = it.t === "pen" ? LOOKS[it.id] : DECO[it.id];
+  closeSheet();
+  placing = { t: it.t, id: it.id, L, x: null, z: null, ok: "", move: idx };
+  cam.goal = [it.x, it.z];
+  document.body.classList.add("placing");
+  $("#place-name").textContent = `\u{1F69A} D\u1EDDi ${it.t === "pen" ? "chu\u1ED3ng " : ""}${L.n}`;
+  toast("\u270B K\xE9o b\u1EA3n \u0111\u1ED3 t\u1EDBi ch\u1ED7 m\u1EDBi r\u1ED3i b\u1EA5m \u0110\u1EB7t \u1EDF \u0111\xE2y");
+  stepPlacing();
+}
 function stepPlacing() {
   const p = placing, [x, z] = snapTo(p.L.w, p.L.d, cam.x, cam.z);
   if (x === p.x && z === p.z && !p.dirty) return;
   p.x = x;
   p.z = z;
   p.dirty = false;
-  p.ok = whyNot(p.t, p.id, x, z);
+  p.ok = whyNot(p.t, p.id, x, z, p.move ?? -1);
   foot.scale.set(p.L.w, p.L.d, 1);
   foot.position.set(x, 0.07, z);
   cellTex.repeat.set(p.L.w / GRID, p.L.d / GRID);
@@ -6255,9 +6555,28 @@ function endPlacing() {
 function confirmPlacing() {
   const p = placing;
   if (!p) return;
-  const why = whyNot(p.t, p.id, p.x, p.z);
+  const why = whyNot(p.t, p.id, p.x, p.z, p.move ?? -1);
   if (why) {
     toast("\u{1F6AB} " + why);
+    return;
+  }
+  if (p.move !== void 0) {
+    const it2 = Z.items[p.move];
+    it2.x = p.x;
+    it2.z = p.z;
+    dropEnt(itemEnts[p.move]);
+    itemEnts[p.move] = itemEnt(it2, p.move);
+    for (const b of beasts) if (b.rec.pen === p.move) {
+      posOf(b, p.x + (Math.random() - 0.5) * 2, p.z + (Math.random() - 0.5) * 1.5);
+      b.tx = b.x;
+      b.tz = b.z;
+      b.wait = 1;
+    }
+    bell(74);
+    float("\u2728", p.x, 2, p.z, "spark");
+    toast("\u{1F69A} \u0110\xE3 d\u1EDDi xong");
+    save();
+    endPlacing();
     return;
   }
   if (!pay(p.L)) return;
@@ -6283,7 +6602,7 @@ var moodAt = -1;
 var saveAt = 0;
 {
   const away = Math.max(0, (Date.now() - (Z.last || Date.now())) / 6e4);
-  Z.till = Math.min(rate() * 120, (Z.till || 0) + rate() * away);
+  Z.till = Math.min(rate() * TILL_MIN, (Z.till || 0) + rate() * away);
 }
 H.onStep((t, dt) => {
   manage();
@@ -6294,7 +6613,7 @@ H.onStep((t, dt) => {
     H.mixMood(a, b, k);
     document.body.dataset.night = nightness(p) > 0.5 ? "1" : "0";
   }
-  Z.till = Math.min(rate() * 120, (Z.till || 0) + rate() * dt / 60);
+  Z.till = Math.min(rate() * TILL_MIN, (Z.till || 0) + rate() * dt / 60);
   Z.last = Date.now();
   for (const e of beasts) {
     if (!e.rec.here || !e.built) continue;
@@ -6366,6 +6685,16 @@ H.onStep((t, dt) => {
   }
 });
 H.start();
+if (VISIT) {
+  const bar = document.createElement("div");
+  bar.id = "visitbar";
+  bar.innerHTML = `<span>\u{1F440} S\u1EDF th\xFA c\u1EE7a <b>${String(VISIT.name || "b\u1EA1n b\xE8").replace(/[<>&"]/g, "")}</b> \xB7 ${Z.animals.length} con th\xFA</span><button data-v="v">\u{1F3E1} L\xE0ng c\u1EE7a b\u1EA1n \u1EA5y</button><button data-v="home">\u{1F3E0} V\u1EC1 l\xE0ng m\xECnh</button>`;
+  bar.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (b) location.href = b.dataset.v === "v" ? "./?visit=1" : "./";
+  });
+  document.body.appendChild(bar);
+}
 H.setCameraController((t, dt, c) => {
   if (cam.goal) {
     cam.vx = cam.vz = 0;

@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Làng Mèo Giấy</title>
 <meta name="description" content="Game nông trại chill: thung lũng giấy pop-up, trồng trọt, chăn nuôi, nấu ăn và tìm mèo hoang.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
@@ -35,6 +35,16 @@
   body.chop canvas { cursor: crosshair; }
   #zoogo { position: fixed; left: 14px; top: 50%; z-index: 6; pointer-events: auto; display: none; font-size: 16px; font-weight: 800; padding: 10px 14px 8px; transform: translateY(-50%) rotate(-2deg); }
   #zoogo.show { display: block; }
+
+  /* the HUD stays put: no browser pinch / double-tap zoom on phones */
+  html, body { touch-action: none; overscroll-behavior: none; } button, input, .card { touch-action: manipulation; } #sheet-body, #acct-body, #modal .card { touch-action: pan-y; }
+  #catbtn { position: fixed; right: 14px; bottom: 156px; z-index: 6; pointer-events: auto; display: none; font-size: 16px; font-weight: 800; padding: 8px 14px 6px; border-radius: 99px; }
+  #catbtn.show { display: block; }
+  .bank .debt { font-size: 18px; color: #b8503a; } .loan { text-align: left; border: 2px solid var(--edge); border-radius: 12px; padding: 8px 10px; margin: 8px 0; background: var(--paper2); } .loan.late { border-color: #c9483a; background: #f8e0d6; } .loan .acts { margin-top: 6px; }
+  .bank h3, #acct-body h3 { margin: 12px 0 4px; font-size: 16px; } .chips button small { font-weight: 600; opacity: .8; }
+  #visitbar { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 20; display: flex; gap: 8px; align-items: center; background: #fff3c4; border: 2px solid var(--edge); border-radius: 14px; padding: 6px 10px; box-shadow: var(--shadow); font-size: 15px; max-width: 94vw; flex-wrap: wrap; justify-content: center; }
+  #visitbar button { border: 2px solid var(--edge); border-radius: 10px; background: var(--paper); padding: 3px 10px; font-weight: 800; }
+  body.visiting .dock, body.visiting #axebtn, body.visiting #catbtn, body.visiting #zoogo, body.visiting #btn-acct { display: none !important; }
   .bank { text-align: center; } .bank .big { font-size: 34px; font-weight: 800; } .bank p { margin: 6px 0 10px; color: var(--ink2); }
   #coins { font-size: 28px; font-weight: 800; line-height: 1; letter-spacing: .01em; min-width: 2ch; }
   #level { pointer-events: auto; display: flex; align-items: center; gap: 6px; padding: 4px 10px 3px 6px; transform: rotate(.8deg); margin-top: 6px; }
@@ -228,11 +238,18 @@
   <button id="btn-home"><span>🏡</span>Về làng</button>
 </div>
 
+<button id="catbtn" class="card">🐾 <span id="cattill">0</span> 🪙</button>
 <button id="axebtn" class="card">🪓 <span id="axe-n">0</span></button>
 <button id="zoogo" class="card">⬅ 🦁 Sở thú</button>
 <div id="place" class="card"><b id="place-name"></b><div id="place-msg">Kéo bản đồ để chọn chỗ</div><div class="acts"><button id="place-ok">✓ Đặt ở đây</button><button id="place-no">✕ Huỷ</button></div></div>
 <div id="acct"><div id="acct-body" class="card"></div></div>
 <div id="modal"><div class="card"><h2 id="modal-title"></h2><div id="modal-body"></div><button id="modal-btn">OK</button><button id="modal-cancel">Để sau</button></div></div>
+<script>
+  // keep the HUD fixed on phones: block pinch-zoom and gesture zoom of the page (the map has its own pinch zoom)
+  for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+</script>
 <script>addEventListener('unhandledrejection',(e)=>{const l=document.getElementById('loading');if(l&&!l.classList.contains('gone')){console.error(e.reason);l.innerHTML='<div style="text-align:center;padding:20px">Không mở được làng giấy 😿<br><small>Trình duyệt cần hỗ trợ WebGL2.</small></div>';}});</script>
 <script type="module">
 /* papercraft kit: MIT License
@@ -2241,6 +2258,157 @@ function crossCard(pts, opts = {}) {
   };
   group.userData.follow(1);
   return group;
+}
+function warnFlatPaints(fnName, opts, expected, badKeys) {
+  if (!opts || typeof opts !== "object") return;
+  const hit = badKeys.filter((k) => k in opts && opts[k] != null);
+  if (hit.length) console.warn(`papercraft ${fnName}: pass paints: { ${expected} } instead of top-level ${hit.join(", ")}`);
+}
+function boxFold(opts = {}) {
+  warnFlatPaints("boxFold", opts, "front, gable, roof", ["paint", "paintFront", "paintGable", "paintSide", "paintRoof"]);
+  const { w = 4, d = 3, wallH = 3, roofH = 1.8, overhang = 0.2, paper, seed = 1, thickness = 0.08, edgeWidth = 0.06, paints = {}, rimLight, holes = {}, print = {} } = opts;
+  const g = new THREE.Group();
+  const base = { paper, thickness, edgeWidth, back: "kraft", ...rimLight ? { rimLight } : {}, pxPerUnit: print.pxPerUnit ?? 64, effects: print.effects ?? 1 };
+  const front = makeCard(shape.rect(w, wallH), { ...base, seed, paint: paints.front, folds: ["bottom", "left", "right"], holes: holes.front || null });
+  const gable = (side) => {
+    const pts = [[-d / 2, 0], [d / 2, 0], [d / 2, wallH], [0, wallH + roofH], [-d / 2, wallH]].map(([x, y]) => [(x + d / 2) * side, y]);
+    const ordered = side > 0 ? pts : pts.slice().reverse();
+    const m = makeCard(ordered, {
+      ...base,
+      seed: seed + (side > 0 ? 3 : 5),
+      paint: paints.gable,
+      holes: (side > 0 ? holes.right : holes.left) || null,
+      folds: (x0, y0, x1, y1) => Math.abs(x0) < 1e-6 && Math.abs(x1) < 1e-6 || Math.abs(y0) < 1e-6 && Math.abs(y1) < 1e-6
+    });
+    const pv = new THREE.Group();
+    pv.position.set(side * w / 2, 0, -thickness);
+    pv.add(m);
+    return pv;
+  };
+  const right = gable(1), left = gable(-1);
+  const phi = Math.atan2(roofH, d / 2), S2 = Math.hypot(d / 2, roofH), L = S2 + overhang;
+  const slope = (s, pts, fold) => makeCard(pts, { ...base, seed: seed + s, paint: paints.roof, folds: [fold] });
+  const roofF = new THREE.Group();
+  roofF.position.set(0, wallH, thickness * 1.1);
+  roofF.add(slope(7, shape.rect(w + 2 * overhang, L).map(([x, y]) => [x, y - overhang]), "top"));
+  const roofB = new THREE.Group();
+  roofB.position.set(0, S2, 0);
+  roofB.add(slope(9, shape.rect(w + 2 * overhang, L), "bottom"));
+  roofF.add(roofB);
+  const ridge = new THREE.Group();
+  ridge.position.set(0, S2, thickness * 1.5);
+  roofF.add(ridge);
+  g.add(front, right, left, roofF);
+  g.userData.parts = { front, right, left, roofFront: roofF, roofBack: roofB, ridge };
+  g.userData.ridge = ridge;
+  const sm = (a, b, x) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  g.userData.follow = (p) => {
+    const k1 = sm(0.1, 0.6, p), k2 = sm(0.45, 0.95, p);
+    right.rotation.y = Math.PI - Math.PI / 2 * k1;
+    left.rotation.y = -Math.PI + Math.PI / 2 * k1;
+    roofF.rotation.x = -(Math.PI / 2 - phi) * k2;
+    roofB.rotation.x = -2 * phi * k2;
+    ridge.rotation.x = -roofF.rotation.x;
+  };
+  g.userData.follow(1);
+  return g;
+}
+function prismFold(footprint, opts = {}) {
+  warnFlatPaints("prismFold", opts, "wall, roof", ["paint", "paintWall", "paintRoof", "paintSide"]);
+  const { h = 3, roof = "flat", roofH = 1.6, paper, seed = 1, thickness = 0.08, edgeWidth = 0.06, paints = {}, holes = {}, rimLight, print = {}, center = false } = opts;
+  const [p0, p1] = footprint, ang = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]), ca = Math.cos(-ang), sa = Math.sin(-ang);
+  let fp = footprint.map(([x, z]) => [(x - p0[0]) * ca - (z - p0[1]) * sa, (x - p0[0]) * sa + (z - p0[1]) * ca]);
+  const L0 = fp[1][0];
+  fp = fp.map(([x, z]) => [x - L0 / 2, z]);
+  if (fp.reduce((s2, [, z]) => s2 + z, 0) > 0) fp = fp.map(([x, z]) => [x, -z]);
+  const n = fp.length, base = { paper, thickness, edgeWidth, back: "kraft", ...rimLight ? { rimLight } : {}, pxPerUnit: print.pxPerUnit ?? 64, effects: print.effects ?? 1 };
+  const pick2 = (v, i) => Array.isArray(v) ? v[i % v.length] : v;
+  const len = (i) => Math.hypot(fp[(i + 1) % n][0] - fp[i][0], fp[(i + 1) % n][1] - fp[i][1]);
+  const head = (i) => Math.atan2(-(fp[(i + 1) % n][1] - fp[i][1]), fp[(i + 1) % n][0] - fp[i][0]);
+  const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const g = new THREE.Group(), body = new THREE.Group(), joints = [], tris = [];
+  g.add(body);
+  let per = 0;
+  for (let i = 0; i < n; i++) per += len(i);
+  let fold = n - 2;
+  for (let i = 0, acc = 0; i < n - 1; i++) {
+    acc += len(i);
+    if (acc >= per / 2 - 1e-6) {
+      fold = i;
+      break;
+    }
+  }
+  let cx = 0, cz = 0;
+  for (const [x, z] of fp) {
+    cx += x / n;
+    cz += z / n;
+  }
+  if (center) body.position.set(-cx, 0, -cz);
+  let frame = body;
+  for (let i = 0; i < n; i++) {
+    const Li = len(i);
+    const wall = makeCard(shape.rect(Li, h).map(([x, y]) => [x + Li / 2, y]), {
+      ...base,
+      seed: seed + i * 7,
+      paint: pick2(paints.wall, i),
+      holes: holes[i] || null,
+      folds: (x0, y0, x1, y1) => Math.abs(y0) < 1e-6 && Math.abs(y1) < 1e-6 || Math.abs(x0 - x1) < 1e-6 && (Math.abs(x0) < 1e-6 || Math.abs(x0 - Li) < 1e-6)
+    });
+    const holder = new THREE.Group();
+    if (i === 0) holder.position.x = -Li / 2;
+    holder.add(wall);
+    frame.add(holder);
+    if (roof === "pyramid") {
+      const a = head(i), wx = cx - fp[i][0], wz = cz - fp[i][1];
+      const ax = wx * Math.cos(a) - wz * Math.sin(a), az = wx * Math.sin(a) + wz * Math.cos(a);
+      const sl = Math.hypot(roofH, az), tri = makeCard([[0, 0], [Li, 0], [ax, sl]], { ...base, seed: seed + 101 + i * 7, paint: pick2(paints.roof, i), folds: ["bottom"] });
+      const pv = new THREE.Group();
+      pv.position.set(0, h, 0);
+      pv.add(tri);
+      holder.add(pv);
+      tris.push([pv, Math.atan2(-az, roofH)]);
+    }
+    if (i < n - 1) {
+      const j = new THREE.Group();
+      j.position.x = Li;
+      holder.add(j);
+      joints.push([j, wrapA(head(i + 1) - head(i)), i === fold ? Math.PI : 0]);
+      frame = j;
+    }
+  }
+  let lid = null;
+  if (roof === "flat") {
+    lid = new THREE.Group();
+    lid.position.set(0, h, thickness * 0.6);
+    const pts = fp.map(([x, z]) => [x, -z]);
+    lid.add(makeCard(pts, { ...base, seed: seed + 97, paint: pick2(paints.roof, 0), folds: ["bottom"] }));
+    const top = new THREE.Group();
+    top.rotation.x = Math.PI / 2;
+    top.position.set(cx, -cz, thickness * 0.6);
+    lid.add(top);
+    g.userData.top = top;
+    body.add(lid);
+  }
+  const sm = (a, b, x) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  g.userData.follow = (p) => {
+    const e = sm(0.15, 0.75, p), e2 = sm(0.55, 0.95, p);
+    for (const [j, d, f] of joints) {
+      j.rotation.y = f + (d - f) * e;
+      if (f) j.position.z = -thickness * 1.3 * (1 - e);
+    }
+    for (const [pv, th] of tris) pv.rotation.x = -th * e2;
+    if (lid) lid.rotation.x = -(Math.PI / 2) * e2;
+  };
+  g.userData.follow(1);
+  g.userData.footprint = center ? fp.map(([x, z]) => [x - cx, z - cz]) : fp;
+  g.userData.centroid = center ? [0, 0] : [cx, cz];
+  return g;
 }
 function enableSoftShadows(light, { softness = 0.26, maxPenumbra = 1.2, minPenumbra = 0.02, sheet = 0.3, blockerSamples = 16, filterSamples = 24 } = {}) {
   const chunk = THREE.ShaderChunk.shadowmap_pars_fragment;
@@ -5630,7 +5798,7 @@ function createWorld(H2, layout = null) {
     D.rect(gg, 1.4, 1.6, 0.8, 0.6, 0.06);
   }, { w: 6.2, h: 4.5, name: "cow shed" }), "B\xD2", 0, 3.55, 0.46);
   const cow = (k) => () => drawnPiece((gg, ink) => {
-    const spot = k ? "#8a5a3a" : "#3b3036";
+    const spot2 = k ? "#8a5a3a" : "#3b3036";
     gg.fillStyle = ink("#f6efe4");
     D.rect(gg, -0.9, 0, 0.2, 0.7);
     D.rect(gg, -0.5, 0, 0.2, 0.7);
@@ -5644,7 +5812,7 @@ function createWorld(H2, layout = null) {
     gg.fillStyle = ink("#f2b0b4");
     D.ell(gg, 1.3, 1.12, 0.3, 0.2);
     D.ell(gg, -0.2, 0.5, 0.22, 0.12);
-    gg.fillStyle = ink(spot, "print");
+    gg.fillStyle = ink(spot2, "print");
     D.ell(gg, -0.5, 1.15, 0.35, 0.25);
     D.ell(gg, 0.35, 0.85, 0.25, 0.2);
     D.ell(gg, 0.95, 1.5, 0.16, 0.14);
@@ -5820,8 +5988,13 @@ function createWorld(H2, layout = null) {
   });
   const PLOT = { w: 3.4, d: 2.8, sx: 4, sz: 3.8 };
   const plotsOf = (f) => Array.from({ length: 8 }, (_, i) => [f.cx + (i % 4 - 1.5) * PLOT.sx, f.cz + (Math.floor(i / 4) - 0.5) * PLOT.sz]);
-  const MAKER_AT = { feed: [44, 12], coop: [-32, -16], pond: [-62, 17.2], cow: [-52, -16] };
-  for (const id of ["feed", "coop", "cow"]) if (L0[id]) MAKER_AT[id] = L0[id];
+  const DOCK_Z = { pond: 24, pond2: -36, pond3: 12 };
+  const MAKER_AT = { feed: [44, 12], coop: [-32, -16], cow: [-52, -16] };
+  for (const [id, dz] of Object.entries(DOCK_Z)) MAKER_AT[id] = [riverX(dz) - RIVER_W * 0.55, dz];
+  const MORE = { bread: { at: [-20, 26] }, popcorn: { at: [16, 28] }, pig: { at: [-56, -32], beast: "pig" }, sheep: { at: [-30, -32], beast: "sheep" }, dairy: { at: [44, 24] }, loom: { at: [86, 24] } };
+  for (const id of Object.keys(MORE)) MAKER_AT[id] = MORE[id].at;
+  const MOVABLE = ["feed", "coop", "cow", ...Object.keys(MORE)];
+  for (const id of MOVABLE) if (L0[id]) MAKER_AT[id] = L0[id];
   const SHROOMS = [[-12, -48], [8, -52], [24, -46], [-30, -62], [0, -66], [30, -70], [-44, -50], [16, -86], [-20, -82], [44, -58]];
   const STRAYS = [[-12, 28], [-45, 27], [-26, -55], [-66, -30], [52, -42], [-86, 14], [96, 18], [12, -82], [-88, -66], [90, -66]];
   const line = (pts, step = 0.5) => pathLine(pts, { step });
@@ -5856,14 +6029,15 @@ function createWorld(H2, layout = null) {
   const obs = /* @__PURE__ */ new Map();
   const R4 = (x0, z0, x1, z1) => ({ x0, z0, x1, z1 });
   const fieldRect = (cx, cz) => R4(cx - 11.2, cz - 4.6, cx + 11.6, cz + 6.6);
-  const MAKER_RECT = { feed: (x, z) => R4(x - 3.6, z - 1.6, x + 6.2, z + 3.6), coop: (x, z) => R4(x - 6.2, z - 3.2, x + 6.2, z + 7), cow: (x, z) => R4(x - 7.6, z - 3.6, x + 7.6, z + 7.8) };
+  const MAKER_RECT = { bread: (x, z) => R4(x - 5.2, z - 3.6, x + 5.2, z + 4.6), feed: (x, z) => R4(x - 3.6, z - 1.6, x + 6.2, z + 3.6), coop: (x, z) => R4(x - 6.2, z - 3.2, x + 6.2, z + 7), cow: (x, z) => R4(x - 7.6, z - 3.6, x + 7.6, z + 7.8) };
   const setObs = (key, r) => obs.set(key, r), delObs = (key) => obs.delete(key);
   setObs("plaza", R4(PLAZA2.x - PLAZA2.w / 2, PLAZA2.z - PLAZA2.d / 2, PLAZA2.x + PLAZA2.w / 2, PLAZA2.z + PLAZA2.d / 2));
   STATIONS_AT.forEach(([x, z], i) => setObs("st" + i, R4(x - 3.6, z - 0.6, x + 3.6, z + 3.6)));
   setObs("board", R4(BOARD[0] - 2.6, BOARD[1] - 1, BOARD[0] + 2.6, BOARD[1] + 1.2));
-  setObs("pond", R4(MAKER_AT.pond[0] - 4, MAKER_AT.pond[1] - 2.4, MAKER_AT.pond[0] + 4.2, MAKER_AT.pond[1] + 2));
+  for (const id of Object.keys(DOCK_Z)) setObs(id, R4(MAKER_AT[id][0] - 4, MAKER_AT[id][1] - 2.4, MAKER_AT[id][0] + 3, MAKER_AT[id][1] + 2.4));
   setObs("stall", R4(STALL_AT[0] - 4.2, STALL_AT[1] - 2.2, STALL_AT[0] + 4.2, STALL_AT[1] + 2.4));
-  for (const id of ["feed", "coop", "cow"]) setObs(id, MAKER_RECT[id](...MAKER_AT[id]));
+  for (const id of Object.keys(MORE)) MAKER_RECT[id] = MAKER_RECT.bread;
+  for (const id of MOVABLE) setObs(id, MAKER_RECT[id](...MAKER_AT[id]));
   FIELDS.forEach((f, i) => setObs("f" + i, fieldRect(f.cx, f.cz)));
   for (const [k, spots] of Object.entries(DECOR_AT)) spots.forEach(([x, z], i) => {
     const r = k === "sakura" ? 2.6 : k === "lantern" ? 0.8 : 1.8;
@@ -6033,7 +6207,7 @@ function createWorld(H2, layout = null) {
     return d;
   };
   const flatPrints = /* @__PURE__ */ new Map();
-  function flat(w, d, color, x, z, { key = null, edge = null, stripes = 0 } = {}) {
+  function flat(w, d, color, x, z, { key = null, edge = null, stripes = 0, y = 0.03 } = {}) {
     const k = key || `${w}x${d}${color}${stripes}`;
     let mats = flatPrints.get(k);
     const paint = (P) => {
@@ -6045,7 +6219,7 @@ function createWorld(H2, layout = null) {
     const m = mats ? makeCard(shape.rect(w, d), { materials: mats, thickness: 0.04 }) : makeCard(shape.rect(w, d), { paint, paper: H2.paper, thickness: 0.04, edgeWidth: 0.04, pxPerUnit: 14, seed: seedN++, back: "kraft", folds: [] });
     if (!mats) flatPrints.set(k, m.material);
     m.rotation.x = -Math.PI / 2;
-    m.position.set(x, 0.03, z + d / 2);
+    m.position.set(x, y, z + d);
     m.castShadow = false;
     m.receiveShadow = true;
     H2.scene.add(m);
@@ -6087,18 +6261,19 @@ function createWorld(H2, layout = null) {
       return { hs: [back, cat, ctr, sign], doll, worker: doll, steam: [0, 1, 2].map((k) => ({ m: steamDisc(), t: k / 3 })) };
     }, { id: STALL_IDS[i], station: i, yaw, steamAt: [px, 2.4, pz], labelAt: [x, 6.4, z] });
   });
+  const hooks = {};
   const makers = { tea: stations[0], bun: stations[1], grill: stations[2], cookie: stations[3], berry: stations[4], hotpot: stations[5] };
   const MAKER_BUILD = {
     feed: (x, z) => ent("maker", x, z, () => {
       const yard = flat(9.4, 4.6, "#dccaa0", x + 1.3, z - 1.2);
-      const mill = role(H2.popup(...feedMill(), { x, z, yaw: 0, scale: 1.1 }), "own");
+      const mill = role(hooks.box ? hooks.box("feed", x, z + 1.4) : H2.popup(...feedMill(), { x, z, yaw: 0, scale: 1.1 }), "own");
       const bale = role(pop("hay", hay, { x: x + 4.2, z: z + 1.2, yaw: 0, scale: 1.1 }), "own");
       const sign = role(pop("sale", saleSign, { x, z: z + 2.5, yaw: 0, scale: 1.2 }), "sale");
       return { hs: [mill, bale, sign], flats: [yard] };
     }, { id: "feed", labelAt: [x - 0.5, 5.8, z] }),
     coop: (x, z) => ent("maker", x, z, () => {
       const yard = flat(12, 9.4, "#d9c39a", x, z - 2.6, { key: "yard-coop" });
-      const house = role(H2.popup(...coopHouse(), { x, z: z - 1.5, yaw: 0, scale: 1.1 }), "own");
+      const house = role(hooks.box ? hooks.box("coop", x, z - 0.2) : H2.popup(...coopHouse(), { x, z: z - 1.5, yaw: 0, scale: 1.1 }), "own");
       const fn = role(pop("fence", fence, { x, z: z + 5.4, yaw: 0, scale: 0.95 }), "own");
       const hens = [[-2.6, 1.6], [0.4, 2.6], [2.8, 1.4]].map(([dx, dz], k) => role(pop("hen" + k, hen(k), { x: x + dx, z: z + dz, yaw: 0, scale: 1.05 }), "own"));
       const sign = role(pop("sale", saleSign, { x, z: z + 3.2, yaw: 0, scale: 1.2 }), "sale");
@@ -6106,28 +6281,70 @@ function createWorld(H2, layout = null) {
     }, { id: "coop", labelAt: [x, 6, z - 1.5] }),
     cow: (x, z) => ent("maker", x, z, () => {
       const yard = flat(14.4, 10.6, "#cdbb8a", x, z - 2.8, { key: "yard-cow" });
-      const shed = role(H2.popup(...cowShed(), { x, z: z - 2, yaw: 0, scale: 1.1 }), "own");
+      const shed = role(hooks.box ? hooks.box("cow", x, z - 0.2) : H2.popup(...cowShed(), { x, z: z - 2, yaw: 0, scale: 1.1 }), "own");
       const fn = role(pop("fence", fence, { x: x - 1, z: z + 6.2, yaw: 0, scale: 1.15 }), "own");
       const cows = [[-3.2, 2.4], [2.6, 3]].map(([dx, dz], k) => role(pop("cow" + k, cow(k), { x: x + dx, z: z + dz, yaw: 0, scale: 1.1 }), "own"));
       const sign = role(pop("sale", saleSign, { x, z: z + 4, yaw: 0, scale: 1.2 }), "sale");
       return { hs: [shed, fn, ...cows, sign], critters: cows, flats: [yard] };
     }, { id: "cow", labelAt: [x, 6.4, z - 2] })
   };
-  for (const id of ["feed", "coop", "cow"]) makers[id] = MAKER_BUILD[id](...MAKER_AT[id]);
-  {
-    const [x, z] = MAKER_AT.pond;
-    makers.pond = ent("maker", x, z, () => {
-      const dk = role(pop("dock", dock, { x, z: z + 0.6, yaw: 0, scale: 1.1 }), "own");
-      const node = new THREE5.Group(), doll = catDoll(6, "nonla", null, 77);
+  const beast = (kind, k) => () => drawnPiece((gg, ink) => {
+    if (kind === "pig") {
+      const col = ["#f2b0b4", "#e89a9e", "#f6c6c0"][k % 3];
+      gg.fillStyle = ink(shade(col, -0.15));
+      for (const x of [-0.7, -0.35, 0.35, 0.7]) D.rect(gg, x - 0.1, 0, 0.2, 0.45);
+      gg.fillStyle = ink(col);
+      D.ell(gg, 0, 0.75, 1, 0.55);
+      D.ell(gg, 0.95, 0.85, 0.42, 0.4);
+      D.poly(gg, [[0.8, 1.15], [0.95, 1.45], [1.05, 1.15]]);
+      gg.fillStyle = ink(shade(col, -0.12));
+      D.ell(gg, 1.33, 0.78, 0.16, 0.14);
+      gg.fillStyle = ink("#8a4a4a", "print");
+      D.ell(gg, 1.3, 0.78, 0.03, 0.05);
+      D.ell(gg, 1.38, 0.78, 0.03, 0.05);
+      gg.fillStyle = ink("#2a1a14", "print");
+      D.ell(gg, 1.05, 0.98, 0.05, 0.06);
+      gg.strokeStyle = shade(col, -0.3);
+      gg.lineWidth = 0.06;
+      gg.beginPath();
+      gg.arc(-1.05, 0.95, 0.15, 0, 5);
+      gg.stroke();
+    } else {
+      gg.fillStyle = ink("#3b3036");
+      for (const x of [-0.6, -0.3, 0.35, 0.65]) D.rect(gg, x - 0.08, 0, 0.16, 0.5);
+      gg.fillStyle = ink("#fbf6ea");
+      for (let i = 0; i < 9; i++) D.ell(gg, -0.8 + i % 5 * 0.4, 0.75 + Math.floor(i / 5) * 0.35, 0.36, 0.32);
+      gg.fillStyle = ink("#3b3036");
+      D.ell(gg, 1.05, 0.95, 0.3, 0.36);
+      D.ell(gg, 0.82, 1.08, 0.16, 0.08);
+      gg.fillStyle = ink("#ffffff", "print");
+      D.ell(gg, 1.12, 1.02, 0.05, 0.05);
+    }
+  }, { w: 3, h: 1.8, name: kind });
+  for (const id of Object.keys(MORE)) MAKER_BUILD[id] = (x, z) => ent("maker", x, z, () => {
+    const yard = flat(10, 7.8, MORE[id].beast ? "#cdbb8a" : "#dccaa0", x, z - 3.4, { key: "yard-more" + !!MORE[id].beast });
+    const house = role(hooks.box(id, x, z - 0.6), "own");
+    const critters = MORE[id].beast ? [[-2.8, 1.8], [0.2, 2.9], [2.9, 1.7]].map(([dx, dz], k) => role(pop(id + k, beast(MORE[id].beast, k), { x: x + dx, z: z + dz, yaw: 0, scale: 1.05 }), "own")) : [];
+    const fn = MORE[id].beast ? [role(pop("fence", fence, { x, z: z + 4.2, yaw: 0, scale: 1.3 }), "own")] : [];
+    const sign = role(pop("sale", saleSign, { x, z: z + 3.2, yaw: 0, scale: 1.2 }), "sale");
+    return { hs: [house, ...critters, ...fn, sign], critters, flats: [yard] };
+  }, { id, labelAt: [x, 6.4, z - 1.5] });
+  for (const id of MOVABLE) makers[id] = MAKER_BUILD[id](...MAKER_AT[id]);
+  for (const id of Object.keys(DOCK_Z)) {
+    const [x, z] = MAKER_AT[id];
+    makers[id] = ent("maker", x, z, () => {
+      const deck = flat(4.6, 2.6, C.woodLight, x + 0.6, z - 1.6, { key: "dockdeck", stripes: 1, edge: C.wood, y: 0.09 });
+      const dk = role(pop("dock", dock, { x: x + 0.6, z: z + 1, yaw: 0, scale: 1.1 }), "own");
+      const node = new THREE5.Group(), doll = catDoll(id === "pond" ? 6 : id === "pond2" ? 3 : 1, "nonla", null, 77 + id.length);
       doll.position.y = 0.72;
       node.add(doll);
       const rd = card(rod(), { x: 0.55, y: 1.65, z: 0.3, parent: node, T: 0.04 });
       rd.scale.setScalar(1.1);
-      const fisher = role(H2.popup(null, null, { node, height: 3.4, x, z: z + 0.5, yaw: 0 }), "own");
-      const bk = role(pop("bucket", bucket, { x: x + 2.6, z: z + 0.9, yaw: -0.1, scale: 1.1 }), "own");
-      const sign = role(pop("sale", saleSign, { x: x - 2.4, z: z - 1.5, yaw: 0, scale: 1.2 }), "sale");
-      return { hs: [dk, fisher, bk, sign], worker: doll, rod: rd };
-    }, { id: "pond", labelAt: [x, 5.6, z] });
+      const fisher = role(H2.popup(null, null, { node, height: 3.4, x: x + 0.4, z: z - 0.2, yaw: 0 }), "own");
+      const bk = role(pop("bucket", bucket, { x: x - 1.4, z: z + 0.2, yaw: -0.1, scale: 1.1 }), "own");
+      const sign = role(pop("sale", saleSign, { x: x - 3.2, z: z + 1.2, yaw: 0, scale: 1.2 }), "sale");
+      return { hs: [dk, fisher, bk, sign], worker: doll, rod: rd, flats: [deck] };
+    }, { id, labelAt: [x, 5.6, z] });
   }
   function moveMaker2(id, x, z) {
     MAKER_AT[id] = [x, z];
@@ -6152,7 +6369,7 @@ function createWorld(H2, layout = null) {
     const f = FIELDS[fi], made = [];
     plotsOf(f).forEach(([x, z], pi) => {
       const e = ent("plot", x, z, () => {
-        const soil = flat(PLOT.w, PLOT.d, C.soil, x, z - PLOT.d / 2, { key: "soil", stripes: 1 });
+        const soil = flat(PLOT.w, PLOT.d, C.soil, x, z - PLOT.d / 2, { key: "soil", stripes: 1, y: 0.06 });
         const sp = cropNode("sprout"), rp = cropNode("ripe");
         const sprout = role(H2.popup(null, null, { node: sp.node, height: 1, x, z: z - 0.25, yaw: 0, scale: 0.95 }), "sprout");
         const ripe = role(H2.popup(null, null, { node: rp.node, height: 2, x, z: z + 0.35, yaw: 0, scale: 0.95 }), "ripe");
@@ -6177,6 +6394,135 @@ function createWorld(H2, layout = null) {
     for (let i = plots.length - 1; i >= 0; i--) if (plots[i].field === fi) plots.splice(i, 1);
     fieldEnts[fi] = makeField(fi);
     return fieldEnts[fi];
+  }
+  const rippleTex = (() => {
+    const c = document.createElement("canvas");
+    c.width = 128;
+    c.height = 48;
+    const g = c.getContext("2d");
+    g.strokeStyle = "rgba(255,255,255,0.9)";
+    g.lineCap = "round";
+    g.lineWidth = 5;
+    g.beginPath();
+    g.moveTo(10, 30);
+    g.quadraticCurveTo(40, 12, 70, 28);
+    g.stroke();
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(60, 36);
+    g.quadraticCurveTo(88, 22, 118, 34);
+    g.stroke();
+    const t = new THREE5.CanvasTexture(c);
+    t.colorSpace = THREE5.SRGBColorSpace;
+    return t;
+  })();
+  const ringTex = (() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 96;
+    const g = c.getContext("2d");
+    g.strokeStyle = "rgba(255,255,255,0.95)";
+    g.lineWidth = 5;
+    g.beginPath();
+    g.arc(48, 48, 40, 0, 7);
+    g.stroke();
+    const t = new THREE5.CanvasTexture(c);
+    t.colorSpace = THREE5.SRGBColorSpace;
+    return t;
+  })();
+  const flatQuad = (tex, w, d) => {
+    const m = new THREE5.Mesh(new THREE5.PlaneGeometry(w, d), new THREE5.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.6, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2;
+    m.renderOrder = 1;
+    H2.scene.add(m);
+    return m;
+  };
+  const wr = rng(99);
+  const ripples = Array.from({ length: 46 }, (_, i) => ({ m: flatQuad(rippleTex, 1.8, 0.7), off: (wr() - 0.5) * 1.5, z: -60 + i * 3, ph: wr() * 6.28, sp: 1.6 + wr() * 0.9 }));
+  const rings = Array.from({ length: 8 }, () => ({ m: flatQuad(ringTex, 1, 1), t: wr() * 3, x: 0, z: 0 }));
+  const fishPiece = () => drawnPiece((gg, ink) => {
+    gg.fillStyle = ink("#e8823e");
+    D.ell(gg, 0, 0, 0.55, 0.26);
+    D.poly(gg, [[-0.45, 0], [-0.85, 0.25], [-0.8, -0.25]]);
+    gg.fillStyle = ink("#f6c46a", "print");
+    D.ell(gg, 0.1, -0.06, 0.32, 0.1);
+    gg.fillStyle = ink("#2a1a10", "print");
+    D.ell(gg, 0.34, 0.06, 0.05, 0.05);
+  }, { w: 1.9, h: 0.8, name: "leaping fish" });
+  const fishes = Array.from({ length: 3 }, (_, i) => {
+    const [pts, paint] = fishPiece();
+    const m = makeCard(pts, { paint, paper: H2.paper, thickness: 0.04, edgeWidth: 0.03, pxPerUnit: 40, seed: 880 + i, back: "mirror", folds: [] });
+    m.visible = false;
+    H2.scene.add(m);
+    return { m, t: -1 - i * 2.3, x: 0, z: 0, dir: 1 };
+  });
+  function spot(cx, cz) {
+    for (let k = 0; k < 8; k++) {
+      if (wr() < 0.6) {
+        const z = cz + (wr() - 0.5) * 50, x = riverX(z) + (wr() - 0.5) * RIVER_W * 1.1;
+        if (Math.abs(x - cx) < 60) return [x, z];
+      } else {
+        const a = wr() * 6.28, r = Math.sqrt(wr()) * 0.8, x = LAKE.x + Math.cos(a) * LAKE.rx * r, z = LAKE.z + Math.sin(a) * LAKE.rz * r;
+        if (Math.abs(x - cx) < 60 && Math.abs(z - cz) < 50) return [x, z];
+      }
+    }
+    return null;
+  }
+  function stepWater(t, dt, cx, cz) {
+    for (const r of ripples) {
+      r.z += r.sp * dt;
+      if (r.z > cz + 45) r.z -= 92;
+      if (r.z < cz - 47) r.z += 92;
+      const x = riverX(r.z) + r.off * RIVER_W * 0.55;
+      r.m.position.set(x, 0.06, r.z);
+      r.m.visible = Math.abs(x - cx) < 70;
+      r.m.material.opacity = 0.25 + 0.3 * (0.5 + 0.5 * Math.sin(t * 1.3 + r.ph));
+    }
+    for (const r of rings) {
+      r.t += dt;
+      if (r.t > 3) {
+        const p = spot(cx, cz);
+        r.t = p ? 0 : 2.5;
+        if (p) [r.x, r.z] = p;
+      }
+      const k = Math.min(1, r.t / 3);
+      r.m.position.set(r.x, 0.07, r.z);
+      r.m.scale.setScalar(0.4 + k * 2.4);
+      r.m.material.opacity = 0.7 * (1 - k);
+      r.m.visible = r.t < 3;
+    }
+    for (const f of fishes) {
+      f.t += dt;
+      if (f.t < 0) {
+        f.m.visible = false;
+        continue;
+      }
+      if (!f.ready) {
+        const p = spot(cx, cz);
+        if (!p) {
+          f.t = -1;
+          continue;
+        }
+        [f.x, f.z] = p;
+        f.dir = wr() < 0.5 ? -1 : 1;
+        f.ready = true;
+        f.t = 0;
+      }
+      if (f.t > 1.1) {
+        const r = rings.find((q) => q.t >= 3) || rings[0];
+        r.t = 0;
+        r.x = f.x + f.dir * 1.2;
+        r.z = f.z;
+        f.ready = false;
+        f.t = -(2 + wr() * 5);
+        f.m.visible = false;
+        continue;
+      }
+      const k = f.t / 1.1;
+      f.m.visible = true;
+      f.m.position.set(f.x + f.dir * (k - 0.5) * 2.4, 0.1 + Math.sin(k * Math.PI) * 1.7, f.z);
+      f.m.rotation.set(0, 0, f.dir * (0.9 - k * 1.8));
+      f.m.scale.x = f.dir;
+    }
   }
   const boardEnt = ent("board", ...BOARD, () => ({ hs: [H2.popup(...board(), { x: BOARD[0], z: BOARD[1], yaw: 0, scale: 1.15 })] }), { labelAt: [BOARD[0], 5.6, BOARD[1]] });
   const shrooms = SHROOMS.map(([x, z], k) => ent("shroom", x, z, () => ({ hs: [role(pop("shroom", shroomPick, { x, z, yaw: jy(R(k + 60)), scale: 1.35 }), "shroom")] }), { k }));
@@ -6279,6 +6625,11 @@ function createWorld(H2, layout = null) {
     }
   }
   return {
+    stepWater,
+    hooks,
+    DOCK_Z,
+    MORE,
+    MOVABLE,
     ents,
     stations,
     makers,
@@ -6341,7 +6692,13 @@ function createTown(H2, W2) {
     cabin: { w: 5, wh: 2.8, rh: 2.2, wall: "#a8704a", roof: "#5a4a3a", trim: "#e9d3b4", door: [1.3, 1, 1.9], wins: [[-1.2, 1.6, 1.2, 0.9]], roofKind: "gable", logs: true, chimney: true, lot: [8, 6] },
     modern: { w: 6, wh: 4.8, rh: 0.4, wall: "#f4f1ea", roof: "#4a4a52", trim: "#4a4a52", door: [-2.1, 1, 2.1], wins: [[0.8, 1.4, 3, 1.6], [-0.4, 3.7, 4.4, 1]], roofKind: "flat", woodPanel: "#c99a62", lot: [8, 6] },
     tower: { w: 3, wh: 6.2, rh: 2.8, wall: "#ecd6b2", roof: "#7a5a8f", trim: "#fbf1dc", door: [0, 1, 1.9], wins: [[0, 3.4, 0.8, 0.9, 1], [0, 5.2, 0.7, 0.7, 1]], roofKind: "gable", lot: [6, 6] },
-    bakery: { w: 5.6, wh: 3.4, rh: 1.9, wall: "#f6e3c8", roof: "#b9773f", trim: "#fbf6ea", door: [-1.7, 1.1, 2.1], wins: [[1, 1.5, 2.4, 1.2]], roofKind: "gable", awning: "#e86f8a", sign: "TI\u1EC6M B\xC1NH", lot: [8, 6] },
+    bakery: { w: 5.6, wh: 3.4, rh: 1.9, wall: "#f6e3c8", roof: "#b9773f", trim: "#fbf6ea", door: [-1.7, 1.1, 1.9], wins: [[1, 1.3, 2.4, 1]], roofKind: "gable", awning: "#e86f8a", sign: "TI\u1EC6M B\xC1NH", lot: [8, 6] },
+    chalet: { w: 5.6, wh: 3, rh: 3, wall: "#d9b48a", roof: "#5a4a42", trim: "#fbf1dc", door: [-1.5, 1.1, 2], wins: [[0.9, 1.6, 1.6, 1]], roofKind: "gable", plank: true, band: 2.4, balcony: true, snowy: true, lot: [8, 6] },
+    church: { w: 4.6, wh: 4.4, rh: 2.6, wall: "#f4efe6", roof: "#5a6a7a", trim: "#c9b8a0", door: [0, 1.4, 2.6], wins: [[-1.5, 2.6, 0.7, 1.6], [1.5, 2.6, 0.7, 1.6], [0, 3.6, 0.9, 0.9, 1]], roofKind: "gable", steeple: true, lot: [6, 8] },
+    canal: { w: 3.8, wh: 6.2, rh: 2.4, wall: "#b8503a", roof: "#4a3a36", trim: "#fbf6ea", door: [-0.8, 1.1, 2.1], wins: [[0.9, 1.6, 1, 1.1], [-0.8, 3.6, 1, 1.2], [0.9, 3.6, 1, 1.2], [0, 5.4, 1.4, 0.8]], roofKind: "gable", brick: true, lot: [6, 6] },
+    tube: { w: 4.2, wh: 8, rh: 0.5, wall: "#f2d27a", roof: "#8a6a4a", trim: "#fbf6ea", door: [-1, 1.4, 2.2], wins: [[1.1, 1.6, 1.4, 1.2], [0, 4, 2.4, 1.2], [0, 6.6, 2.4, 1.2]], roofKind: "flat", floors: 3, plants: true, lot: [6, 6] },
+    school: { w: 8.6, wh: 3.6, rh: 1.9, wall: "#f0c9a0", roof: "#c9483a", trim: "#fbf6ea", door: [0, 1.4, 1.9], wins: [[-3.2, 1.7, 1.3, 1.1], [-1.6, 1.7, 1.3, 1.1], [1.6, 1.7, 1.3, 1.1], [3.2, 1.7, 1.3, 1.1]], roofKind: "gable", clock: true, lot: [10, 8] },
+    lighthouse: { w: 3.2, wh: 7.4, rh: 1.8, wall: "#fbf6ea", roof: "#c9483a", trim: "#c9483a", door: [0, 1, 1.9], wins: [[0, 3.6, 0.6, 0.8, 1]], roofKind: "round", lot: [6, 6] },
     barnhouse: { w: 6, wh: 3.4, rh: 2.4, wall: "#b8503a", roof: "#5a3a3a", trim: "#fbf1dc", door: [0, 1.8, 2.6], wins: [[-2.1, 2.4, 0.8, 0.8], [2.1, 2.4, 0.8, 0.8], [0, 4.3, 0.8, 0.6]], roofKind: "gambrel", barn: true, lot: [8, 6] }
   };
   const HOME_TIERS = [
@@ -6490,6 +6847,278 @@ function createTown(H2, W2) {
       });
     }];
   }
+  const facade = (o) => (gg, ink) => {
+    const { w, wh, wall, trim, door, wins } = o;
+    gg.fillStyle = ink(wall);
+    D2.rect(gg, -w / 2 - 1, 0, w + 2, wh + 1);
+    if (o.plank || o.logs) {
+      gg.fillStyle = ink(P2.shade(wall, -0.2), "print");
+      const n = o.logs ? 8 : 6;
+      for (let k = 1; k < n; k++) D2.rect(gg, -w / 2, k * wh / n, w, 0.06);
+    }
+    if (o.brick) {
+      gg.fillStyle = ink(P2.shade(wall, -0.18), "print");
+      for (let y = 0.3, r = 0; y < wh; y += 0.32, r++) {
+        D2.rect(gg, -w / 2, y, w, 0.035);
+        for (let x = -w / 2 + r % 2 * 0.35; x < w / 2; x += 0.7) D2.rect(gg, x, y, 0.035, 0.32);
+      }
+    }
+    if (o.lighthouse || o.roofKind === "round") {
+      gg.fillStyle = ink("#c9483a");
+      for (let y = 1.6; y < wh - 0.5; y += 2.4) D2.rect(gg, -w / 2 - 1, y, w + 2, 1.1);
+    }
+    if (o.barn) {
+      gg.fillStyle = ink(trim, "print");
+      D2.rect(gg, -w / 2, 0, 0.16, wh);
+      D2.rect(gg, w / 2 - 0.16, 0, 0.16, wh);
+      D2.rect(gg, -w / 2, wh - 0.2, w, 0.16);
+    }
+    if (o.woodPanel) {
+      gg.fillStyle = ink(o.woodPanel);
+      D2.rect(gg, w / 2 - 1.5, 0, 1.5, wh);
+      gg.fillStyle = ink(P2.shade(o.woodPanel, -0.25), "print");
+      for (let k = 1; k < 6; k++) D2.rect(gg, w / 2 - 1.5 + k * 0.25, 0, 0.04, wh);
+    }
+    if (o.band) {
+      gg.fillStyle = ink(P2.shade(wall, -0.2), "print");
+      D2.rect(gg, -w / 2, o.band, w, 0.2);
+    }
+    if (o.floors) {
+      gg.fillStyle = ink(P2.shade(wall, -0.22), "print");
+      for (let k = 1; k < o.floors; k++) D2.rect(gg, -w / 2, k * wh / o.floors - 0.1, w, 0.2);
+    }
+    gg.fillStyle = ink(P2.shade(wall, -0.25), "print");
+    D2.rect(gg, -w / 2, 0, w, 0.32);
+    if (o.roofKind === "flat") {
+      gg.fillStyle = ink(P2.shade(wall, -0.12));
+      D2.rect(gg, -w / 2, wh - 0.45, w, 0.45);
+    }
+    gg.fillStyle = ink(P2.shade(wall, -0.5));
+    D2.rect(gg, door[0] - door[1] / 2, 0, door[1], door[2], 0.14);
+    gg.fillStyle = ink(P2.shade(wall, -0.3), "print");
+    D2.rect(gg, door[0] - door[1] / 2 + 0.12, door[2] * 0.55, door[1] - 0.24, door[2] * 0.3, 0.06);
+    if (o.barn) {
+      gg.strokeStyle = trim;
+      gg.lineWidth = 0.1;
+      gg.beginPath();
+      gg.moveTo(door[0] - door[1] / 2, 0);
+      gg.lineTo(door[0] + door[1] / 2, door[2]);
+      gg.moveTo(door[0] + door[1] / 2, 0);
+      gg.lineTo(door[0] - door[1] / 2, door[2]);
+      gg.stroke();
+    }
+    gg.fillStyle = ink("#f2c46a", "print");
+    D2.ell(gg, door[0] + door[1] * 0.3, door[2] * 0.45, 0.07, 0.07);
+    if (o.columns) {
+      gg.fillStyle = ink(o.columns);
+      for (const sd of [-1, 1]) D2.rect(gg, door[0] + sd * (door[1] / 2 + 0.45) - 0.14, 0, 0.28, door[2] + 0.5);
+      D2.rect(gg, door[0] - door[1] / 2 - 0.9, door[2] + 0.45, door[1] + 1.8, 0.28, 0.06);
+    }
+    for (const [x, y, ww, hh, round] of wins) {
+      gg.fillStyle = ink(trim);
+      if (round) D2.ell(gg, x, y, ww / 2 + 0.14, hh / 2 + 0.14);
+      else D2.rect(gg, x - ww / 2 - 0.14, y - hh / 2 - 0.14, ww + 0.28, hh + 0.28, 0.06);
+      gg.fillStyle = ink("#efe0b8", "print");
+      if (round) D2.ell(gg, x, y, ww / 2, hh / 2);
+      else D2.rect(gg, x - ww / 2, y - hh / 2, ww, hh, 0.04);
+      gg.fillStyle = ink(trim, "print");
+      D2.rect(gg, x - 0.045, y - hh / 2, 0.09, hh);
+      if (ww < 2.5) D2.rect(gg, x - ww / 2, y - 0.045, ww, 0.09);
+      if (!round && y < 2.6 && ww < 2) {
+        gg.fillStyle = ink("#9a6a48");
+        D2.rect(gg, x - ww / 2 - 0.1, y - hh / 2 - 0.42, ww + 0.2, 0.3, 0.05);
+        gg.fillStyle = ink("#e86f8a", "print");
+        for (let k = 0; k < 4; k++) D2.ell(gg, x - ww / 2 + 0.1 + k * (ww - 0.2) / 3, y - hh / 2 - 0.12, 0.09, 0.09);
+      }
+    }
+    const rail = (y0, x0, x1) => {
+      gg.fillStyle = ink(trim);
+      D2.rect(gg, x0, y0, x1 - x0, 0.12);
+      for (let x = x0; x <= x1 + 0.01; x += 0.32) D2.rect(gg, x - 0.03, y0, 0.06, 0.7);
+      D2.rect(gg, x0, y0 + 0.65, x1 - x0, 0.1);
+    };
+    if (o.balcony && o.band) rail(o.band + 0.15, -w * 0.32, w * 0.32);
+    if (o.floors) for (let k = 1; k < o.floors; k++) {
+      rail(k * wh / o.floors + 0.1, -w / 2 + 0.2, w / 2 - 0.2);
+      if (o.plants) {
+        gg.fillStyle = ink("#6f9a52");
+        for (const x of [-w / 2 + 0.6, w / 2 - 0.6]) D2.ell(gg, x, k * wh / o.floors + 1, 0.36, 0.32);
+      }
+    }
+    if (o.awning) {
+      const yA = o.band ? o.band - 0.1 : wh - 0.02, n = 8;
+      for (let k = 0; k < n; k++) {
+        gg.fillStyle = ink(k % 2 ? "#fbf1dc" : o.awning);
+        D2.poly(gg, [[-w / 2 + k * w / n, yA], [-w / 2 + (k + 1) * w / n, yA], [-w / 2 + (k + 1) * w / n + 0.1, yA - 0.7], [-w / 2 + k * w / n + 0.1, yA - 0.7]]);
+      }
+    }
+    if (o.clock) {
+      const cy = wh - 0.72;
+      gg.fillStyle = ink(trim);
+      D2.ell(gg, 0, cy, 0.6, 0.6);
+      gg.fillStyle = ink("#fbf6ea", "print");
+      D2.ell(gg, 0, cy, 0.48, 0.48);
+      gg.fillStyle = ink("#3b2618", "print");
+      D2.rect(gg, -0.03, cy, 0.06, 0.36);
+      D2.rect(gg, 0, cy - 0.03, 0.26, 0.06);
+    }
+    if (o.sign) {
+      gg.fillStyle = ink("#fbf1dc");
+      D2.rect(gg, -1.5, signY(o), 3, 0.62, 0.1);
+    }
+  };
+  const signY = (o) => o.signAt ?? (o.band ? o.band + 0.15 : o.wh - 1.45);
+  const winGlow = (o, dx = 0) => (g) => {
+    for (const [x, y, ww, hh, round] of o.wins) {
+      if (round) D2.ell(g, x + dx, y, ww / 2, hh / 2);
+      else D2.rect(g, x + dx - ww / 2, y - hh / 2, ww, hh);
+    }
+  };
+  const finish2 = (P) => {
+    P.marks("dot", { color: "#2a1608", alpha: 0.12, size: 0.025, density: 0.4 });
+    P.innerShade("#3a2010", { alpha: 0.28, blurPx: 8 });
+  };
+  const frontPaint = (o, dx = 0) => (P) => {
+    P.parts((g, ink) => {
+      g.save();
+      g.translate(dx, 0);
+      facade(o)(g, ink);
+      g.restore();
+    });
+    if (o.sign) printText2(P, o.sign, dx, signY(o) + 0.31, 0.34, "#3b2618");
+    finish2(P);
+    P.glow((g) => {
+      g.save();
+      g.translate(dx, 0);
+      winGlow(o)(g);
+      g.restore();
+    });
+  };
+  const sidePaint = (o, xs, y) => (P) => {
+    P.parts((g, ink) => {
+      g.fillStyle = ink(P2.shade(o.wall, -0.1));
+      D2.rect(g, -40, 0, 80, 40);
+      if (o.plank || o.logs) {
+        g.fillStyle = ink(P2.shade(o.wall, -0.28), "print");
+        for (let k = 1; k < 7; k++) D2.rect(g, -40, k * o.wh / 7, 80, 0.06);
+      }
+      if (o.brick) {
+        g.fillStyle = ink(P2.shade(o.wall, -0.26), "print");
+        for (let yy = 0.3; yy < o.wh + o.rh; yy += 0.32) D2.rect(g, -40, yy, 80, 0.035);
+      }
+      if (o.roofKind === "round") {
+        g.fillStyle = ink(P2.shade("#c9483a", -0.08));
+        for (let yy = 1.6; yy < o.wh - 0.5; yy += 2.4) D2.rect(g, -40, yy, 80, 1.1);
+      }
+      if (o.floors) {
+        g.fillStyle = ink(P2.shade(o.wall, -0.3), "print");
+        for (let k = 1; k < o.floors; k++) D2.rect(g, -40, k * o.wh / o.floors - 0.1, 80, 0.2);
+      }
+      g.fillStyle = ink(P2.shade(o.wall, -0.32), "print");
+      D2.rect(g, -40, 0, 80, 0.32);
+      for (const x of xs) {
+        g.fillStyle = ink(o.trim);
+        D2.rect(g, x - 0.55, y - 0.5, 1.1, 1, 0.06);
+        g.fillStyle = ink("#e6d6ae", "print");
+        D2.rect(g, x - 0.42, y - 0.38, 0.84, 0.76, 0.04);
+        g.fillStyle = ink(o.trim, "print");
+        D2.rect(g, x - 0.04, y - 0.38, 0.08, 0.76);
+      }
+    });
+    finish2(P);
+    P.glow((g) => {
+      for (const x of xs) D2.rect(g, x - 0.42, y - 0.38, 0.84, 0.76);
+    });
+  };
+  const roofPaint = (o) => (P) => {
+    const c = o.snowy ? "#f4f1ea" : o.roof;
+    P.parts((g, ink) => {
+      g.fillStyle = ink(c);
+      D2.rect(g, -40, -40, 80, 80);
+    });
+    const dark = P2.shade(o.roof, -0.3);
+    if (o.snowy) P.marks("scallop", { color: P2.shade(o.roof, 0.2), alpha: 0.35, size: 0.12 });
+    else if (o.roofKind === "thatch") P.marks("tick", { color: dark, alpha: 0.55, size: 0.1, density: 1.4 });
+    else if (o.roofKind === "tin" || o.roofKind === "flat") P.marks("stripe", { color: dark, alpha: 0.25, size: 0.06 });
+    else P.marks("scallop", { color: dark, alpha: 0.5, size: 0.08 });
+    finish2(P);
+  };
+  const depthOf = (o, lotD, scale) => Math.max(2.4, Math.min(o.w * 0.78, (lotD - 2.2) / scale));
+  function houseNode(o, x, z, d) {
+    const pr = H2.cardOpts(x, z), print = { pxPerUnit: pr.pxPerUnit, effects: pr.effects }, base = { paper: H2.paper, seed: pr.seed, print };
+    if (o.roofKind === "round") {
+      const n = 8, r = o.w / 2, ap = r * Math.cos(Math.PI / n), fp = Array.from({ length: n }, (_, k) => {
+        const a = Math.PI / 2 + Math.PI / n - k * 2 * Math.PI / n;
+        return [Math.cos(a) * r, -ap + Math.sin(a) * r];
+      });
+      const side = 2 * r * Math.sin(Math.PI / n);
+      const walls = Array.from({ length: n }, (_, i) => i === 0 ? frontPaint({ ...o, w: side, door: [0, 0.9, 1.9], wins: [[0, 3.6, 0.5, 0.7, 1], [0, o.wh - 0.9, 0.8, 0.9]] }, side / 2) : sidePaint(o, [side / 2], o.wh - 0.9));
+      const g2 = prismFold(fp, { ...base, h: o.wh, roof: "pyramid", roofH: o.rh, paints: { wall: walls, roof: roofPaint(o) } });
+      return g2;
+    }
+    if (o.roofKind === "flat") {
+      const fp = [[-o.w / 2, 0], [o.w / 2, 0], [o.w / 2, -d], [-o.w / 2, -d]];
+      return prismFold(fp, { ...base, h: o.wh, roof: "flat", paints: { wall: [frontPaint(o, o.w / 2), sidePaint(o, [d / 2], o.wh * 0.62), sidePaint(o, [o.w / 4, o.w * 0.75], o.wh * 0.62), sidePaint(o, [d / 2], o.wh * 0.62)], roof: roofPaint(o) } });
+    }
+    const steep = o.roofKind === "curved" ? 0.55 : o.roofKind === "thatch" ? 0.45 : 0.25;
+    const g = boxFold({ ...base, w: o.w, d, wallH: o.wh, roofH: Math.min(o.rh, d * 0.55), overhang: steep, paints: { front: frontPaint(o), gable: sidePaint(o, [d / 2, -d / 2], o.wh * 0.55), roof: roofPaint(o) } });
+    const back = W2.kit.makeCard(P2.shape.rect(o.w, o.wh), { paint: sidePaint(o, [-o.w / 4, o.w / 4], o.wh * 0.55), paper: H2.paper, thickness: 0.08, edgeWidth: 0.06, pxPerUnit: print.pxPerUnit * 0.7, effects: print.effects, seed: pr.seed + 41, back: "kraft", folds: [] });
+    back.rotation.y = Math.PI;
+    back.position.z = -d;
+    g.add(back);
+    const ridge = g.userData.ridge;
+    if (o.chimney) {
+      const ch = W2.kit.makeCard(P2.shape.rect(0.6, 1.4), { paint: (P) => {
+        P.fill("#8a5a48");
+        P.marks("brick", { color: "#5a3a2a", alpha: 0.4, size: 0.18 });
+      }, paper: H2.paper, thickness: 0.08, pxPerUnit: 30, seed: pr.seed + 7, folds: [] });
+      ch.position.set(o.w * 0.25, -0.9, -0.3);
+      ridge.add(ch);
+    }
+    if (o.steeple) {
+      const sp = prismFold([[-0.7, 0], [0.7, 0], [0.7, -1.4], [-0.7, -1.4]], { ...base, h: 1.8, roof: "pyramid", roofH: 2.6, center: true, paints: { wall: sidePaint(o, [0.7], 1.1), roof: roofPaint(o) } });
+      sp.position.set(0, -0.3, -0.2);
+      ridge.add(sp);
+    }
+    const f0 = g.userData.follow, sm = (a, b, t) => {
+      const k = Math.min(1, Math.max(0, (t - a) / (b - a)));
+      return k * k * (3 - 2 * k);
+    };
+    g.userData.follow = (p) => {
+      f0(p);
+      const k = sm(0.3, 0.7, p);
+      back.scale.y = Math.max(1e-3, k);
+      back.visible = k > 0.01;
+    };
+    g.userData.follow(1);
+    return g;
+  }
+  const FARM = {
+    feed: { w: 4.2, wh: 3.4, rh: 1.8, wall: "#e2cfa8", roof: "#3f7f8a", trim: "#fbf1dc", door: [-1, 1, 1.8], wins: [[1.1, 1.3, 0.8, 0.8, 1]], roofKind: "gable", plank: true, sign: "C\xC1M", signAt: 2.4, d: 2.6 },
+    coop: { w: 4.6, wh: 2.6, rh: 1.7, wall: "#eedbb8", roof: "#c9483a", trim: "#fbf1dc", door: [-1.4, 0.8, 1.4], wins: [], roofKind: "gable", plank: true, sign: "G\xC0", signAt: 1.7, d: 2.6 },
+    bread: { w: 5, wh: 3.2, rh: 1.8, wall: "#f6e3c8", roof: "#b9773f", trim: "#fbf6ea", door: [-1.4, 1, 1.8], wins: [[1.1, 1.3, 1.6, 0.9]], roofKind: "gable", awning: "#e8a040", sign: "B\xC1NH M\xCC", signAt: 1.82, chimney: true, d: 2.8 },
+    popcorn: { w: 4.6, wh: 3.8, rh: 0.4, wall: "#f4efe6", roof: "#d9443a", trim: "#d9443a", door: [-1.2, 1, 1.8], wins: [[1, 1.4, 1.4, 1]], roofKind: "flat", awning: "#d9443a", sign: "B\u1ECENG NG\xD4", signAt: 2.3, d: 2.8 },
+    pig: { w: 5, wh: 2.6, rh: 1.6, wall: "#e89a8a", roof: "#7a4a30", trim: "#fbf1dc", door: [0, 1.4, 1.7], wins: [[-1.7, 1.5, 0.7, 0.6], [1.7, 1.5, 0.7, 0.6]], roofKind: "gable", plank: true, sign: "HEO", signAt: 1.9, d: 2.6 },
+    sheep: { w: 5.4, wh: 2.8, rh: 2, wall: "#f2ecdc", roof: "#4a5a6a", trim: "#8a6a4a", door: [0, 1.6, 1.9], wins: [[-1.9, 1.5, 0.7, 0.6], [1.9, 1.5, 0.7, 0.6]], roofKind: "gambrel", barn: true, sign: "C\u1EEAU", signAt: 2.05, d: 2.6 },
+    dairy: { w: 6, wh: 3.6, rh: 1.6, wall: "#eaf2f6", roof: "#3f6f9a", trim: "#3f6f9a", door: [-1.8, 1.2, 2], wins: [[0.6, 1.5, 1.2, 1], [2.2, 1.5, 1, 1]], roofKind: "gable", sign: "B\u01A0 S\u1EEEA", signAt: 2.6, d: 2.8 },
+    loom: { w: 6, wh: 4, rh: 0.5, wall: "#c9b0d9", roof: "#5a4a6a", trim: "#fbf6ea", door: [0, 1.4, 2.1], wins: [[-2, 1.6, 1.2, 1], [2, 1.6, 1.2, 1], [-2, 3.2, 1.2, 0.7], [2, 3.2, 1.2, 0.7]], roofKind: "flat", sign: "X\u01AF\u1EDENG D\u1EC6T", signAt: 2.5, d: 3 },
+    cow: { w: 6.2, wh: 3, rh: 2, wall: "#b8503a", roof: "#5a3a3a", trim: "#fbf1dc", door: [0, 1.8, 2], wins: [[-2.2, 1.6, 0.8, 0.7], [2.2, 1.6, 0.8, 0.7]], roofKind: "gambrel", barn: true, sign: "B\xD2", signAt: 2.2, d: 2.8 }
+  };
+  const BANK = { w: 6.8, wh: 4.2, rh: 1.5, wall: "#efe6d6", roof: "#5a6a7a", trim: "#fbf6ea", door: [0, 1.4, 2.3], wins: [[-2.4, 2.1, 0.9, 1.5], [2.4, 2.1, 0.9, 1.5]], roofKind: "gable", columns: "#ffffff", sign: "NG\xC2N H\xC0NG", signAt: 3.25 };
+  function bankEnt2(x, z) {
+    const d = 3, sc = 1.2, zf = z - 3 + 0.5 + d * sc;
+    const h = H2.popup(null, null, { node: houseNode(BANK, x, zf, d), height: BANK.wh + BANK.rh, x, z: zf, yaw: 0, scale: sc });
+    const glows = [];
+    h.group.traverse((q) => {
+      if (q.userData.setGlow) glows.push(q.userData.setGlow);
+    });
+    glows.forEach((f) => f(0.25));
+    return { hs: [h], glows, flats: [W2.kit.flat(7.6, 5.6, "#e2d6bc", x, z - 2.8, { key: "bankyard" })] };
+  }
+  W2.hooks.box = (kind, x, zf) => {
+    const o = FARM[kind];
+    return H2.popup(null, null, { node: houseNode(o, x, zf, o.d), height: o.wh + o.rh, x, z: zf, yaw: 0, scale: 1.1 });
+  };
   const PIECES = {
     picket: () => P2.drawnPiece((gg, ink) => {
       gg.fillStyle = ink("#f6efe2");
@@ -6643,11 +7272,11 @@ function createTown(H2, W2) {
   function buildNode(id, x, z) {
     const L = BUILD_LOOK[id], [, ld] = L.lot, zz = L.house ? z - ld / 2 + 1.4 : z;
     if (L.house) {
-      const [pts, paint] = housePiece(HOUSE[id], id);
-      const h2 = H2.popup(pts, paint, { x, z: zz, yaw: 0, scale: L.scale });
+      const o = HOUSE[id], d = depthOf(o, ld, L.scale), zf = z - ld / 2 + 0.5 + d * L.scale;
+      const h2 = H2.popup(null, null, { node: houseNode(o, x, zf, d), height: o.wh + o.rh, x, z: zf, yaw: 0, scale: L.scale });
       const glows = [];
-      h2.group.traverse((o) => {
-        if (o.userData.setGlow) glows.push(o.userData.setGlow);
+      h2.group.traverse((o2) => {
+        if (o2.userData.setGlow) glows.push(o2.userData.setGlow);
       });
       glows.forEach((f) => f(0.25));
       return { h: h2, glows, flats: [W2.kit.flat(L.lot[0] - 0.4, ld - 0.4, "#c9cf98", x, z - ld / 2 + 0.2, { key: "lawn" + L.lot })] };
@@ -6678,8 +7307,8 @@ function createTown(H2, W2) {
       });
       glows.forEach((f) => f(0.25));
       const flats = [W2.kit.flat(lw - 0.4, ld - 0.4, "#c3cd8e", x, z - ld / 2 + 0.2, { key: "homelawn" + t })];
-      flats.push(W2.kit.flat(1.8, ld / 2 - 0.6, "#e6d8bd", x + o.door[0] * o.scale, z - 0.2 + 0.4, { key: "homepath" + t }));
-      if (o.pool) flats.push(W2.kit.flat(5.2, 2.6, "#7fc0d0", x + lw / 2 - 4.2, z + ld / 2 - 3.6, { key: "pool", edge: "#4a8aa0" }));
+      flats.push(W2.kit.flat(1.8, ld / 2 - 0.6, "#e6d8bd", x + o.door[0] * o.scale, z - 0.2 + 0.4, { key: "homepath" + t, y: 0.06 }));
+      if (o.pool) flats.push(W2.kit.flat(5.2, 2.6, "#7fc0d0", x + lw / 2 - 4.2, z + ld / 2 - 3.6, { key: "pool", edge: "#4a8aa0", y: 0.06 }));
       const hs = [h];
       if (o.fence) {
         for (let fx = -lw / 2 + 2.6; fx <= lw / 2 - 2.6; fx += 4.6) if (Math.abs(fx - o.door[0] * o.scale) > 2.2) hs.push(role(pop("build-picket", PIECES.picket, { x: x + fx, z: z + ld / 2 - 0.7, yaw: 0, scale: 0.95 }), "home"));
@@ -6836,6 +7465,35 @@ function createTown(H2, W2) {
       });
     }];
   };
+  const BOX = {
+    lorry: { W: 2, tops: [[-3, 1.1, 2.95, "#3f8a6a"], [1.15, 3.2, 2.45, "#f2b24a"]], ends: [[-3, 2.95, "#357a5c"], [3.2, 2.45, "#e0a23a"]] },
+    bus: { W: 2.1, tops: [[-3.4, 3.5, 3.05, "#f2c46a"]], ends: [[-3.4, 3.05, "#e2b45a"], [3.5, 3.05, "#e2b45a"]] },
+    car: { W: 1.7, tops: [[-1.2, 0.8, 2.05, "#c9483a"], [-2.1, -1.4, 1.4, "#c9483a"], [1.1, 2.2, 1.4, "#c9483a"]], ends: [[-2.1, 1.4, "#b23e32"], [2.2, 1.4, "#b23e32"]] },
+    van: { W: 1.9, tops: [[-2.4, 1.4, 2.52, "#6f9ec0"]], ends: [[-2.4, 2.52, "#5f8eb0"], [2.5, 1.6, "#5f8eb0"]] }
+  };
+  const plain = (c) => (P) => {
+    P.fill(c);
+    P.innerShade(P2.shade(c, -0.5), { alpha: 0.3, blurPx: 6 });
+  };
+  const slab = (w, h, c) => W2.kit.makeCard(P2.shape.rect(w, h), { paint: plain(c), paper: H2.paper, thickness: 0.06, edgeWidth: 0.04, pxPerUnit: 20, seed: 900 + Math.round(w * 13 + h * 7), back: "kraft", folds: [] });
+  function boxUp(inner, pts, paint, b, dir) {
+    const far = W2.kit.makeCard(pts, { paint, ...H2.cardOpts(0, 0), back: "mirror" });
+    far.position.z = -b.W;
+    inner.add(far);
+    for (const [x, h, c] of b.ends) {
+      const m = slab(b.W, h, c);
+      m.rotation.y = (x * dir > 0 ? 1 : -1) * Math.PI / 2;
+      m.position.set(x * dir, 0.4, -b.W / 2);
+      m.scale.y = (h - 0.4) / h;
+      inner.add(m);
+    }
+    for (const [x0, x1, y, c] of b.tops) {
+      const m = slab(Math.abs(x1 - x0), b.W, c);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set((x0 + x1) / 2 * dir, y, 0);
+      inner.add(m);
+    }
+  }
   const vehicles = [0, 1, 2, 3, 4, 2, 4].map((vi, k) => {
     const v = VEH[vi], dir = k % 2 ? -1 : 1;
     return ent("car", -200, 0, () => {
@@ -6844,6 +7502,7 @@ function createTown(H2, W2) {
       const [pts, paint] = vehPiece(v, dir);
       const m = W2.kit.makeCard(pts, { paint, ...H2.cardOpts(0, 0), back: "mirror" });
       inner.add(m);
+      if (BOX[v.n]) boxUp(inner, pts, paint, BOX[v.n], dir);
       if (v.rider) {
         const doll = catDoll(k + 2, "bow", null, 600 + k);
         doll.scale.setScalar(0.62);
@@ -6870,7 +7529,7 @@ function createTown(H2, W2) {
     const h = role(H2.popup(null, null, { node: doll, height: 3, x: -300, z: 0, yaw: 0, scale: 0.9 }), "lumber");
     return { hs: [h], doll };
   }, { k, state: "home", tree: null, t: 0, tx: 0, tz: 0 }));
-  return { addBuild, addHome, buildNode, HOUSE, HOUSE_IDS, HOME_TIERS, BUILD_LOOK, lotOf, stallEnt, vehicles, lumberjacks, PIECES };
+  return { bankEnt: bankEnt2, houseNode, depthOf, addBuild, addHome, buildNode, HOUSE, HOUSE_IDS, HOME_TIERS, BUILD_LOOK, lotOf, stallEnt, vehicles, lumberjacks, PIECES };
 }
 
 // papercraft/lib/paper-life.js
@@ -8065,6 +8724,20 @@ async function pushSave(name, data, xp, keepalive = false) {
     body: { user_id: session.id, name: String(name || "").slice(0, 24), data, xp: Math.floor(xp), updated_at: (/* @__PURE__ */ new Date()).toISOString() }
   });
 }
+async function visitFarm(user) {
+  const u = normUser(user);
+  if (checkUser(u)) throw new Error("T\xEAn ng\u01B0\u1EDDi ch\u01A1i kh\xF4ng h\u1EE3p l\u1EC7");
+  if (!session) throw new Error("\u0110\u0103ng nh\u1EADp tr\u01B0\u1EDBc \u0111\u1EC3 sang th\u0103m l\xE0ng b\u1EA1n b\xE8");
+  if (u === session.user) throw new Error("\u0110\xE2y l\xE0 t\xEAn c\u1EE7a ch\xEDnh b\u1EA1n m\xE0 \u{1F638}");
+  let rows;
+  try {
+    rows = await call("/rest/v1/rpc/visit_farm", { method: "POST", auth: true, body: { uname: u } });
+  } catch (x) {
+    throw new Error(/kết nối/.test(x.message) ? x.message : "Ch\u01B0a sang th\u0103m \u0111\u01B0\u1EE3c (m\xE1y ch\u1EE7 ch\u01B0a b\u1EADt t\xEDnh n\u0103ng n\xE0y ho\u1EB7c c\xF3 l\u1ED7i)");
+  }
+  if (!rows || !rows.length || !rows[0].data) throw new Error("Kh\xF4ng t\xECm th\u1EA5y l\xE0ng c\u1EE7a ng\u01B0\u1EDDi ch\u01A1i n\xE0y");
+  return rows[0];
+}
 
 // interior.js
 var ROOMS = {
@@ -8837,6 +9510,167 @@ function createInterior(api) {
   return { open, close, isOpen: () => root.classList.contains("on") };
 }
 
+// bank.js
+var GOLD_RATE = 1e3;
+var DAY_MS = 24 * 3600 * 1e3;
+var YEAR_MS = DAY_MS;
+var TERM_MS = 3 * DAY_MS;
+var GRACE_MS = DAY_MS;
+var RATES = { tin: 0.18, the: 0.09 };
+var OVERDUE = 1.5;
+var MAX_LOANS = 3;
+var needFor = (L) => Math.round(12 * L ** 1.65);
+var levelOf = (xp) => {
+  let L = 1, rest = xp;
+  while (rest >= needFor(L)) {
+    rest -= needFor(L);
+    L++;
+  }
+  return L;
+};
+function createBank({ S: S2, save: save2, toast: toast2, bell: bell2, fmt: fmt2, assets, page }) {
+  S2.loans ||= [];
+  S2.assetCache ||= {};
+  let pick2 = /* @__PURE__ */ new Set(), tab = "gold";
+  const now2 = () => Date.now();
+  const allAssets = () => {
+    S2.assetCache[page] = assets();
+    return Object.values(S2.assetCache).flat();
+  };
+  const pledged = () => new Set(S2.loans.flatMap((l) => l.pledge || []));
+  function owedOf(l, t = now2()) {
+    const due = l.due, a = l.at, r = l.rate;
+    const before = Math.max(0, Math.min(t, due) - a), after = Math.max(0, t - Math.max(a, due));
+    return l.base * (1 + r * before / YEAR_MS + r * OVERDUE * after / YEAR_MS);
+  }
+  const overdue = (l, t = now2()) => t > l.due;
+  const isSealed = (l, t = now2()) => t > l.due + GRACE_MS;
+  const sealedSet = () => new Set(S2.loans.filter((l) => isSealed(l)).flatMap((l) => l.pledge || []));
+  const owed = () => S2.loans.reduce((a, l) => a + owedOf(l), 0);
+  const unsecuredLimit = () => Math.max(0, 600 + levelOf(S2.xp || 0) * 400 - S2.loans.filter((l) => l.type === "tin").reduce((a, l) => a + owedOf(l), 0));
+  const pickValue = () => allAssets().filter((x) => pick2.has(x.k)).reduce((a, x) => a + x.v, 0);
+  const days = (ms) => {
+    const d = ms / DAY_MS;
+    return d >= 1 ? `${d.toFixed(1)} ng\xE0y` : `${Math.max(1, Math.round(ms / 36e5))} gi\u1EDD`;
+  };
+  function borrow(type, amt) {
+    amt = Math.floor(amt);
+    if (S2.loans.length >= MAX_LOANS) {
+      toast2(`Ch\u1EC9 \u0111\u01B0\u1EE3c vay t\u1ED1i \u0111a ${MAX_LOANS} kho\u1EA3n c\xF9ng l\xFAc`);
+      return;
+    }
+    if (amt < 100) {
+      toast2("Kho\u1EA3n vay t\u1ED1i thi\u1EC3u 100 \u{1FA99}");
+      return;
+    }
+    const pledge = type === "the" ? [...pick2] : [];
+    if (type === "the" && !pledge.length) {
+      toast2("Ch\u1ECDn t\xE0i s\u1EA3n \u0111\u1EC3 th\u1EBF ch\u1EA5p tr\u01B0\u1EDBc nh\xE9");
+      return;
+    }
+    const t = now2();
+    S2.loans.push({ id: t, type, amt, base: amt, rate: RATES[type], at: t, start: t, due: t + TERM_MS, pledge });
+    S2.coins += amt;
+    pick2 = /* @__PURE__ */ new Set();
+    bell2(76);
+    toast2(`\u{1F3E6} \u0110\xE3 gi\u1EA3i ng\xE2n ${fmt2(amt)} \u{1FA99} \xB7 l\xE3i ${(RATES[type] * 100).toFixed(0)}%/n\u0103m \xB7 h\u1EA1n ${days(TERM_MS)}`);
+    save2();
+  }
+  function repay(id, part) {
+    const l = S2.loans.find((x) => x.id === id);
+    if (!l) return;
+    const due = owedOf(l), pay = Math.ceil(part >= 1 ? due : Math.min(due, due * part));
+    if (S2.coins < pay) {
+      toast2(`C\u1EA7n ${fmt2(pay)} \u{1FA99} \u0111\u1EC3 tr\u1EA3`);
+      return;
+    }
+    S2.coins -= pay;
+    bell2(74);
+    if (pay >= due - 0.5) {
+      S2.loans = S2.loans.filter((x) => x !== l);
+      toast2("\u2705 \u0110\xE3 t\u1EA5t to\xE1n kho\u1EA3n vay" + (l.pledge?.length ? ", t\xE0i s\u1EA3n th\u1EBF ch\u1EA5p \u0111\u01B0\u1EE3c tr\u1EA3 l\u1EA1i" : ""));
+    } else {
+      l.base = due - pay;
+      l.at = now2();
+      toast2(`\u0110\xE3 tr\u1EA3 ${fmt2(pay)} \u{1FA99} \xB7 c\xF2n n\u1EE3 ${fmt2(l.base)} \u{1FA99}`);
+    }
+    save2();
+  }
+  function exchangeGold2(n) {
+    if ((S2.gold || 0) < n) {
+      toast2("Ch\u01B0a \u0111\u1EE7 v\xE0ng \u{1F7E1}");
+      return;
+    }
+    S2.gold -= n;
+    S2.coins += n * GOLD_RATE;
+    bell2(76);
+    toast2(`\u0110\xE3 \u0111\u1ED5i ${n} \u{1F7E1} l\u1EA5y ${fmt2(n * GOLD_RATE)} \u{1FA99}`);
+    save2();
+  }
+  function html() {
+    const tabs = [["gold", "\u{1F7E1} \u0110\u1ED5i v\xE0ng"], ["loan", "\u{1F3E6} Vay ti\u1EC1n"], ["mine", `\u{1F4D2} Kho\u1EA3n vay${S2.loans.length ? " (" + S2.loans.length + ")" : ""}`]];
+    let h = `<div class="chips tabs">${tabs.map(([k, n]) => `<button data-act="bk-tab" data-v="${k}" class="${tab === k ? "on" : ""}">${n}</button>`).join("")}</div>`;
+    h += `<div class="bank"><div class="big">\u{1F7E1} ${fmt2(S2.gold || 0)} &nbsp; \u{1FA99} ${fmt2(S2.coins)}${S2.loans.length ? ` &nbsp; <span class="debt">n\u1EE3 ${fmt2(owed())}</span>` : ""}</div>`;
+    if (tab === "gold") {
+      h += `<p>1 v\xE0ng \u{1F7E1} \u0111\u1ED5i \u0111\u01B0\u1EE3c <b>${fmt2(GOLD_RATE)} \u{1FA99}</b>. Ch\u1EC9 \u0111\u1ED5i \u0111\u01B0\u1EE3c t\u1EEB v\xE0ng sang b\u1EA1c, kh\xF4ng \u0111\u1ED5i ng\u01B0\u1EE3c l\u1EA1i, n\xEAn v\xE0ng r\u1EA5t qu\xFD!</p>
+        <div class="acts">${[1, 5, 10].map((n) => `<button data-act="bk-gold" data-v="${n}" ${(S2.gold || 0) < n ? "disabled" : ""}>\u0110\u1ED5i ${n} \u{1F7E1}<br><small>\u2192 ${fmt2(n * GOLD_RATE)} \u{1FA99}</small></button>`).join("")}</div>
+        <p><small>Ki\u1EBFm v\xE0ng: giao \u0111\u01A1n h\xE0ng, b\xE1n h\xE0ng \u1EDF qu\u1EA7y, l\xEAn c\u1EA5p, kh\xE1ch qu\xFD \u1EDF s\u1EDF th\xFA. \u0110\u1ED5i \u0111\u01B0\u1EE3c \u1EDF m\u1ECDi n\u01A1i: trong l\xE0ng l\u1EABn s\u1EDF th\xFA.</small></p>`;
+    } else if (tab === "loan") {
+      const lim = Math.floor(unsecuredLimit()), list = allAssets(), used = pledged(), val = pickValue(), secLim = Math.floor(val * 0.7);
+      h += `<p><b>L\xE3i su\u1EA5t theo n\u0103m nh\u01B0 ng\xE2n h\xE0ng th\u1EADt</b> \xB7 1 n\u0103m trong game = 1 ng\xE0y ngo\xE0i \u0111\u1EDDi \xB7 k\u1EF3 h\u1EA1n 3 n\u0103m (3 ng\xE0y). Qu\xE1 h\u1EA1n t\xEDnh l\xE3i 150%; qu\xE1 h\u1EA1n 1 ng\xE0y, t\xE0i s\u1EA3n th\u1EBF ch\u1EA5p b\u1ECB ni\xEAm phong (ng\u1EEBng s\u1EA3n xu\u1EA5t) t\u1EDBi khi tr\u1EA3 h\u1EBFt.</p>
+        <h3>Vay t\xEDn ch\u1EA5p \xB7 ${(RATES.tin * 100).toFixed(0)}%/n\u0103m</h3><p><small>Kh\xF4ng c\u1EA7n t\xE0i s\u1EA3n. H\u1EA1n m\u1EE9c theo c\u1EA5p c\u1EE7a b\u1EA1n: c\xF2n <b>${fmt2(lim)} \u{1FA99}</b>.</small></p>
+        <div class="acts">${[0.25, 0.5, 1].map((k) => {
+        const a = Math.floor(lim * k);
+        return `<button data-act="bk-tin" data-v="${a}" ${a >= 100 && S2.loans.length < MAX_LOANS ? "" : "disabled"}>Vay ${fmt2(a)} \u{1FA99}</button>`;
+      }).join("")}</div>
+        <h3>Vay th\u1EBF ch\u1EA5p \xB7 ${(RATES.the * 100).toFixed(0)}%/n\u0103m</h3><p><small>Ch\u1ECDn t\xE0i s\u1EA3n (v\u01B0\u1EDDn, ru\u1ED9ng, chu\u1ED3ng tr\u1EA1i, kho x\u01B0\u1EDFng, nh\xE0, chu\u1ED3ng s\u1EDF th\xFA). Vay t\u1ED1i \u0111a 70% gi\xE1 tr\u1ECB.</small></p>
+        <div class="chips">${list.length ? list.map((x) => `<button data-act="bk-pick" data-v="${x.k}" class="${pick2.has(x.k) ? "on" : ""}" ${used.has(x.k) ? "disabled" : ""}>${x.i} ${x.n}<br><small>${used.has(x.k) ? "\u0111ang th\u1EBF ch\u1EA5p" : fmt2(x.v) + " \u{1FA99}"}</small></button>`).join("") : '<p class="empty">B\u1EA1n ch\u01B0a c\xF3 t\xE0i s\u1EA3n n\xE0o \u0111\u1EC3 th\u1EBF ch\u1EA5p.</p>'}</div>
+        <p>\u0110\xE3 ch\u1ECDn: <b>${fmt2(val)} \u{1FA99}</b> \u2192 vay \u0111\u01B0\u1EE3c t\u1ED1i \u0111a <b>${fmt2(secLim)} \u{1FA99}</b></p>
+        <div class="acts">${[0.5, 1].map((k) => {
+        const a = Math.floor(secLim * k);
+        return `<button data-act="bk-the" data-v="${a}" ${a >= 100 && S2.loans.length < MAX_LOANS ? "" : "disabled"}>Vay ${fmt2(a)} \u{1FA99}</button>`;
+      }).join("")}</div>`;
+    } else {
+      const t = now2(), names = Object.fromEntries(allAssets().map((x) => [x.k, x.i + " " + x.n]));
+      h += S2.loans.length ? S2.loans.map((l) => {
+        const o = owedOf(l, t), late = overdue(l, t), seal = isSealed(l, t);
+        return `<div class="loan ${late ? "late" : ""}"><b>${l.type === "the" ? "\u{1F3E0} Th\u1EBF ch\u1EA5p" : "\u{1F91D} T\xEDn ch\u1EA5p"} \xB7 ${fmt2(l.amt)} \u{1FA99} \xB7 ${(l.rate * 100).toFixed(0)}%/n\u0103m</b><br>
+          <span>\u0110ang n\u1EE3 <b>${fmt2(o)} \u{1FA99}</b> \xB7 ${late ? seal ? "\u{1F512} qu\xE1 h\u1EA1n, t\xE0i s\u1EA3n \u0111\xE3 b\u1ECB ni\xEAm phong" : `\u26A0\uFE0F qu\xE1 h\u1EA1n, ni\xEAm phong sau ${days(l.due + GRACE_MS - t)}` : `c\xF2n ${days(l.due - t)}`}</span>
+          ${l.pledge?.length ? `<br><small>Th\u1EBF ch\u1EA5p: ${l.pledge.map((k) => names[k] || k).join(", ")}</small>` : ""}
+          <div class="acts"><button data-act="bk-pay" data-v="${l.id},0.25" ${S2.coins >= o * 0.25 ? "" : "disabled"}>Tr\u1EA3 25%</button><button data-act="bk-pay" data-v="${l.id},1" ${S2.coins >= o ? "" : "disabled"}>T\u1EA5t to\xE1n ${fmt2(o)} \u{1FA99}</button></div></div>`;
+      }).join("") : '<p class="empty">B\u1EA1n ch\u01B0a c\xF3 kho\u1EA3n vay n\xE0o.</p>';
+    }
+    return h + "</div>";
+  }
+  function act2(a, v) {
+    if (!a.startsWith("bk-")) return false;
+    if (a === "bk-tab") tab = v;
+    else if (a === "bk-gold") exchangeGold2(+v);
+    else if (a === "bk-tin") borrow("tin", +v);
+    else if (a === "bk-the") borrow("the", +v);
+    else if (a === "bk-pick") {
+      pick2.has(v) ? pick2.delete(v) : pick2.add(v);
+    } else if (a === "bk-pay") {
+      const [id, part] = v.split(",");
+      repay(+id, +part);
+    }
+    return true;
+  }
+  let warned = 0;
+  function tick() {
+    const t = now2();
+    if (t - warned < 12e4) return;
+    const late = S2.loans.filter((l) => t > l.due - 36e5);
+    if (late.length) {
+      warned = t;
+      toast2(late.some((l) => isSealed(l, t)) ? "\u{1F512} Ng\xE2n h\xE0ng \u0111\xE3 ni\xEAm phong t\xE0i s\u1EA3n th\u1EBF ch\u1EA5p \xB7 tr\u1EA3 n\u1EE3 \u0111\u1EC3 m\u1EDF l\u1EA1i" : "\u{1F3E6} C\xF3 kho\u1EA3n vay s\u1EAFp ho\u1EB7c \u0111\xE3 t\u1EDBi h\u1EA1n \xB7 m\u1EDF v\xED \u{1FA99} \u0111\u1EC3 tr\u1EA3");
+    }
+  }
+  return { html, act: act2, sealed: (k) => sealedSet().has(k), owed, tick, setTab: (k) => {
+    tab = k;
+  } };
+}
+
 // main.js
 var ITEMS = {
   wheat: { n: "L\xFAa m\xEC", i: "\u{1F33E}", v: 2 },
@@ -8850,6 +9684,12 @@ var ITEMS = {
   fish: { n: "C\xE1", i: "\u{1F41F}", v: 8 },
   shroom: { n: "N\u1EA5m r\u1EEBng", i: "\u{1F344}", v: 8 },
   wood: { n: "G\u1ED7", i: "\u{1FAB5}", v: 6 },
+  bread: { n: "B\xE1nh m\xEC", i: "\u{1F35E}", v: 20 },
+  popcorn: { n: "B\u1ECFng ng\xF4", i: "\u{1F37F}", v: 26 },
+  bacon: { n: "Th\u1ECBt heo", i: "\u{1F953}", v: 30 },
+  wool: { n: "Len c\u1EEBu", i: "\u{1F9F6}", v: 38 },
+  cheese: { n: "Ph\xF4 mai", i: "\u{1F9C0}", v: 60 },
+  sweater: { n: "\xC1o len", i: "\u{1F9E5}", v: 110 },
   teacup: { n: "Tr\xE0 l\xE1", i: "\u{1F375}", v: 22 },
   bun: { n: "B\xE1nh bao", i: "\u{1F95F}", v: 40 },
   grilled: { n: "C\xE1 n\u01B0\u1EDBng", i: "\u{1F362}", v: 34 },
@@ -8868,8 +9708,18 @@ var MK = {
   grill: { n: "B\u1EBFp C\xE1 N\u01B0\u1EDBng", lv: 4, cost: 600, cap: 3, r: { in: { fish: 2 }, out: "grilled", k: 1, t: 40 } },
   cookie: { n: "L\xF2 B\xE1nh Quy", lv: 6, cost: 1500, cap: 3, r: { in: { wheat: 1, egg: 1, milk: 1 }, out: "cookie", k: 2, t: 70 } },
   berry: { n: "Qu\u1EA7y S\u1EEFa D\xE2u", lv: 7, cost: 2500, cap: 3, r: { in: { berry: 2, milk: 1 }, out: "smoothie", k: 1, t: 60 } },
-  hotpot: { n: "N\u1ED3i L\u1EA9u N\u1EA5m", lv: 8, cost: 4e3, cap: 3, r: { in: { shroom: 2, carrot: 1, milk: 1 }, out: "hotpot", k: 1, t: 90 } }
+  hotpot: { n: "N\u1ED3i L\u1EA9u N\u1EA5m", lv: 8, cost: 4e3, cap: 3, r: { in: { shroom: 2, carrot: 1, milk: 1 }, out: "hotpot", k: 1, t: 90 } },
+  pond2: { n: "B\u1EBFn c\xE2u s\u1ED1 2", lv: 5, cost: 2500, cap: 2, r: { in: {}, out: "fish", k: 3, t: 40 }, c: "#6f9ea6" },
+  pond3: { n: "B\u1EBFn c\xE2u s\u1ED1 3", lv: 8, cost: 6e3, cap: 3, r: { in: {}, out: "fish", k: 4, t: 40 }, c: "#5f8e96" },
+  bread: { n: "L\xF2 b\xE1nh m\xEC", lv: 3, cost: 900, cap: 3, r: { in: { wheat: 3 }, out: "bread", k: 1, t: 40 }, c: "#e8a040" },
+  popcorn: { n: "M\xE1y b\u1ECFng ng\xF4", lv: 4, cost: 1600, cap: 3, r: { in: { corn: 2 }, out: "popcorn", k: 1, t: 45 }, c: "#d9443a" },
+  pig: { n: "Chu\u1ED3ng heo", lv: 5, cost: 2200, cap: 1, r: { in: { feed: 2 }, out: "bacon", k: 2, t: 90 }, c: "#e89a8a", beast: "\u{1F416} heo" },
+  sheep: { n: "Chu\u1ED3ng c\u1EEBu", lv: 6, cost: 3e3, cap: 1, r: { in: { feed: 2 }, out: "wool", k: 2, t: 120 }, c: "#8a9aaa", beast: "\u{1F411} c\u1EEBu" },
+  dairy: { n: "X\u01B0\u1EDFng b\u01A1 s\u1EEFa", lv: 7, cost: 3800, cap: 3, r: { in: { milk: 2 }, out: "cheese", k: 1, t: 90 }, c: "#3f6f9a" },
+  loom: { n: "X\u01B0\u1EDFng d\u1EC7t", lv: 9, cost: 6e3, cap: 3, r: { in: { wool: 2 }, out: "sweater", k: 1, t: 150 }, c: "#8a6aa8" }
 };
+MK.coop.beast = "\u{1F414} g\xE0";
+MK.cow.beast = "\u{1F404} b\xF2";
 ["tea", "bun", "grill", "cookie", "berry", "hotpot"].forEach((id, i) => {
   MK[id].c = STATION_LOOK[i].awn;
 });
@@ -8977,6 +9827,25 @@ try {
 } catch {
 }
 var noSave = false;
+var VISIT = (() => {
+  if (!/[?&]visit\b/.test(location.search)) return null;
+  try {
+    return JSON.parse(sessionStorage.getItem("lmg-visit") || "null");
+  } catch {
+    return null;
+  }
+})();
+if (VISIT && VISIT.data && VISIT.data.v === 2) {
+  S = { ...fresh(), ...VISIT.data, mk: { ...fresh().mk, ...VISIT.data.mk } };
+  noSave = true;
+  document.body.classList.add("visiting");
+}
+var HOME_LOCKED = true;
+var bank = createBank({ S, save: () => save(), toast: (m) => toast(m), bell: (n) => bell(n), fmt: (n) => fmt(n), page: "village", assets: () => [
+  ...FIELD.map((f, i) => S.fields[i] ? { k: "f:" + i, n: f.n, i: "\u{1F33E}", v: Math.max(600, f.cost * 1.2) } : null),
+  ...Object.keys(MK).filter((id) => S.mk[id].own).map((id) => ({ k: "mk:" + id, n: MK[id].n, i: MK[id].beast ? MK[id].beast.split(" ")[0] : id.startsWith("pond") ? "\u{1F3A3}" : "\u{1F3ED}", v: Math.max(500, MK[id].cost) + 250 * (S.more?.[id] || 0) })),
+  ...(Array.isArray(S.build) ? S.build : []).map((b, i) => BUILD_BY[b.id]?.tab === "house" ? { k: "b:" + i, n: BUILD_BY[b.id].n, i: BUILD_BY[b.id].i, v: BUILD_BY[b.id].cost } : null)
+].filter(Boolean) });
 var save = () => {
   if (noSave) return;
   S.last = Date.now();
@@ -8991,14 +9860,14 @@ var have = (k) => S.items[k] || 0;
 var give = (k, n) => {
   S.items[k] = have(k) + n;
 };
-var needFor = (L) => Math.round(12 * L ** 1.65);
+var needFor2 = (L) => Math.round(12 * L ** 1.65);
 var levelInfo = () => {
   let L = 1, rest = S.xp;
-  while (rest >= needFor(L)) {
-    rest -= needFor(L);
+  while (rest >= needFor2(L)) {
+    rest -= needFor2(L);
     L++;
   }
-  return { L, rest, need: needFor(L) };
+  return { L, rest, need: needFor2(L) };
 };
 var LV = levelInfo().L;
 var catMult = () => 1 + S.cats.length * CAT_BONUS;
@@ -9084,7 +9953,7 @@ var snapTo = (rect, x, z) => {
   const r = rect(x, z);
   return [+(x + Math.round(r.x0 / GRID) * GRID - r.x0).toFixed(2), +(z + Math.round(r.z0 / GRID) * GRID - r.z0).toFixed(2)];
 };
-var obsName = (k) => k === "road" ? "V\u01B0\u1EDBng \u0111\u01B0\u1EDDng \u0111i" : k === "water" ? "V\u01B0\u1EDBng s\xF4ng h\u1ED3" : /^b\d+$/.test(k) ? "\u0110\xE8 l\xEAn " + (BUILD_BY[S.build[+k.slice(1)]?.id]?.n || "c\xF4ng tr\xECnh") : /^f\d$/.test(k) ? "\u0110\xE8 l\xEAn ru\u1ED9ng" : k === "home" ? "\u0110\xE8 l\xEAn nh\xE0 c\u1EE7a b\u1EA1n" : MK[k] ? "\u0110\xE8 l\xEAn " + MK[k].n : k === "stall" ? "S\xE1t qu\u1EA7y ven \u0111\u01B0\u1EDDng qu\xE1" : k === "plaza" ? "\u0110\xE2y l\xE0 qu\u1EA3ng tr\u01B0\u1EDDng" : "V\u01B0\u1EDBng c\xF4ng tr\xECnh kh\xE1c";
+var obsName = (k) => k === "road" ? "V\u01B0\u1EDBng \u0111\u01B0\u1EDDng \u0111i" : k === "water" ? "V\u01B0\u1EDBng s\xF4ng h\u1ED3" : /^b\d+$/.test(k) ? "\u0110\xE8 l\xEAn " + (BUILD_BY[S.build[+k.slice(1)]?.id]?.n || "c\xF4ng tr\xECnh") : /^f\d$/.test(k) ? "\u0110\xE8 l\xEAn ru\u1ED9ng" : k === "home" ? "\u0110\xE8 l\xEAn nh\xE0 c\u1EE7a b\u1EA1n" : MK[k] ? "\u0110\xE8 l\xEAn " + MK[k].n : k === "stall" ? "S\xE1t qu\u1EA7y ven \u0111\u01B0\u1EDDng qu\xE1" : k === "plaza" ? "\u0110\xE2y l\xE0 qu\u1EA3ng tr\u01B0\u1EDDng" : k === "bank" ? "V\u01B0\u1EDBng ng\xE2n h\xE0ng" : "V\u01B0\u1EDBng c\xF4ng tr\xECnh kh\xE1c";
 function whyNot(r, skip = null) {
   if (r.x0 < -104 || r.x1 > 104 || r.z0 < -88 || r.z1 > 47) return "Ra ngo\xE0i thung l\u0169ng m\u1EA5t r\u1ED3i";
   for (const [px, pz] of [[r.x0, r.z0], [r.x1, r.z0], [r.x0, r.z1], [r.x1, r.z1], [(r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2]]) {
@@ -9164,6 +10033,27 @@ S.home.own ||= {};
   clearRect(rect(S.home.x, S.home.z));
 }
 var homeEnt = T.addHome(S.home.tier, S.home.x, S.home.z);
+if (HOME_LOCKED) {
+  homeEnt.hidden = true;
+  W.delObs("home");
+}
+for (const id of W.MORE ? Object.keys(W.MORE) : []) {
+  const rect = (x2, z2) => W.MAKER_RECT[id](x2, z2), [x0, z0] = W.MAKER_AT[id];
+  if (!whyNot(rect(x0, z0), id)) continue;
+  const [x, z] = findSpot(rect, x0, z0, id);
+  removeEnt(W.makers[id]);
+  W.moveMaker(id, x, z);
+  (S.layout ||= {})[id] = [x, z];
+}
+var BANK_AT = (() => {
+  const rect = (x2, z2) => rectWH(x2, z2, 8, 6);
+  let [x, z] = snapTo(rect, 22, -27);
+  if (whyNot(rect(x, z))) [x, z] = findSpot(rect, x, z);
+  W.setObs("bank", rect(x, z));
+  clearRect(rect(x, z));
+  return [x, z];
+})();
+var bankEnt = W.kit.ent("bank", BANK_AT[0], BANK_AT[1], () => T.bankEnt(BANK_AT[0], BANK_AT[1]), { labelAt: [BANK_AT[0], 7.4, BANK_AT[1] - 1] });
 var cam = { x: 4, z: -6, vx: 0, vz: 0, dist: BASE_DIST, tdist: BASE_DIST, goal: null };
 if (Array.isArray(S.cam)) [cam.x, cam.z] = S.cam;
 var PITCH = THREE4.MathUtils.degToRad(50);
@@ -9458,7 +10348,7 @@ function addXP(n, x, z) {
 function earn(n) {
   S.coins += n;
 }
-var GOLD_RATE = 1e3;
+var GOLD_RATE2 = 1e3;
 function gainGold(n, x, z, why = "") {
   S.gold = (S.gold || 0) + n;
   if (x !== void 0) float(`+${n} \u{1F7E1}`, x, 5.4, z, "coin");
@@ -9618,10 +10508,10 @@ function moveHome() {
 }
 function exchangeGold(n) {
   if (!spendGold(n)) return;
-  earn(n * GOLD_RATE);
-  float(`+${fmt(n * GOLD_RATE)} \u{1FA99}`, cam.x, 4, cam.z, "coin");
+  earn(n * GOLD_RATE2);
+  float(`+${fmt(n * GOLD_RATE2)} \u{1FA99}`, cam.x, 4, cam.z, "coin");
   bell(76);
-  toast(`\u0110\xE3 \u0111\u1ED5i ${n} \u{1F7E1} l\u1EA5y ${fmt(n * GOLD_RATE)} \u{1FA99}`);
+  toast(`\u0110\xE3 \u0111\u1ED5i ${n} \u{1F7E1} l\u1EA5y ${fmt(n * GOLD_RATE2)} \u{1FA99}`);
   save();
   refreshSheet();
 }
@@ -9637,6 +10527,10 @@ var plotEnts = W.plots;
 function plantField(f, crop) {
   const c = CROPS[crop];
   if (LV < c.lv) return;
+  if (bank.sealed("f:" + f)) {
+    toast("\u{1F512} Ru\u1ED9ng \u0111ang b\u1ECB ng\xE2n h\xE0ng ni\xEAm phong v\xEC n\u1EE3 qu\xE1 h\u1EA1n");
+    return;
+  }
   let n = 0;
   const t = now();
   plotEnts.forEach((e) => {
@@ -9699,6 +10593,20 @@ function askField(f) {
     save();
   }, "\u0110\u1EC3 sau");
 }
+var capOf = (id) => MK[id].cap + (S.more?.[id] || 0);
+var MORE_MAX = 3;
+var moreCost = (id) => Math.round(Math.max(300, MK[id].cost || 300) * 0.6 * ((S.more?.[id] || 0) + 1));
+var moreLabel = (id) => MK[id].beast ? `${MK[id].beast.split(" ")[0]} Mua th\xEAm ${MK[id].beast.split(" ")[1]}` : id.startsWith("pond") ? "\u{1F3A3} Th\xEAm c\u1EA7n c\xE2u" : "\u2699\uFE0F N\xE2ng c\u1EA5p m\xE1y";
+function buyMore(id) {
+  if ((S.more?.[id] || 0) >= MORE_MAX) return;
+  const c = moreCost(id);
+  if (!spend(c)) return;
+  (S.more ||= {})[id] = (S.more[id] || 0) + 1;
+  bell(74);
+  toast(`${moreLabel(id)}: ${MK[id].n} gi\u1EDD l\xE0m \u0111\u01B0\u1EE3c ${capOf(id)} m\u1EBB c\xF9ng l\xFAc`);
+  save();
+  refreshSheet(true);
+}
 function canStart(id) {
   const r = MK[id].r;
   return Object.entries(r.in).every(([k, n]) => have(k) >= n);
@@ -9706,7 +10614,11 @@ function canStart(id) {
 function startJob(id) {
   const m = MK[id], st = S.mk[id];
   if (!st.own) return;
-  if (st.q.length >= m.cap) {
+  if (bank.sealed("mk:" + id)) {
+    toast("\u{1F512} Ng\xE2n h\xE0ng \u0111ang ni\xEAm phong ch\u1ED7 n\xE0y v\xEC n\u1EE3 qu\xE1 h\u1EA1n");
+    return;
+  }
+  if (st.q.length >= capOf(id)) {
     toast("H\xE0ng ch\u1EDD \u0111\xE3 \u0111\u1EA7y, thu ho\u1EA1ch tr\u01B0\u1EDBc nh\xE9");
     return;
   }
@@ -9754,6 +10666,52 @@ function tapMaker(id) {
   if (!S.mk[id].own) return askMaker(id);
   if (collect(id)) return;
   openSheet("mk:" + id);
+}
+var WORK_CAP_MIN = 300;
+var workMin = (id) => id.startsWith("pond") ? 3 : 5;
+var workRate = (id) => {
+  const m = MK[id];
+  return ITEMS[m.r.out].v * m.r.k * 1.6 * (1 + 0.25 * (S.more?.[id] || 0)) * catMult() / workMin(id);
+};
+S.work ||= {};
+S.wtill ||= 0;
+for (const [id, k] of Object.entries(S.work)) if (!MK[id] || !S.cats.includes(k)) delete S.work[id];
+var jobOf = (k) => Object.keys(S.work).find((id) => S.work[id] === k) || null;
+var working = () => Object.keys(S.work).filter((id) => S.mk[id]?.own && !bank.sealed("mk:" + id));
+var workRateAll = () => working().reduce((a, id) => a + workRate(id), 0);
+function workHTML(id) {
+  if (!S.mk[id].own) return "";
+  const k = S.work[id];
+  if (k !== void 0) return `<div class="row done"><div class="ico">\u{1F431}</div><div class="txt"><b>${esc(STRAY[k].n)} \u0111ang l\xE0m vi\u1EC7c \u1EDF \u0111\xE2y</b><br><span>+${fmt(workRate(id))} \u{1FA99}/ph\xFAt \xB7 m\u1ED7i ${workMin(id)} ph\xFAt m\u1ED9t l\u01B0\u1EE3t \xB7 d\u1ED3n v\xE0o \u{1F43E} Qu\u1EF9 m\xE8o (t\u1ED1i \u0111a 5 gi\u1EDD)</span></div><button class="ghost" data-act="unwork" data-v="${id}">Cho ngh\u1EC9</button></div>`;
+  const free = S.cats.filter((c) => !jobOf(c));
+  return `<h3>\u{1F431} Giao vi\u1EC7c cho m\xE8o (t\u1EF1 \u0111\u1ED9ng ki\u1EBFm +${fmt(workRate(id))} \u{1FA99}/ph\xFAt)</h3>` + (free.length ? `<div class="chips">${free.map((c) => `<button data-act="work" data-v="${id},${c}">\u{1F431} ${esc(STRAY[c].n)}</button>`).join("")}</div>` : `<p class="empty">${S.cats.length ? "C\xE1c b\xE9 m\xE8o \u0111\u1EC1u \u0111ang b\u1EADn vi\u1EC7c." : "\u0110\xF3n m\xE8o hoang v\u1EC1 l\xE0ng (\u{1F431} M\xE8o) \u0111\u1EC3 giao vi\u1EC7c t\u1EF1 \u0111\u1ED9ng."}</p>`);
+}
+function setWork(id, k) {
+  for (const j of Object.keys(S.work)) if (S.work[j] === k) delete S.work[j];
+  if (k === null) delete S.work[id];
+  else S.work[id] = k;
+  bell(74);
+  toast(k === null ? "B\xE9 m\xE8o \u0111\u01B0\u1EE3c ngh\u1EC9, v\u1EC1 qu\u1EA3ng tr\u01B0\u1EDDng ch\u01A1i" : `\u{1F431} ${STRAY[k].n} l\xEAn \u0111\u01B0\u1EDDng t\u1EDBi ${MK[id].n}!`);
+  save();
+  refreshSheet(true);
+}
+function collectWork() {
+  const n = Math.floor(S.wtill);
+  if (n < 1) {
+    toast(working().length ? "Qu\u1EF9 m\xE8o ch\u01B0a c\xF3 g\xEC, ch\u1EDD c\xE1c b\xE9 l\xE0m th\xEAm nh\xE9" : "Giao vi\u1EC7c cho m\xE8o \u1EDF c\xE1c nh\xE0 m\xE1y, b\u1EBFn c\xE2u \u0111\u1EC3 c\xF3 thu nh\u1EADp t\u1EF1 \u0111\u1ED9ng");
+    return;
+  }
+  earn(n);
+  S.wtill -= n;
+  float(`+${fmt(n)} \u{1FA99}`, cam.x, 4, cam.z, "coin");
+  bell(76);
+  toast(`\u{1F43E} C\xE1c b\xE9 m\xE8o mang v\u1EC1 ${fmt(n)} \u{1FA99}`);
+  save();
+  refreshSheet();
+}
+{
+  const away = Math.max(0, (Date.now() - (S.last || Date.now())) / 6e4);
+  S.wtill = Math.min(workRateAll() * WORK_CAP_MIN, S.wtill + workRateAll() * away);
 }
 function itemsUnlocked() {
   const out = Object.keys(CROPS).filter((k) => CROPS[k].lv <= LV);
@@ -9968,7 +10926,7 @@ var flickAt = 0;
 function houseLights(p, n) {
   const tn = performance.now(), houses = [];
   for (const e of W.ents) {
-    if (e.kind !== "build" && e.kind !== "home" || !e.built || !e.glows) continue;
+    if (e.kind !== "build" && e.kind !== "home" && e.kind !== "bank" || !e.built || !e.glows) continue;
     houses.push(e);
     const L = e.lights || (e.lights = { on: 0.6 + Math.random() * 0.1, off: 0.8 + Math.random() * 0.13, dawn: Math.random() < 0.45, flip: 0 });
     let lit = n > 0.15 && p >= L.on && p < L.off || L.dawn && p > 0.93 && p < 0.985;
@@ -10017,6 +10975,7 @@ var posOf = (e, x, z) => {
     h.group.position.z = z;
   }
 };
+var workT = {};
 H.onStep((t, dt) => {
   manage(t);
   for (const e of W.stations) {
@@ -10034,19 +10993,19 @@ H.onStep((t, dt) => {
       s.m.scale.setScalar(0.6 + Math.sin(Math.PI * k) * 0.6);
     }
   }
-  for (const id of ["coop", "cow"]) {
+  for (const id of ["coop", "cow", "pig", "sheep"]) {
     const e = W.makers[id];
-    if (!e.built) continue;
+    if (!e?.built || !e.critters) continue;
     const busy = jobRunning(id);
     e.critters.forEach((h, k) => {
       const m = h.pivot.children[0];
       if (m) m.position.y = busy ? Math.abs(Math.sin(t * 5 + k * 1.3)) * 0.18 : 0;
     });
   }
-  {
-    const e = W.makers.pond;
-    if (e.built) {
-      const busy = jobRunning("pond");
+  for (const id of ["pond", "pond2", "pond3"]) {
+    const e = W.makers[id];
+    if (e?.built && e.rod) {
+      const busy = jobRunning(id) || S.work[id] !== void 0;
       e.rod.rotation.z = busy ? Math.sin(t * 1.7) * 0.08 - 0.04 : 0;
       e.worker.userData.head.rotation.z = Math.sin(t * 0.6) * 0.07;
     }
@@ -10064,7 +11023,28 @@ H.onStep((t, dt) => {
     }
   }
   for (const w of W.wanderers) {
-    if (!S.cats.includes(w.k) || !w.built || w.hs[0].p < 0.9) continue;
+    if (!S.cats.includes(w.k)) continue;
+    const job = jobOf(w.k), me = job && W.makers[job];
+    if (me) {
+      const dock = job.startsWith("pond"), [jx, , jz] = me.labelAt || [me.x, 0, me.z], wx = dock ? me.x - 1 : jx + 1.6 + w.k % 3 * 0.5, wz = dock ? me.z + 0.3 : jz + 2.6;
+      if (!w.built || w.hs[0].p < 0.9) {
+        if (Math.hypot(w.x - wx, w.z - wz) > 0.5) {
+          w.x = wx;
+          w.z = wz;
+        }
+        continue;
+      }
+      w.tx = wx;
+      w.tz = wz;
+      w.wait = 0;
+      if (Math.hypot(wx - w.x, wz - w.z) < 0.3) {
+        const u2 = w.doll.userData;
+        u2.body.position.y = Math.abs(Math.sin(t * 4 + w.k)) * 0.12;
+        u2.body.rotation.z = Math.sin(t * 2 + w.k) * 0.1;
+        u2.head.rotation.z = Math.sin(t * 3 + w.k) * 0.12;
+        continue;
+      }
+    } else if (!w.built || w.hs[0].p < 0.9) continue;
     const u = w.doll.userData, dx = w.tx - w.x, dz = w.tz - w.z, d = Math.hypot(dx, dz);
     if (w.wait > 0) {
       w.wait -= dt;
@@ -10073,7 +11053,7 @@ H.onStep((t, dt) => {
       if (w.wait <= 0) [w.tx, w.tz] = rndPlaza();
     } else if (d < 0.2) w.wait = 2 + Math.random() * 5;
     else {
-      const sp = 2 * dt;
+      const sp = (job ? 4.5 : 2) * dt;
       posOf(w, w.x + dx / d * Math.min(sp, d), w.z + dz / d * Math.min(sp, d));
       w.walked = (w.walked || 0) + sp;
       u.body.position.y = Math.abs(Math.sin(w.walked * 2.6)) * 0.22;
@@ -10129,6 +11109,19 @@ H.onStep((t, dt) => {
     }
   }
   for (const d of W.decor.windmill) if (d.extra && d.hs[0].group.visible) d.extra.rotation.z -= dt * 0.7;
+  W.stepWater(t, dt, cam.x, cam.z);
+  if (!VISIT) {
+    const wr = workRateAll();
+    S.wtill = Math.min(wr * WORK_CAP_MIN, S.wtill + wr * dt / 60);
+    for (const id of working()) {
+      workT[id] = (workT[id] || 0) + dt;
+      if (workT[id] < workMin(id) * 60) continue;
+      workT[id] = 0;
+      const e = W.makers[id], [x, y, z] = e.labelAt || [e.x, 4, e.z];
+      if (e.built) float(`\u{1F431} +${fmt(workRate(id) * workMin(id))} \u{1FA99}`, x, y - 1, z, "coin");
+    }
+    bank.tick();
+  }
   S.clock += Math.min(dt, 0.5);
   const p = S.clock / DAY % 1;
   if (Math.abs(t - moodAt) > 0.25) {
@@ -10534,6 +11527,47 @@ addEventListener("keyup", (e) => keys.delete(e.code));
 addEventListener("blur", () => keys.clear());
 var drag = null;
 var pinch = null;
+var holdT = 0;
+var HOLD_MS = 650;
+function pickAt(cx, cy) {
+  const r = canvas.getBoundingClientRect();
+  ndcV.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndcV, H.camera);
+  for (const h of ray.intersectObjects(H.scene.children, true)) {
+    let ok = true;
+    for (let q = h.object; q; q = q.parent) if (!q.visible) {
+      ok = false;
+      break;
+    }
+    if (!ok) continue;
+    let e = null;
+    for (let q = h.object; q && !e; q = q.parent) e = q.userData.ent || null;
+    if (e && e.kind !== "fill" && !e.ghost) return e;
+  }
+  if (ray.ray.intersectPlane(groundPl, gHit)) {
+    const p = plotEnts.find((q) => Math.abs(gHit.x - q.x) < W.PLOT.w / 2 + 0.2 && Math.abs(gHit.z - q.z) < W.PLOT.d / 2 + 0.3);
+    if (p) return p;
+    for (let f = 0; f < W.FIELDS.length; f++) if (W.inRect(gHit.x, gHit.z, W.fieldRect(W.FIELDS[f].cx, W.FIELDS[f].cz), 0)) return { kind: "fieldSign", field: f };
+    for (const id of W.MOVABLE) if (W.inRect(gHit.x, gHit.z, W.MAKER_RECT[id](...W.MAKER_AT[id]), 0)) return W.makers[id];
+  }
+  return null;
+}
+function longPress(cx, cy) {
+  const e = pickAt(cx, cy);
+  if (!e) return;
+  let go = null;
+  if (e.kind === "maker" && W.MOVABLE.includes(e.id) && S.mk[e.id].own) go = () => moveMaker(e.id);
+  else if ((e.kind === "plot" || e.kind === "fieldSign" || e.kind === "deco" && e.field !== void 0) && fieldOwned(e.field)) go = () => moveField(e.field);
+  else if (e.kind === "build" && e.bi !== void 0) go = () => startPlacing(e.id, e.bi);
+  if (!go) return;
+  drag = null;
+  cam.vx = cam.vz = 0;
+  navigator.vibrate?.(25);
+  pluck(72, 0.08);
+  closeSheet();
+  go();
+  toast("\u270B K\xE9o b\u1EA3n \u0111\u1ED3 t\u1EDBi ch\u1ED7 m\u1EDBi r\u1ED3i b\u1EA5m \u0110\u1EB7t \u1EDF \u0111\xE2y");
+}
 var unitsPerPx = () => 2 * cam.dist * Math.tan(THREE4.MathUtils.degToRad(H.camera.fov / 2)) / canvas.getBoundingClientRect().height;
 canvas.addEventListener("pointerdown", (e) => {
   unlockAudio();
@@ -10543,7 +11577,13 @@ canvas.addEventListener("pointerdown", (e) => {
     drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now(), moved: 0, last: performance.now() };
     cam.vx = cam.vz = 0;
     cam.goal = null;
+    const d0 = drag;
+    clearTimeout(holdT);
+    holdT = setTimeout(() => {
+      if (drag === d0 && d0.moved < 9 && ptrs.size === 1 && !placing && !chopMode && !VISIT) longPress(d0.x0, d0.y0);
+    }, HOLD_MS);
   } else if (ptrs.size === 2) {
+    clearTimeout(holdT);
     const [a, b] = [...ptrs.values()];
     pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), dist: cam.tdist };
     if (drag) drag.moved = 99;
@@ -10563,6 +11603,7 @@ canvas.addEventListener("pointermove", (e) => {
   drag.y = e.clientY;
   drag.last = tnow;
   drag.moved += Math.abs(dx) + Math.abs(dy);
+  if (drag.moved >= 9) clearTimeout(holdT);
   const wx = -dx * k, wz = -dy * k / Math.sin(PITCH);
   cam.x += wx;
   cam.z += wz;
@@ -10572,6 +11613,7 @@ canvas.addEventListener("pointermove", (e) => {
 var endPtr = (e) => {
   if (!ptrs.has(e.pointerId)) return;
   ptrs.delete(e.pointerId);
+  clearTimeout(holdT);
   if (ptrs.size < 2) pinch = null;
   if (drag && ptrs.size === 0) {
     if (drag.moved < 9 && performance.now() - drag.t0 < 600) {
@@ -10623,7 +11665,18 @@ function tap(cx, cy) {
   }
 }
 function act(e) {
+  if (VISIT && !["wander", "visitor", "car", "lumber", "stray"].includes(e.kind)) {
+    if (["maker", "plot", "build", "board", "stall", "bank"].includes(e.kind)) {
+      toast(`\u{1F440} \u0110\xE2y l\xE0 l\xE0ng c\u1EE7a ${VISIT.name || "b\u1EA1n b\xE8"} \xB7 ch\u1EC9 xem th\xF4i nh\xE9`);
+      return true;
+    }
+    return false;
+  }
   switch (e.kind) {
+    case "bank":
+      openSheet("bank");
+      pluck(70, 0.06);
+      return true;
     case "maker":
       tapMaker(e.id);
       return true;
@@ -10705,6 +11758,11 @@ $("#wallet").addEventListener("click", () => {
   pluck(67, 0.05);
   openSheet("bank");
 });
+$("#catbtn").addEventListener("click", () => {
+  unlockAudio();
+  pluck(67, 0.05);
+  openSheet("cats");
+});
 $("#axebtn").addEventListener("click", () => {
   unlockAudio();
   pluck(64, 0.05);
@@ -10725,7 +11783,22 @@ ui.sheetBody.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-act]");
   if (!b || b.disabled) return;
   const a = b.dataset.act, v = b.dataset.v;
+  if (VISIT) {
+    toast("\u{1F440} B\u1EA1n \u0111ang tham quan l\xE0ng c\u1EE7a b\u1EA1n b\xE8");
+    return;
+  }
+  if (bank.act(a, v)) {
+    refreshSheet(true);
+    return;
+  }
   if (a === "plant") plantField(+sheetKind.split(":")[1], v);
+  else if (a === "more") buyMore(v);
+  else if (a === "work") {
+    const [id, k] = v.split(",");
+    setWork(id, +k);
+  } else if (a === "unwork") setWork(v, null);
+  else if (a === "wcollect") collectWork();
+  else if (a === "cats") openSheet("cats");
   else if (a === "mmove") moveMaker(v);
   else if (a === "xgold") exchangeGold(+v);
   else if (a === "hin") {
@@ -10809,7 +11882,7 @@ function refreshSheet(force = false) {
     html = S.orders.map((o, i) => `<div class="row"><div class="ico">${o.who.split(" ")[0]}</div><div class="txt"><b>${esc(o.who.slice(o.who.indexOf(" ") + 1))}</b><br><span class="need">${o.lines.map(([k, q]) => `<span class="${have(k) >= q ? "" : "miss"}">${ITEMS[k].i} ${have(k)}/${q}</span>`).join(" ")}</span><br><span>th\u01B0\u1EDFng ${fmt(Math.round(o.coins * catMult()))} \u{1FA99} \xB7 ${o.xp} \u2B50</span></div><div class="btns"><button data-act="deliver" data-v="${i}" ${canDeliver(o) ? "" : "disabled"}>Giao</button><button class="ghost" data-act="skip" data-v="${i}">\u0110\u1ED5i</button></div></div>`).join("");
   } else if (kind === "shop") {
     title = "X\xE2y d\u1EF1ng & trang tr\xED";
-    const tabs = [["myhome", "\u{1F3E1} Nh\xE0 b\u1EA1n"], ["house", "\u{1F3E0} Nh\xE0"], ["yard", "\u{1F33C} S\xE2n v\u01B0\u1EDDn"], ["decor", "\u{1F333} Trang tr\xED"], ["tools", "\u{1F9F0} D\u1EE5ng c\u1EE5"], ["land", "\u{1FA93} \u0110\u1EA5t m\u1EDBi"], ["village", "\u{1F3EE} L\xE0ng"]];
+    const tabs = [...HOME_LOCKED ? [] : [["myhome", "\u{1F3E1} Nh\xE0 b\u1EA1n"]], ["house", "\u{1F3E0} Nh\xE0"], ["yard", "\u{1F33C} S\xE2n v\u01B0\u1EDDn"], ["decor", "\u{1F333} Trang tr\xED"], ["tools", "\u{1F9F0} D\u1EE5ng c\u1EE5"], ["land", "\u{1FA93} \u0110\u1EA5t m\u1EDBi"], ["village", "\u{1F3EE} L\xE0ng"]];
     html = `<div class="chips tabs">${tabs.map(([k, n]) => `<button data-act="tab" data-v="${k}" class="${shopTab === k ? "on" : ""}">${n}</button>`).join("")}</div>`;
     if (shopTab === "village") html += DECOR.map((d, i) => {
       const n = decorCount(d.id), full = n >= d.max, cost = decorCost(d);
@@ -10835,10 +11908,8 @@ function refreshSheet(force = false) {
     const ks = Object.keys(ITEMS).filter((k) => have(k) > 0);
     html = (ks.length ? ks.map((k) => `<div class="row"><div class="ico">${ITEMS[k].i}</div><div class="txt"><b>${ITEMS[k].n}</b> <small>\xD7${have(k)}</small><br><span>qu\u1EA7y b\xE1n ${stallPrice(k, 1)} \u{1FA99} m\u1ED9t c\xE1i</span></div><div class="btns row-h">${[1, 5, 10].filter((n) => n === 1 || have(k) >= n).map((n) => `<button data-act="slist" data-v="${arg},${k},${n}">\xD7${n}<br><small>${fmt(stallPrice(k, n))} \u{1FA99}</small></button>`).join("")}</div></div>`).join("") : '<p class="empty">Kho \u0111ang tr\u1ED1ng, thu ho\u1EA1ch r\u1ED3i quay l\u1EA1i nh\xE9!</p>') + '<div class="acts"><button data-act="stall">\u2190 Quay l\u1EA1i qu\u1EA7y</button></div>';
   } else if (kind === "bank") {
-    title = "V\xED ti\u1EC1n \xB7 \u0111\u1ED5i v\xE0ng";
-    html = `<div class="bank"><div class="big">\u{1F7E1} ${fmt(S.gold || 0)} &nbsp; \u{1FA99} ${fmt(S.coins)}</div><p>1 v\xE0ng \u{1F7E1} \u0111\u1ED5i \u0111\u01B0\u1EE3c <b>${fmt(GOLD_RATE)} \u{1FA99}</b>. Ch\u1EC9 \u0111\u1ED5i \u0111\u01B0\u1EE3c t\u1EEB v\xE0ng sang b\u1EA1c, kh\xF4ng \u0111\u1ED5i ng\u01B0\u1EE3c l\u1EA1i, n\xEAn v\xE0ng r\u1EA5t qu\xFD!</p>
-      <div class="acts">${[1, 5, 10].map((n) => `<button data-act="xgold" data-v="${n}" ${(S.gold || 0) < n ? "disabled" : ""}>\u0110\u1ED5i ${n} \u{1F7E1}<br><small>\u2192 ${fmt(n * GOLD_RATE)} \u{1FA99}</small></button>`).join("")}</div>
-      <p><small>Ki\u1EBFm v\xE0ng: giao \u0111\u01A1n h\xE0ng (\u0111\u01A1n l\u1EDBn d\u1EC5 \u0111\u01B0\u1EE3c boa h\u01A1n), b\xE1n h\xE0ng \u1EDF qu\u1EA7y ven \u0111\u01B0\u1EDDng, l\xEAn c\u1EA5p (+1 \u{1F7E1} m\u1ED7i c\u1EA5p).<br>V\xE0ng d\xF9ng \u0111\u1EC3 mua r\xECu \u{1FA93}, \u0111\u1ED3 n\u1ED9i th\u1EA5t cao c\u1EA5p v\xE0 c\xE1c con v\u1EADt qu\xFD \u1EDF s\u1EDF th\xFA.</small></p></div>`;
+    title = "\u{1F3E6} Ng\xE2n h\xE0ng M\xE8o Gi\u1EA5y";
+    html = bank.html();
   } else if (kind === "world") {
     const p = S.clock / DAY % 1, s = seasonNow(), w = weatherNow();
     title = "Th\u1EDDi ti\u1EBFt & \xE2m nh\u1EA1c";
@@ -10852,8 +11923,9 @@ function refreshSheet(force = false) {
     title = `M\xE8o hoang \xB7 ${S.cats.length}/${STRAY.length} \u0111\xE3 v\u1EC1 l\xE0ng`;
     html = STRAY.map((c, k) => {
       const home = S.cats.includes(k), seen = S.found.includes(k), [x, z] = W.STRAYS[k];
-      return `<div class="row ${home ? "done" : ""}"><div class="ico">${home ? "\u{1F431}" : seen ? "\u{1F43E}" : "\u2754"}</div><div class="txt"><b>${seen || home ? c.n : "???"}</b><br><span>${home ? "\u0111ang d\u1EA1o ch\u01A1i \u1EDF qu\u1EA3ng tr\u01B0\u1EDDng" : seen ? `th\xEDch ${itemStr(c.like, 1)} \xB7 ${c.hint}` : "g\u1EE3i \xFD: " + c.hint}</span></div>${seen && !home ? `<button data-act="go" data-v="${x},${z}">T\u1EDBi ch\u1ED7 b\xE9</button>` : ""}</div>`;
+      return `<div class="row ${home ? "done" : ""}"><div class="ico">${home ? "\u{1F431}" : seen ? "\u{1F43E}" : "\u2754"}</div><div class="txt"><b>${seen || home ? c.n : "???"}</b><br><span>${home ? jobOf(k) ? `\u0111ang l\xE0m \u1EDF ${MK[jobOf(k)].n} \xB7 +${fmt(workRate(jobOf(k)))} \u{1FA99}/ph\xFAt` : "\u0111ang d\u1EA1o ch\u01A1i \xB7 ch\u1EA1m v\xE0o nh\xE0 m\xE1y, b\u1EBFn c\xE2u \u0111\u1EC3 giao vi\u1EC7c" : seen ? `th\xEDch ${itemStr(c.like, 1)} \xB7 ${c.hint}` : "g\u1EE3i \xFD: " + c.hint}</span></div>${seen && !home ? `<button data-act="go" data-v="${x},${z}">T\u1EDBi ch\u1ED7 b\xE9</button>` : ""}</div>`;
     }).join("") + `<p class="empty">M\u1ED7i b\xE9 v\u1EC1 l\xE0ng: \u0111\u01A1n h\xE0ng +${Math.round(CAT_BONUS * 100)}% xu.</p>`;
+    html = `<div class="bank"><div class="big">\u{1F43E} Qu\u1EF9 m\xE8o: ${fmt(Math.floor(S.wtill))} \u{1FA99}</div><p>${working().length} b\xE9 \u0111ang l\xE0m vi\u1EC7c \xB7 +${fmt(workRateAll())} \u{1FA99}/ph\xFAt \xB7 ch\u1EA1y t\u1EEBng gi\xE2y, t\u1ED1i \u0111a 5 gi\u1EDD.</p><div class="acts"><button data-act="wcollect" ${S.wtill >= 1 ? "" : "disabled"}>Thu ti\u1EC1n</button></div></div>` + html;
   } else if (kind === "mk") {
     const m = MK[arg], st = S.mk[arg], tn = now();
     title = m.n;
@@ -10861,9 +11933,11 @@ function refreshSheet(force = false) {
       const start = j ? Math.max(st.q[j - 1], end - m.r.t * 1e3) : end - m.r.t * 1e3, k = Math.min(1, Math.max(0, (tn - start) / (m.r.t * 1e3)));
       return `<div class="slot ${end <= tn ? "ready" : ""}"><span>${ITEMS[m.r.out].i}</span><i style="width:${k * 100}%"></i><small>${end <= tn ? "xong" : fmtT((end - tn) / 1e3)}</small></div>`;
     });
-    for (let j = st.q.length; j < m.cap; j++) slots.push('<div class="slot empty"><span>\uFF0B</span></div>');
+    for (let j = st.q.length; j < capOf(arg); j++) slots.push('<div class="slot empty"><span>\uFF0B</span></div>');
     html = `<div class="recipe"><div>${Object.keys(m.r.in).length ? costLine(m.r.in) + " \u279C " : "Kh\xF4ng c\u1EA7n nguy\xEAn li\u1EC7u \u279C "}<b>${itemStr(m.r.out, m.r.k)}</b> \xB7 ${fmtT(m.r.t)}</div></div><div class="slots">${slots.join("")}</div>
-      <div class="acts"><button data-act="start" data-v="${arg}" ${st.q.length < m.cap && canStart(arg) ? "" : "disabled"}>L\xE0m m\u1ED9t m\u1EBB</button><button data-act="collect" data-v="${arg}" ${jobsDone(arg) ? "" : "disabled"}>Thu ${jobsDone(arg) ? "\xD7" + jobsDone(arg) * m.r.k : ""}</button>${W.MAKER_RECT[arg] ? `<button class="ghost" data-act="mmove" data-v="${arg}">\u{1F69A} D\u1EDDi ch\u1ED7</button>` : ""}</div>`;
+      <div class="acts"><button data-act="start" data-v="${arg}" ${st.q.length < capOf(arg) && canStart(arg) ? "" : "disabled"}>L\xE0m m\u1ED9t m\u1EBB</button><button data-act="collect" data-v="${arg}" ${jobsDone(arg) ? "" : "disabled"}>Thu ${jobsDone(arg) ? "\xD7" + jobsDone(arg) * m.r.k : ""}</button>${W.MAKER_RECT[arg] ? `<button class="ghost" data-act="mmove" data-v="${arg}">\u{1F69A} D\u1EDDi ch\u1ED7</button>` : ""}</div>
+      ${(S.more?.[arg] || 0) < MORE_MAX ? `<div class="row"><div class="ico">\u2B06\uFE0F</div><div class="txt"><b>${moreLabel(arg)}</b><br><span>+1 m\u1EBB l\xE0m c\xF9ng l\xFAc (${capOf(arg)} \u2192 ${capOf(arg) + 1}) \xB7 m\xE8o l\xE0m vi\u1EC7c \u1EDF \u0111\xE2y ki\u1EBFm th\xEAm 25%</span></div><button data-act="more" data-v="${arg}" ${S.coins >= moreCost(arg) ? "" : "disabled"}>Mua<br><small>${fmt(moreCost(arg))} \u{1FA99}</small></button></div>` : ""}
+      ${workHTML(arg)}`;
   } else if (kind === "seed") {
     const f = +arg;
     title = `Gieo h\u1EA1t \xB7 ${FIELD[f].n}`;
@@ -10876,7 +11950,7 @@ function refreshSheet(force = false) {
   }
 }
 var zoneTags = W.LANDS.map((L, i) => ({ kind: "zone", i, built: true, seen: false, labelAt: [zoneCentre(i)[0], 3, zoneCentre(i)[1]] }));
-var tagged = [...Object.values(W.makers), W.boardEnt, T.stallEnt, ...zoneTags];
+var tagged = [...Object.values(W.makers), W.boardEnt, T.stallEnt, bankEnt, ...zoneTags];
 var tagEls = /* @__PURE__ */ new Map();
 for (const e of tagged) {
   const el = document.createElement("div");
@@ -10888,6 +11962,7 @@ for (const e of tagged) {
     if (placing) return;
     if (e.kind === "board") openSheet("orders");
     else if (e.kind === "stall") openSheet("stall");
+    else if (e.kind === "bank") openSheet("bank");
     else if (e.kind === "zone") {
       shopTab = "land";
       S.land[e.i] ? openSheet("shop") : buyLand(e.i);
@@ -10901,6 +11976,8 @@ function frameUI(tms) {
   requestAnimationFrame(frameUI);
   ui.coins.textContent = fmt(S.coins);
   ui.gold.textContent = fmt(S.gold);
+  $("#cattill").textContent = fmt(Math.floor(S.wtill || 0));
+  $("#catbtn").classList.toggle("show", !VISIT && (working().length > 0 || S.wtill >= 1));
   $("#axe-n").textContent = S.axe;
   $("#axebtn").classList.toggle("show", S.axe > 0 || chopMode);
   $("#zoogo").classList.toggle("show", cam.x < -84 && !placing);
@@ -10935,6 +12012,15 @@ function frameUI(tms) {
       el.classList.remove("ready");
       el.classList.add("nobar");
       el.style.setProperty("--c", "#5f7d4c");
+      continue;
+    }
+    if (e.kind === "bank") {
+      const o = bank.owed();
+      el.querySelector(".nm").textContent = "\u{1F3E6} Ng\xE2n h\xE0ng";
+      el.querySelector(".st").textContent = o ? `n\u1EE3 ${fmt(o)} \u{1FA99}` : "vay ti\u1EC1n \xB7 \u0111\u1ED5i v\xE0ng";
+      el.classList.remove("ready");
+      el.classList.add("nobar");
+      el.style.setProperty("--c", "#5a6a7a");
       continue;
     }
     if (e.kind === "board") {
@@ -11169,7 +12255,7 @@ function openAccount(view) {
   if (view === "name") {
     h = `<h2>B\u1EA1n t\xEAn l\xE0 g\xEC? \u{1F431}</h2><p>C\xE1c b\xE9 m\xE8o v\xE0 kh\xE1ch trong l\xE0ng s\u1EBD g\u1ECDi b\u1EA1n b\u1EB1ng t\xEAn n\xE0y.</p>
       <input id="f-name" maxlength="24" placeholder="T\xEAn c\u1EE7a b\u1EA1n" value="${esc(S.name)}"><div class="err" id="f-err"></div>
-      <button class="pri" data-a="save-name">L\u01B0u t\xEAn</button>${on && !u ? '<button class="link" data-a="signup">T\u1EA1o t\xE0i kho\u1EA3n \u0111\u1EC3 ch\u01A1i tr\xEAn nhi\u1EC1u m\xE1y</button><button class="link" data-a="login">\u0110\xE3 c\xF3 t\xE0i kho\u1EA3n? \u0110\u0103ng nh\u1EADp</button>' : ""}`;
+      <button class="pri" data-a="save-name">L\u01B0u t\xEAn</button>${on && !u ? "<small>\u0110\u0103ng nh\u1EADp \u0111\u1EC3 sang th\u0103m l\xE0ng c\u1EE7a b\u1EA1n b\xE8 b\u1EB1ng t\xEAn ng\u01B0\u1EDDi ch\u01A1i.</small>" : ""}${on && !u ? '<button class="link" data-a="signup">T\u1EA1o t\xE0i kho\u1EA3n \u0111\u1EC3 ch\u01A1i tr\xEAn nhi\u1EC1u m\xE1y</button><button class="link" data-a="login">\u0110\xE3 c\xF3 t\xE0i kho\u1EA3n? \u0110\u0103ng nh\u1EADp</button>' : ""}`;
   } else if (view === "login" || view === "signup") {
     const up = view === "signup";
     h = `<h2>${up ? "T\u1EA1o t\xE0i kho\u1EA3n" : "\u0110\u0103ng nh\u1EADp"}</h2><p>${up ? "Ti\u1EBFn \u0111\u1ED9 s\u1EBD \u0111\u01B0\u1EE3c l\u01B0u l\xEAn m\xE2y, \u0111\u0103ng nh\u1EADp \u1EDF m\xE1y n\xE0o c\u0169ng ch\u01A1i ti\u1EBFp \u0111\u01B0\u1EE3c." : "Ch\u01A1i ti\u1EBFp ti\u1EBFn \u0111\u1ED9 \u0111\xE3 l\u01B0u trong t\xE0i kho\u1EA3n."}</p>
@@ -11182,7 +12268,9 @@ function openAccount(view) {
   } else {
     h = `<h2>${esc(S.name || u.user)}</h2><p>T\xE0i kho\u1EA3n <b>${esc(u.user)}</b> \xB7 ti\u1EBFn \u0111\u1ED9 t\u1EF1 l\u01B0u l\xEAn m\xE2y.<br><small id="sync-st">${syncText()}</small></p>
       <input id="f-name" maxlength="24" value="${esc(S.name)}" placeholder="T\xEAn hi\u1EC3n th\u1ECB"><div class="err" id="f-err"></div>
-      <button class="pri" data-a="save-name">\u0110\u1ED5i t\xEAn</button><button data-a="sync">L\u01B0u l\xEAn m\xE2y ngay</button><button class="link" data-a="logout">\u0110\u0103ng xu\u1EA5t</button>`;
+      <button class="pri" data-a="save-name">\u0110\u1ED5i t\xEAn</button><button data-a="sync">L\u01B0u l\xEAn m\xE2y ngay</button>
+      <h3>\u{1F3E1} Th\u0103m l\xE0ng b\u1EA1n b\xE8</h3><input id="f-visit" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="T\xEAn \u0111\u0103ng nh\u1EADp c\u1EE7a b\u1EA1n b\xE8"><button data-a="visit">Sang ch\u01A1i</button>
+      <button class="link" data-a="logout">\u0110\u0103ng xu\u1EA5t</button>`;
   }
   acctBody.innerHTML = h + '<button class="x" data-a="close" aria-label="\u0110\xF3ng">\u2715</button>';
   acctEl.classList.add("on");
@@ -11232,6 +12320,23 @@ acctBody.addEventListener("click", async (e) => {
   const btns = acctBody.querySelectorAll("button"), busy = (on) => btns.forEach((x) => {
     x.disabled = on;
   });
+  if (a === "visit") {
+    const who = $("#f-visit").value;
+    err("");
+    busy(true);
+    try {
+      const r = await visitFarm(who);
+      sessionStorage.setItem("lmg-visit", JSON.stringify({ name: r.name || normUser(who), data: r.data }));
+      save();
+      await pushNow(true);
+      location.href = "./?visit=1";
+      return;
+    } catch (x) {
+      err(x.message);
+    }
+    busy(false);
+    return;
+  }
   if (a === "sync") {
     busy(true);
     await pushNow(false, true);
@@ -11287,7 +12392,7 @@ $("#pname").addEventListener("click", () => {
 paintName();
 (async () => {
   const u = current();
-  if (!u || !enabled()) return;
+  if (!u || !enabled() || VISIT) return;
   try {
     const r = await loadSave();
     if (r && r.data) {
@@ -11374,8 +12479,19 @@ document.addEventListener("visibilitychange", () => {
     pushNow(true);
   }
 });
+if (VISIT) {
+  const bar = document.createElement("div");
+  bar.id = "visitbar";
+  bar.innerHTML = `<span>\u{1F440} \u0110ang th\u0103m l\xE0ng c\u1EE7a <b>${esc(VISIT.name || "b\u1EA1n b\xE8")}</b> \xB7 c\u1EA5p ${levelInfo().L}</span><button data-v="zoo">\u{1F981} S\u1EDF th\xFA</button><button data-v="home">\u{1F3E0} V\u1EC1 l\xE0ng m\xECnh</button>`;
+  bar.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    location.href = b.dataset.v === "zoo" ? "zoo.html?visit=1" : "./";
+  });
+  document.body.appendChild(bar);
+}
 var interior = createInterior({ S, save, spend, spendGold, toast, bell: (n) => bell(n), fmt, night: () => nightness(S.clock / DAY % 1), tiers: T.HOME_TIERS });
-window.__game = { S, ITEMS, MK, W, H, T, cam, K, startPlacing, confirmPlacing, cancelPlacing, upgradeHome, moveHome, interior, gainGold, setChop, chopAt, whyNot, lotR, snapTo, moveMaker, moveField, placing: () => placing, buyLand, zoneLeft, zoneTrees, listItem, sellSlot, worldTick, seasonNow, weatherNow, give, addXP, startJob, collect, plantField, harvestField, deliver, adopt, levelInfo, plotState, built: () => W.ents.filter((e) => e.built).length, reset: () => {
+window.__game = { bank, setWork, collectWork, workRateAll, buyMore, capOf, longPress, pickAt, S, ITEMS, MK, W, H, T, cam, K, startPlacing, confirmPlacing, cancelPlacing, upgradeHome, moveHome, interior, gainGold, setChop, chopAt, whyNot, lotR, snapTo, moveMaker, moveField, placing: () => placing, buyLand, zoneLeft, zoneTrees, listItem, sellSlot, worldTick, seasonNow, weatherNow, give, addXP, startJob, collect, plantField, harvestField, deliver, adopt, levelInfo, plotState, built: () => W.ents.filter((e) => e.built).length, reset: () => {
   noSave = true;
   try {
     localStorage.removeItem(SAVE_KEY);
