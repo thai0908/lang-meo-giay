@@ -3565,7 +3565,7 @@ function createHarness({
       for (const [ox, oz] of offs) bounds = { x0: Math.min(bounds.x0, p.x + ox - 6), x1: Math.max(bounds.x1, p.x + ox + 6), z0: Math.min(bounds.z0, p.z + oz - 6), z1: Math.max(bounds.z1, p.z + oz + 6) };
     }
   }
-  function printGround(draw, { ppu = 22, seed = 20 } = {}) {
+  function printGround(draw, { ppu = 22, seed = 20, maxPx = 12e7 } = {}) {
     const G = bounds, gw = G.x1 - G.x0, gd = G.z1 - G.z0, W = Math.round(gw * ppu), H3 = Math.round(gd * ppu), rnd = rng(seed);
     const k = Math.min(PRINT, 16e3 / Math.max(W, H3), Math.sqrt(12e7 / (W * H3))), dens = gw * gd / AREA0;
     const c = document.createElement("canvas");
@@ -5426,8 +5426,8 @@ function createBank({ S: S2, save: save2, toast: toast2, bell: bell2, fmt: fmt2,
 var PLACES = [
   { k: "village", n: "L\xE0ng M\xE8o Gi\u1EA5y", i: "\u{1F3E1}", d: "Ru\u1ED9ng v\u01B0\u1EDDn, chu\u1ED3ng tr\u1EA1i, nh\xE0 m\xE1y", url: "./", lv: 1 },
   { k: "zoo", n: "S\u1EDF Th\xFA Gi\u1EA5y", i: "\u{1F981}", d: "X\xE2y chu\u1ED3ng, mua th\xFA, b\xE1n v\xE9", url: "zoo.html", lv: 1 },
-  { k: "q1", n: "Ph\u1ED1 S\xE0i G\xF2n \xB7 Qu\u1EADn 1", i: "\u{1F3D9}\uFE0F", d: "Ph\u1ED1 \u0111i b\u1ED9, c\xE0 ph\xEA, ch\u1EE3 c\xE1, mua s\u1EAFm, thu\xEA m\u1EB7t b\u1EB1ng kinh doanh", url: "city.html?c=q1", lv: 3 },
-  { k: "sea", n: "Ph\u1ED1 Bi\u1EC3n", i: "\u{1F3D6}\uFE0F", d: "B\xE3i t\u1EAFm, du kh\xE1ch, qu\u1EA7y h\xE0ng, b\u1EBFn t\xE0u l\u1EDBn v\xE0 ghe ra kh\u01A1i c\xE2u c\xE1 bi\u1EC3n", url: "city.html?c=sea", lv: 5 }
+  { k: "q1", n: "Qu\u1EADn 1 \xB7 Ph\u01B0\u1EDDng B\u1EBFn Ngh\xE9", i: "\u{1F3D9}\uFE0F", d: "Trung t\xE2m S\xE0i G\xF2n theo b\u1EA3n \u0111\u1ED3 th\u1EADt: ph\u1ED1 \u0111i b\u1ED9 Nguy\u1EC5n Hu\u1EC7, Nh\xE0 th\u1EDD \u0110\u1EE9c B\xE0, ch\u1EE3 B\u1EBFn Th\xE0nh, thu\xEA m\u1EB7t b\u1EB1ng kinh doanh", url: "city.html?c=q1", lv: 30 },
+  { k: "sea", n: "V\u0169ng T\xE0u", i: "\u{1F3D6}\uFE0F", d: "Th\xE0nh ph\u1ED1 bi\u1EC3n theo b\u1EA3n \u0111\u1ED3 th\u1EADt: B\xE3i Sau, B\xE3i Tr\u01B0\u1EDBc, N\xFAi Nh\u1ECF, qu\u1EA7y h\xE0ng, kh\xE1ch s\u1EA1n, ghe ra kh\u01A1i c\xE2u c\xE1", url: "city.html?c=sea", lv: 50 }
 ];
 var CSS = `
 #travelbtn { position: fixed; left: 12px; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 7; font-size: 16px; font-weight: 800; padding: 8px 14px 6px; border-radius: 99px; pointer-events: auto; transform: rotate(-1.5deg); }
@@ -5482,6 +5482,73 @@ function mountTravel({ here, level, save: save2 }) {
   return { open };
 }
 
+// account.js
+var SESSION_KEY = "lmg-session";
+var session = null;
+try {
+  session = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+} catch {
+  session = null;
+}
+var current = () => session ? { id: session.id, user: session.user } : null;
+
+// items.js
+var ITEMS = {
+  wheat: { n: "L\xFAa m\xEC", i: "\u{1F33E}", v: 2 },
+  corn: { n: "Ng\xF4", i: "\u{1F33D}", v: 4 },
+  tea: { n: "L\xE1 tr\xE0", i: "\u{1F343}", v: 5 },
+  carrot: { n: "C\xE0 r\u1ED1t", i: "\u{1F955}", v: 7 },
+  berry: { n: "D\xE2u t\xE2y", i: "\u{1F353}", v: 11 },
+  feed: { n: "C\xE1m", i: "\u{1F963}", v: 5 },
+  egg: { n: "Tr\u1EE9ng", i: "\u{1F95A}", v: 9 },
+  milk: { n: "S\u1EEFa", i: "\u{1F95B}", v: 16 },
+  fish: { n: "C\xE1", i: "\u{1F41F}", v: 8 },
+  shroom: { n: "N\u1EA5m r\u1EEBng", i: "\u{1F344}", v: 8 },
+  wood: { n: "G\u1ED7", i: "\u{1FAB5}", v: 6 },
+  bread: { n: "B\xE1nh m\xEC", i: "\u{1F35E}", v: 20 },
+  popcorn: { n: "B\u1ECFng ng\xF4", i: "\u{1F37F}", v: 26 },
+  bacon: { n: "Th\u1ECBt heo", i: "\u{1F953}", v: 30 },
+  wool: { n: "Len c\u1EEBu", i: "\u{1F9F6}", v: 38 },
+  cheese: { n: "Ph\xF4 mai", i: "\u{1F9C0}", v: 60 },
+  sweater: { n: "\xC1o len", i: "\u{1F9E5}", v: 110 },
+  teacup: { n: "Tr\xE0 l\xE1", i: "\u{1F375}", v: 22 },
+  bun: { n: "B\xE1nh bao", i: "\u{1F95F}", v: 40 },
+  grilled: { n: "C\xE1 n\u01B0\u1EDBng", i: "\u{1F362}", v: 34 },
+  cookie: { n: "B\xE1nh quy", i: "\u{1F36A}", v: 48 },
+  smoothie: { n: "S\u1EEFa d\xE2u", i: "\u{1F9CB}", v: 70 },
+  hotpot: { n: "L\u1EA9u n\u1EA5m", i: "\u{1F372}", v: 85 },
+  // from the sea city: caught by boats at the harbour, sold at the fish markets
+  moi: { n: "M\u1ED3i c\xE2u", i: "\u{1FAB1}", v: 4 },
+  so: { n: "S\xF2 \u0111i\u1EC7p", i: "\u{1F41A}", v: 30 },
+  tom: { n: "T\xF4m bi\u1EC3n", i: "\u{1F990}", v: 45 },
+  cathu: { n: "C\xE1 thu", i: "\u{1F41F}", v: 55 },
+  muc: { n: "M\u1EF1c \u1ED1ng", i: "\u{1F991}", v: 70 },
+  cua: { n: "Cua bi\u1EC3n", i: "\u{1F980}", v: 85 },
+  camu: { n: "C\xE1 m\xFA", i: "\u{1F420}", v: 120 },
+  tomhum: { n: "T\xF4m h\xF9m", i: "\u{1F99E}", v: 220 },
+  cangu: { n: "C\xE1 ng\u1EEB \u0111\u1EA1i d\u01B0\u01A1ng", i: "\u{1F421}", v: 300 }
+};
+
+// admin.js
+var ADMINS = ["loohkki"];
+var isAdmin = () => ADMINS.includes(String(current()?.user || "").toLowerCase());
+var needFor2 = (L) => Math.round(12 * L ** 1.65);
+var XP_TOP = (() => {
+  let x = 0;
+  for (let L = 1; L < 120; L++) x += needFor2(L);
+  return x;
+})();
+function topUp(S2) {
+  if (!S2 || !isAdmin()) return false;
+  S2.admin = true;
+  if (!(S2.coins >= 1e9)) S2.coins = 1e9;
+  if (!((S2.gold || 0) >= 1e6)) S2.gold = 1e6;
+  if (!((S2.xp || 0) >= XP_TOP)) S2.xp = XP_TOP;
+  S2.items ||= {};
+  for (const k of Object.keys(ITEMS)) if (!((S2.items[k] || 0) >= 999)) S2.items[k] = 999;
+  return true;
+}
+
 // zoo.js
 var D2 = draw2;
 var SAVE_KEY = "lang-meo-giay-v2";
@@ -5518,6 +5585,7 @@ if (!S || S.v !== 2) {
   throw new Error("no save");
 }
 S.gold ??= 2;
+if (!VISIT) topUp(S);
 S.zoo ||= { land: [], items: [], animals: [], till: 0, last: Date.now() };
 var Z = S.zoo;
 var noSave = !!VISIT;
@@ -6785,6 +6853,7 @@ H.setCameraController((t, dt, c) => {
 });
 function frameUI() {
   requestAnimationFrame(frameUI);
+  if (!VISIT && S.admin) topUp(S);
   ui.coins.textContent = fmt(S.coins);
   ui.gold.textContent = fmt(S.gold || 0);
   $("#till").textContent = fmt(Math.floor(Z.till));

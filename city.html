@@ -203,6 +203,7 @@
   .row .acts2 { display: flex; gap: 4px; } .row .acts2 button { min-width: 0; }
   .lvchip { pointer-events: auto; height: 42px; display: flex; align-items: center; gap: 4px; white-space: nowrap; padding: 0 10px; font-size: 18px; border-radius: 12px; }
   body[data-night="1"] .title { color: #fff3c4; }
+#credit { position: fixed; right: 8px; bottom: 2px; z-index: 6; font: 600 10px/1.2 sans-serif; color: rgba(60,40,30,.75); background: rgba(251,246,234,.7); padding: 1px 5px; border-radius: 6px; pointer-events: none; }
 </style>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js" } }</script>
 </head>
@@ -219,6 +220,7 @@
 <div id="tags"></div>
 <div id="fx"></div>
 <div id="toast" class="card"></div>
+<div id="credit">© OpenStreetMap contributors</div>
 <div id="sheet" class="card">
   <div class="sheet-head"><h2 id="sheet-title">Thành phố</h2><button id="sheet-close" aria-label="Đóng">✕</button></div>
   <div id="sheet-body"></div>
@@ -339,7 +341,7 @@ function makeCanvas(w, h) {
 function tileNoise(size, cells, r) {
   const lat = new Float32Array(cells * cells);
   for (let i = 0; i < lat.length; i++) lat[i] = r();
-  const out = new Float32Array(size * size);
+  const out2 = new Float32Array(size * size);
   const s = cells / size;
   for (let y = 0; y < size; y++) {
     const fy = y * s, y0 = Math.floor(fy), ty = fy - y0, sy = ty * ty * (3 - 2 * ty);
@@ -349,10 +351,10 @@ function tileNoise(size, cells, r) {
       const c0 = x0 % cells, c1 = (x0 + 1) % cells;
       const a = lat[r0 + c0] + (lat[r0 + c1] - lat[r0 + c0]) * sx;
       const b = lat[r1 + c0] + (lat[r1 + c1] - lat[r1 + c0]) * sx;
-      out[y * size + x] = a + (b - a) * sy;
+      out2[y * size + x] = a + (b - a) * sy;
     }
   }
-  return out;
+  return out2;
 }
 function edgeNoise(r, period = 64) {
   const v = Array.from({ length: period }, () => r() * 2 - 1);
@@ -450,14 +452,14 @@ var shape = {
   /** Low scalloped mound on a FLAT base (bushes, rocks, hedges, snow drifts, coral heads): stands on its fold line,
    *  never balanced on a point. w = width, h = height (bushes ~0.4 w, rocks ~0.55 w). */
   mound(r, { w = 3, h = 1.2, lobes = 7, depth = 0.18, n = 120 } = {}) {
-    const ph = r() * Math.PI, k = Math.max(1, lobes) / 2, out = [];
+    const ph = r() * Math.PI, k = Math.max(1, lobes) / 2, out2 = [];
     for (let i = 0; i <= n; i++) {
       const a = i / n * Math.PI, rr = 1 - depth * (1 - Math.pow(Math.abs(Math.sin(a * k * 2 + ph)), 0.6)) + (r() - 0.5) * 0.01;
-      out.push([Math.cos(a) * (w / 2) * rr, Math.max(0, Math.sin(a)) * h * rr]);
+      out2.push([Math.cos(a) * (w / 2) * rr, Math.max(0, Math.sin(a)) * h * rr]);
     }
-    out[0][1] = 0;
-    out[n][1] = 0;
-    return out;
+    out2[0][1] = 0;
+    out2[n][1] = 0;
+    return out2;
   },
   /**
    * Lobed radial outline: tree canopies, bushes, clouds, suns (lobes + spiky), flowers.
@@ -607,7 +609,7 @@ function roughen(pts, r, { amp = null, step = null, period = 24, tear = 0, keepB
   const bb = bbox(pts), m = Math.max(1e-6, Math.min(bb.w, bb.h)), onBase = (y) => keepBase && Math.abs(y - bb.y0) < 1e-6 * (1 + m);
   if (amp === null) amp = 8e-3 * m;
   if (step === null) step = Math.max(0.015 * m, Math.max(bb.w, bb.h) / 1500);
-  const out = [], noise = edgeNoise(r, 97);
+  const out2 = [], noise = edgeNoise(r, 97);
   let s = r() * 50;
   for (let i = 0; i < pts.length; i++) {
     const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % pts.length];
@@ -617,11 +619,11 @@ function roughen(pts, r, { amp = null, step = null, period = 24, tear = 0, keepB
     for (let j = 0; j < k; j++) {
       const t = j / k;
       const d = flat2 ? 0 : amp * noise(s / step / period * 8) + (tear ? tear * (r() - 0.5) : 0);
-      out.push([x0 + (x1 - x0) * t + nx * d, y0 + (y1 - y0) * t + ny * d]);
+      out2.push([x0 + (x1 - x0) * t + nx * d, y0 + (y1 - y0) * t + ny * d]);
       s += len / k;
     }
   }
-  return out;
+  return out2;
 }
 function tracePath(g, pts) {
   g.beginPath();
@@ -654,11 +656,11 @@ function neutralTooth(size = 256, seed = 17) {
   return _tooth = c;
 }
 var _scr = [];
-function scratch(i, W, H2) {
+function scratch(i, W2, H2) {
   let c = _scr[i];
-  if (!c) c = _scr[i] = makeCanvas(W, H2);
-  else if (c.width !== W || c.height !== H2) {
-    c.width = W;
+  if (!c) c = _scr[i] = makeCanvas(W2, H2);
+  else if (c.width !== W2 || c.height !== H2) {
+    c.width = W2;
     c.height = H2;
   }
   const x = c.getContext("2d", { willReadFrequently: true });
@@ -669,7 +671,7 @@ function scratch(i, W, H2) {
   x.shadowBlur = 0;
   x.shadowOffsetX = 0;
   x.shadowOffsetY = 0;
-  x.clearRect(0, 0, W, H2);
+  x.clearRect(0, 0, W2, H2);
   return c;
 }
 var _felt = null;
@@ -695,7 +697,7 @@ function feltPattern() {
   }
   return _felt = c;
 }
-function appliquePart(g, M, W, H2, o, r) {
+function appliquePart(g, M, W2, H2, o, r) {
   const ll = Math.hypot(o.light[0], o.light[1]) || 1, lx = o.light[0] / ll, ly = -o.light[1] / ll;
   const d = o.depth;
   if (o.felt > 0) {
@@ -706,17 +708,17 @@ function appliquePart(g, M, W, H2, o, r) {
     mg.globalCompositeOperation = "source-atop";
     mg.globalAlpha = Math.min(1, o.felt);
     mg.fillStyle = pat;
-    mg.fillRect(0, 0, W, H2);
+    mg.fillRect(0, 0, W2, H2);
     mg.restore();
   }
   const band = (dx, dy, color) => {
-    const E = scratch(1, W, H2), eg = E.getContext("2d");
+    const E = scratch(1, W2, H2), eg = E.getContext("2d");
     eg.drawImage(M, 0, 0);
     eg.globalCompositeOperation = "destination-out";
     eg.drawImage(M, dx, dy);
     eg.globalCompositeOperation = "source-in";
     eg.fillStyle = color;
-    eg.fillRect(0, 0, W, H2);
+    eg.fillRect(0, 0, W2, H2);
     return E;
   };
   g.save();
@@ -741,17 +743,17 @@ function appliquePart(g, M, W, H2, o, r) {
     g.drawImage(band(lx * w * 0.45, ly * w * 0.45, o.shadeColor), 0, 0);
   }
   if (o.rim > 0) {
-    const w = d * 1.15 * o.rim, R = scratch(1, W, H2), rg = R.getContext("2d");
+    const w = d * 1.15 * o.rim, R = scratch(1, W2, H2), rg = R.getContext("2d");
     rg.drawImage(M, 0, 0);
     rg.globalCompositeOperation = "destination-in";
     for (let k = 0; k < 4; k++) rg.drawImage(M, Math.cos(k * Math.PI / 2 + Math.PI / 4) * w, Math.sin(k * Math.PI / 2 + Math.PI / 4) * w);
-    const E = scratch(2, W, H2), eg = E.getContext("2d");
+    const E = scratch(2, W2, H2), eg = E.getContext("2d");
     eg.drawImage(M, 0, 0);
     eg.globalCompositeOperation = "destination-out";
     eg.drawImage(R, 0, 0);
     eg.globalCompositeOperation = "source-in";
     eg.fillStyle = o.rimColor;
-    eg.fillRect(0, 0, W, H2);
+    eg.fillRect(0, 0, W2, H2);
     g.globalAlpha = o.alpha * 0.85;
     g.drawImage(E, 0, 0);
   }
@@ -783,7 +785,7 @@ function softLight(cb, cs) {
   const d = cb <= 0.25 ? ((16 * cb - 12) * cb + 4) * cb : Math.sqrt(cb);
   return cb + (2 * cs - 1) * (d - cb);
 }
-function applyTooth(g, W, H2, a) {
+function applyTooth(g, W2, H2, a) {
   const tc = neutralTooth(), S2 = tc.width;
   if (!_toothA) {
     const d2 = tc.getContext("2d").getImageData(0, 0, S2, S2).data;
@@ -791,10 +793,10 @@ function applyTooth(g, W, H2, a) {
     for (let i = 0; i < S2 * S2; i++) _toothA[i] = d2[i * 4];
   }
   const T = _toothA, L = softLightLUT(a), A2 = Math.round(a * 255), pow2 = (S2 & S2 - 1) === 0, mk = S2 - 1;
-  const img = g.getImageData(0, 0, W, H2), d = img.data;
+  const img = g.getImageData(0, 0, W2, H2), d = img.data;
   for (let y = 0, p = 0; y < H2; y++) {
     const row2 = (pow2 ? y & mk : y % S2) * S2;
-    for (let x = 0; x < W; x++, p += 4) {
+    for (let x = 0; x < W2; x++, p += 4) {
       const al = d[p + 3], cs = T[row2 + (pow2 ? x & mk : x % S2)];
       if (al === 255) {
         const o = cs << 8;
@@ -826,8 +828,8 @@ function printCard(pts, { pxPerUnit = 64, scale = 1, sheet = null, seed = 1, pai
   const t0 = performance.now();
   const box = bbox(pts);
   const ppu = Math.min(pxPerUnit * scale, maxPx * scale / Math.max(box.w, box.h));
-  const W = Math.max(2, Math.ceil(box.w * ppu)), H2 = Math.max(2, Math.ceil(box.h * ppu));
-  const c = makeCanvas(W, H2), g = c.getContext("2d", { willReadFrequently: true });
+  const W2 = Math.max(2, Math.ceil(box.w * ppu)), H2 = Math.max(2, Math.ceil(box.h * ppu));
+  const c = makeCanvas(W2, H2), g = c.getContext("2d", { willReadFrequently: true });
   const r = rng(seed);
   g.setTransform(ppu, 0, 0, -ppu, -box.x0 * ppu, box.y1 * ppu);
   const px = scale / ppu;
@@ -982,7 +984,7 @@ function printCard(pts, { pxPerUnit = 64, scale = 1, sheet = null, seed = 1, pai
       shadeColor = null,
       rimColor = null
     } = {}) {
-      const M = scratch(0, W, H2), mg2 = M.getContext("2d", { willReadFrequently: true });
+      const M = scratch(0, W2, H2), mg2 = M.getContext("2d", { willReadFrequently: true });
       mg2.setTransform(ppu, 0, 0, -ppu, -box.x0 * ppu, box.y1 * ppu);
       mg2.fillStyle = color;
       mg2.strokeStyle = color;
@@ -998,7 +1000,7 @@ function printCard(pts, { pxPerUnit = 64, scale = 1, sheet = null, seed = 1, pai
         g.restore();
         return;
       }
-      appliquePart(g, M, W, H2, {
+      appliquePart(g, M, W2, H2, {
         shadow,
         lip,
         shade: shade2,
@@ -1020,7 +1022,7 @@ function printCard(pts, { pxPerUnit = 64, scale = 1, sheet = null, seed = 1, pai
      * opts: P.layer options for every part.
      */
     parts(fn, opts = {}) {
-      const M = scratch(0, W, H2), mg2 = M.getContext("2d", { willReadFrequently: true });
+      const M = scratch(0, W2, H2), mg2 = M.getContext("2d", { willReadFrequently: true });
       mg2.setTransform(ppu, 0, 0, -ppu, -box.x0 * ppu, box.y1 * ppu);
       mg2.lineCap = "round";
       mg2.lineJoin = "round";
@@ -1041,7 +1043,7 @@ function printCard(pts, { pxPerUnit = 64, scale = 1, sheet = null, seed = 1, pai
       };
       o.depth = depthPx(opts.depth ?? 1);
       const flush = (kind) => {
-        if (kind === "layer" && effects) appliquePart(g, M, W, H2, o, r);
+        if (kind === "layer" && effects) appliquePart(g, M, W2, H2, o, r);
         else {
           g.save();
           g.setTransform(1, 0, 0, 1, 0, 0);
@@ -1050,7 +1052,7 @@ function printCard(pts, { pxPerUnit = 64, scale = 1, sheet = null, seed = 1, pai
         }
         mg2.save();
         mg2.setTransform(1, 0, 0, 1, 0, 0);
-        mg2.clearRect(0, 0, W, H2);
+        mg2.clearRect(0, 0, W2, H2);
         mg2.restore();
       };
       const proxy = new Proxy(mg2, {
@@ -1085,17 +1087,17 @@ function printCard(pts, { pxPerUnit = 64, scale = 1, sheet = null, seed = 1, pai
       const pat = g.createPattern(feltPattern(), "repeat");
       if (pat.setTransform) pat.setTransform(new DOMMatrix().translateSelf(Math.floor(r() * 256), Math.floor(r() * 256)));
       g.fillStyle = pat;
-      g.fillRect(0, 0, W, H2);
+      g.fillRect(0, 0, W2, H2);
       g.restore();
     },
     /** Mark parts of the print as lit (windows, lamps, screens): draw them in white (brightness = glow) into a
      *  separate emissive canvas, in shape units. makeCard turns it into an emissive map you can switch at runtime. */
     glow(fn) {
       if (!P.glowCanvas) {
-        P.glowCanvas = makeCanvas(W, H2);
+        P.glowCanvas = makeCanvas(W2, H2);
         const gc2 = P.glowCanvas.getContext("2d");
         gc2.fillStyle = "#000";
-        gc2.fillRect(0, 0, W, H2);
+        gc2.fillRect(0, 0, W2, H2);
       }
       const gc = P.glowCanvas.getContext("2d");
       gc.save();
@@ -1213,7 +1215,7 @@ function printCard(pts, { pxPerUnit = 64, scale = 1, sheet = null, seed = 1, pai
       const pat = g.createPattern(sh, "repeat");
       if (scale !== 1 && pat.setTransform) pat.setTransform(new DOMMatrix().scale(scale));
       g.fillStyle = pat;
-      g.fillRect(0, 0, W, H2);
+      g.fillRect(0, 0, W2, H2);
       g.restore();
     }
   };
@@ -1222,7 +1224,7 @@ function printCard(pts, { pxPerUnit = 64, scale = 1, sheet = null, seed = 1, pai
   else P.fill("#efe6d2");
   P.unclip();
   P.paper(sheet, 1);
-  if (tooth > 0) applyTooth(g, W, H2, Math.min(1, tooth));
+  if (tooth > 0) applyTooth(g, W2, H2, Math.min(1, tooth));
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalCompositeOperation = "destination-in";
@@ -1255,10 +1257,10 @@ function printCard(pts, { pxPerUnit = 64, scale = 1, sheet = null, seed = 1, pai
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalCompositeOperation = "destination-over";
     g.fillStyle = bleed;
-    g.fillRect(0, 0, W, H2);
+    g.fillRect(0, 0, W2, H2);
     g.restore();
   }
-  if (_onPrint) _onPrint(performance.now() - t0, W, H2);
+  if (_onPrint) _onPrint(performance.now() - t0, W2, H2);
   return { canvas: c, box, pxPerUnit: ppu, mean, glow: P.glowCanvas || null };
 }
 function fillLeaf(g, x, y, L, a, wf = 0.3) {
@@ -1326,13 +1328,13 @@ function tierTips(pts, box, n = 140) {
     ys.push(y);
     xs.push(s ? (s[1] - s[0]) / 2 : 0);
   }
-  const out = [], win = Math.max(2, Math.round(n * 0.05));
+  const out2 = [], win = Math.max(2, Math.round(n * 0.05));
   for (let i = 1; i < n; i++) {
     let ok = xs[i] > box.w * 0.12;
     for (let k = -win; k <= win && ok; k++) if (k && i + k >= 0 && i + k <= n && xs[i + k] > xs[i] + 1e-9) ok = false;
-    if (ok && (!out.length || ys[i] - out[out.length - 1][1] > box.h * 0.08)) out.push([xs[i], ys[i]]);
+    if (ok && (!out2.length || ys[i] - out2[out2.length - 1][1] > box.h * 0.08)) out2.push([xs[i], ys[i]]);
   }
-  return out;
+  return out2;
 }
 var motif = {
   sprig(g, x, y, len, ang, color, r) {
@@ -1405,25 +1407,25 @@ function scallopTiles(P, region, { color, rows = 5 } = {}) {
   }
 }
 function fromDrawing(draw, { w = 2, h = 2, res = 80, simplify = 0.8, name = "" } = {}) {
-  const pad = 2, W = Math.ceil(w * res) + pad * 2, H2 = Math.ceil(h * res) + pad * 2;
-  const c = makeCanvas(W, H2), g = c.getContext("2d", { willReadFrequently: true });
+  const pad = 2, W2 = Math.ceil(w * res) + pad * 2, H2 = Math.ceil(h * res) + pad * 2;
+  const c = makeCanvas(W2, H2), g = c.getContext("2d", { willReadFrequently: true });
   g.setTransform(res, 0, 0, -res, pad + w / 2 * res, H2 - pad);
   g.fillStyle = "#000";
   draw(g);
-  const d = g.getImageData(0, 0, W, H2).data, inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H2 && d[(y * W + x) * 4 + 3] > 127;
-  const lab = new Int32Array(W * H2);
+  const d = g.getImageData(0, 0, W2, H2).data, inside = (x, y) => x >= 0 && y >= 0 && x < W2 && y < H2 && d[(y * W2 + x) * 4 + 3] > 127;
+  const lab = new Int32Array(W2 * H2);
   let best = 0, bestN = 0, all = 0, nLab = 0, sx = -1, sy = -1;
-  for (let y = 0; y < H2; y++) for (let x = 0; x < W; x++) {
-    if (!inside(x, y) || lab[y * W + x]) continue;
+  for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) {
+    if (!inside(x, y) || lab[y * W2 + x]) continue;
     nLab++;
-    let n = 0, top = y * W + x;
+    let n = 0, top = y * W2 + x;
     const stack = [top];
     lab[top] = nLab;
     while (stack.length) {
-      const p = stack.pop(), px = p % W, py = (p - px) / W;
+      const p = stack.pop(), px = p % W2, py = (p - px) / W2;
       n++;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
-        const nx = px + dx, ny = py + dy, q = ny * W + nx;
+        const nx = px + dx, ny = py + dy, q = ny * W2 + nx;
         if (inside(nx, ny) && !lab[q]) {
           lab[q] = nLab;
           stack.push(q);
@@ -1435,22 +1437,22 @@ function fromDrawing(draw, { w = 2, h = 2, res = 80, simplify = 0.8, name = "" }
     if (n > bestN) {
       bestN = n;
       best = nLab;
-      sx = top % W;
-      sy = (top - sx) / W;
+      sx = top % W2;
+      sy = (top - sx) / W2;
     }
   }
   if (sx < 0) return [];
   {
     let edge = 0;
-    for (let i = 0; i < W; i++) edge += (inside(i, 0) ? 1 : 0) + (inside(i, H2 - 1) ? 1 : 0);
-    for (let j = 0; j < H2; j++) edge += (inside(0, j) ? 1 : 0) + (inside(W - 1, j) ? 1 : 0);
-    if (edge > (W + H2) * 0.02) console.warn(`papercraft fromDrawing${name ? ' "' + name + '"' : ""} (${w} x ${h}): the drawing runs off its box and is cut there: give it a bigger w / h`);
+    for (let i = 0; i < W2; i++) edge += (inside(i, 0) ? 1 : 0) + (inside(i, H2 - 1) ? 1 : 0);
+    for (let j = 0; j < H2; j++) edge += (inside(0, j) ? 1 : 0) + (inside(W2 - 1, j) ? 1 : 0);
+    if (edge > (W2 + H2) * 0.02) console.warn(`papercraft fromDrawing${name ? ' "' + name + '"' : ""} (${w} x ${h}): the drawing runs off its box and is cut there: give it a bigger w / h`);
   }
   if (all - bestN > all * 0.01) console.warn(`papercraft fromDrawing${name ? ' "' + name + '"' : ""} (${w} x ${h}): ${nLab} separate parts; ${Math.round((1 - bestN / all) * 100)} % of the filled area was dropped, the largest part kept (overlap the parts, or cut them as separate cards)`);
   const N = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
-  const out = [[sx, sy]];
-  let cx = sx, cy = sy, dir = 7, guard = W * H2 * 4;
-  const mine = (x, y) => inside(x, y) && lab[y * W + x] === best;
+  const out2 = [[sx, sy]];
+  let cx = sx, cy = sy, dir = 7, guard = W2 * H2 * 4;
+  const mine = (x, y) => inside(x, y) && lab[y * W2 + x] === best;
   do {
     let found = false;
     for (let k = 0; k < 8; k++) {
@@ -1464,7 +1466,7 @@ function fromDrawing(draw, { w = 2, h = 2, res = 80, simplify = 0.8, name = "" }
       }
     }
     if (!found) break;
-    out.push([cx, cy]);
+    out2.push([cx, cy]);
   } while ((cx !== sx || cy !== sy) && --guard > 0);
   const rdp = (pts, e) => {
     if (pts.length < 3) return pts;
@@ -1480,14 +1482,14 @@ function fromDrawing(draw, { w = 2, h = 2, res = 80, simplify = 0.8, name = "" }
     return dmax > e ? [...rdp(pts.slice(0, idx + 1), e).slice(0, -1), ...rdp(pts.slice(idx), e)] : [pts[0], pts[pts.length - 1]];
   };
   let far = 0, fd = -1;
-  for (let i = 0; i < out.length; i++) {
-    const dd = (out[i][0] - sx) ** 2 + (out[i][1] - sy) ** 2;
+  for (let i = 0; i < out2.length; i++) {
+    const dd = (out2[i][0] - sx) ** 2 + (out2[i][1] - sy) ** 2;
     if (dd > fd) {
       fd = dd;
       far = i;
     }
   }
-  const simp = [...rdp(out.slice(0, far + 1), simplify).slice(0, -1), ...rdp(out.slice(far), simplify)];
+  const simp = [...rdp(out2.slice(0, far + 1), simplify).slice(0, -1), ...rdp(out2.slice(far), simplify)];
   return simp.slice(0, -1).map(([x, y]) => [(x + 0.5 - pad) / res - w / 2, (H2 - pad - (y + 0.5)) / res]).map(([x, y]) => [x, Math.abs(y) < 1.5 / res ? 0 : y]);
 }
 function drawnPiece(draw, { w = 2, h = 2, res = 80, simplify = 0.8, finish: finish2 = true, layered = true, layer = {}, name = "" } = {}) {
@@ -1516,8 +1518,8 @@ function pathLine(ctrl, { step = 0.5 } = {}) {
   const dist = (x, z) => {
     let d = Infinity;
     for (let i = 0; i < P.length - 1; i++) {
-      const [ax, az] = P[i], vx = P[i + 1][0] - ax, vz = P[i + 1][1] - az, L22 = vx * vx + vz * vz || 1e-9;
-      const t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / L22));
+      const [ax, az] = P[i], vx = P[i + 1][0] - ax, vz = P[i + 1][1] - az, L2 = vx * vx + vz * vz || 1e-9;
+      const t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / L2));
       d = Math.min(d, Math.hypot(x - ax - vx * t, z - az - vz * t));
     }
     return d;
@@ -1544,7 +1546,7 @@ var draw2 = {
   }
 };
 function drawDeck2D(g, proj, { print, x0, x1, z0, z1, heightAt = () => 0, rise = 1, shift = 0, strips = 32, light = [-0.6, 0.8], edge = 0.18, edgeColor = "#5a3418", shadeColor = "#2a1608", along = "x" } = {}) {
-  const W = print.width, H2 = print.height, ll = Math.hypot(light[0], light[1]) || 1;
+  const W2 = print.width, H2 = print.height, ll = Math.hypot(light[0], light[1]) || 1;
   const full = (u) => typeof heightAt === "function" ? heightAt(u) : heightAt, hAt = (u) => full(u) * rise, dz = (u) => full(u) * shift;
   g.save();
   if (along === "z") {
@@ -1552,25 +1554,25 @@ function drawDeck2D(g, proj, { print, x0, x1, z0, z1, heightAt = () => 0, rise =
     for (let i = 0; i < strips; i++) {
       const v0 = z0 + (z1 - z0) * i / strips, v1 = z0 + (z1 - z0) * (i + 1) / strips, h0 = hAt(v0), h1 = hAt(v1);
       const A2 = proj(x0, h0, v0 + dz(v0)), B = proj(x1, h0, v0 + dz(v0)), N = proj(x0, h1, v1 + dz(v1));
-      g.setTransform((B[0] - A2[0]) / W, (B[1] - A2[1]) / W, (N[0] - A2[0]) / sh, (N[1] - A2[1]) / sh, A2[0], A2[1]);
-      g.drawImage(print, 0, sh * i, W, Math.min(sh + 0.75, H2 - sh * i), 0, 0, W, Math.min(sh + 0.75, H2 - sh * i));
+      g.setTransform((B[0] - A2[0]) / W2, (B[1] - A2[1]) / W2, (N[0] - A2[0]) / sh, (N[1] - A2[1]) / sh, A2[0], A2[1]);
+      g.drawImage(print, 0, sh * i, W2, Math.min(sh + 0.75, H2 - sh * i), 0, 0, W2, Math.min(sh + 0.75, H2 - sh * i));
       const sl = (h1 - h0) / Math.max(1e-6, v1 - v0), nl = (light[1] + 0.35 * sl) / (Math.hypot(sl, 1) * ll), dark = Math.max(0, 0.3 * (1 - nl));
       if (dark > 0.01) {
         g.globalAlpha = dark;
         g.fillStyle = shadeColor;
-        g.fillRect(0, 0, W, sh + 0.75);
+        g.fillRect(0, 0, W2, sh + 0.75);
         g.globalAlpha = 1;
       }
     }
     g.restore();
     return;
   }
-  const sw = W / strips;
+  const sw = W2 / strips;
   for (let i = 0; i < strips; i++) {
     const u0 = x0 + (x1 - x0) * i / strips, u1 = x0 + (x1 - x0) * (i + 1) / strips, h0 = hAt(u0), h1 = hAt(u1);
     const A2 = proj(u0, h0, z0 + dz(u0)), B = proj(u1, h1, z0 + dz(u1)), N = proj(u0, h0, z1 + dz(u0));
     g.setTransform((B[0] - A2[0]) / sw, (B[1] - A2[1]) / sw, (N[0] - A2[0]) / H2, (N[1] - A2[1]) / H2, A2[0], A2[1]);
-    g.drawImage(print, sw * i, 0, Math.min(sw + 0.75, W - sw * i), H2, 0, 0, Math.min(sw + 0.75, W - sw * i), H2);
+    g.drawImage(print, sw * i, 0, Math.min(sw + 0.75, W2 - sw * i), H2, 0, 0, Math.min(sw + 0.75, W2 - sw * i), H2);
     const sl = (h1 - h0) / (u1 - u0), nl = (-sl * light[0] + light[1]) / (Math.hypot(sl, 1) * ll), dark = Math.max(0, 0.32 * (1 - nl));
     if (dark > 0.01) {
       g.globalAlpha = dark;
@@ -1597,7 +1599,7 @@ function drawDeck2D(g, proj, { print, x0, x1, z0, z1, heightAt = () => 0, rise =
   g.restore();
 }
 function drawSurface2D(g, proj, { print, o, u, v, strips = 24, light3 = [-0.6, 0.9, 0.35], shadeColor = "#2a1608", shade: shade2 = 0.34 } = {}) {
-  const W = print.width, H2 = print.height, sh = H2 / strips;
+  const W2 = print.width, H2 = print.height, sh = H2 / strips;
   const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], nl = Math.hypot(...n) || 1;
   const ll = Math.hypot(...light3) || 1, facing = (n[1] >= 0 ? 1 : -1) * (n[0] * light3[0] + n[1] * light3[1] + n[2] * light3[2]) / (nl * ll);
   const dark = shade2 * (1 - Math.max(0, facing));
@@ -1605,13 +1607,13 @@ function drawSurface2D(g, proj, { print, o, u, v, strips = 24, light3 = [-0.6, 0
   g.save();
   for (let i = 0; i < strips; i++) {
     const a = at(i / strips), b = at((i + 1) / strips), A2 = proj(...a), B = proj(a[0] + u[0], a[1] + u[1], a[2] + u[2]), N = proj(...b);
-    g.setTransform((B[0] - A2[0]) / W, (B[1] - A2[1]) / W, (N[0] - A2[0]) / sh, (N[1] - A2[1]) / sh, A2[0], A2[1]);
+    g.setTransform((B[0] - A2[0]) / W2, (B[1] - A2[1]) / W2, (N[0] - A2[0]) / sh, (N[1] - A2[1]) / sh, A2[0], A2[1]);
     const hh = Math.min(sh + 0.75, H2 - sh * i);
-    g.drawImage(print, 0, sh * i, W, hh, 0, 0, W, hh);
+    g.drawImage(print, 0, sh * i, W2, hh, 0, 0, W2, hh);
     if (dark > 0.01) {
       g.globalAlpha = dark;
       g.fillStyle = shadeColor;
-      g.fillRect(0, 0, W, hh);
+      g.fillRect(0, 0, W2, hh);
       g.globalAlpha = 1;
     }
   }
@@ -1824,7 +1826,7 @@ var WalkField = class {
   }
   /** Walk pos through waypoints [[x, z], ...] with move() in fixed steps of speed * dt (blockers and the step limit
    *  apply; never a teleport). Returns { reached, trace: [[x, y, z], ...], stuck? }. */
-  route(pos, points, { speed = 7, dt = 1 / 60, maxTime = 60, near = 0.25 } = {}) {
+  route(pos, points, { speed = 7, dt = 1 / 60, maxTime = 60, near: near2 = 0.25 } = {}) {
     const trace = [[pos.x, pos.y, pos.z]], end = (extra) => ({ reached, of: points.length, trace, y: pos.y, on: this.surface(pos.x, pos.z)?.on ?? null, ...extra });
     const stop = (tx, tz) => {
       const dx = tx - pos.x, dz = tz - pos.z, d = Math.hypot(dx, dz) || 1, k = Math.min(d, Math.max(0.3, speed * dt * 4)) / d;
@@ -1835,7 +1837,7 @@ var WalkField = class {
       let bestD = Infinity, since = 0;
       while (t < maxTime) {
         const dx = tx - pos.x, dz = tz - pos.z, d = Math.hypot(dx, dz);
-        if (d < near) {
+        if (d < near2) {
           reached++;
           break;
         }
@@ -2090,20 +2092,20 @@ function cardClips(root, { tol = 4e-3, grid = 12 } = {}) {
       name: m.name || m.parent?.name || `card ${i}`
     };
   });
-  const q = new THREE.Vector3(), out = [];
+  const q = new THREE.Vector3(), out2 = [];
   const test = (A2, B) => {
     const lim = B.half + A2.half * Math.abs(A2.n.dot(B.n)) - tol;
-    let pos = false, neg = false, near = Infinity;
+    let pos = false, neg = false, near2 = Infinity;
     for (const p of A2.pts) {
       q.copy(p).applyMatrix4(B.inv);
       if (!inPoly(B.outline, q.x, q.y)) continue;
       const d = q.z * B.sz;
-      near = Math.min(near, Math.abs(d));
+      near2 = Math.min(near2, Math.abs(d));
       if (d > lim) pos = true;
       else if (d < -lim) neg = true;
     }
-    if (pos && neg) return { kind: "through", depth: +near.toFixed(3) };
-    if (near < lim) return { kind: "overlap", depth: +(lim + tol - near).toFixed(3) };
+    if (pos && neg) return { kind: "through", depth: +near2.toFixed(3) };
+    if (near2 < lim) return { kind: "overlap", depth: +(lim + tol - near2).toFixed(3) };
     return null;
   };
   for (let i = 0; i < info.length; i++) for (let j = i + 1; j < info.length; j++) {
@@ -2111,9 +2113,9 @@ function cardClips(root, { tol = 4e-3, grid = 12 } = {}) {
     if (A2.slot != null && A2.slot === B.slot) continue;
     if (!A2.box.clone().expandByScalar(A2.half + B.half).intersectsBox(B.box)) continue;
     const r = test(A2, B) || test(B, A2);
-    if (r) out.push({ a: A2.name, b: B.name, ...r });
+    if (r) out2.push({ a: A2.name, b: B.name, ...r });
   }
-  return out;
+  return out2;
 }
 function hinge(child, { at = new THREE.Vector3(), yaw = 0, open = 1, size = 0.4, flat: flat2 = -Math.PI / 2 + 0.01, rest = 0, delay = 0, spring = null } = {}) {
   const pivot = new THREE.Group();
@@ -2171,28 +2173,28 @@ function hinge(child, { at = new THREE.Vector3(), yaw = 0, open = 1, size = 0.4,
   return h;
 }
 function clipHalf(pts, side = 1) {
-  const out = [], inside = (p) => p[0] * side >= 0;
+  const out2 = [], inside = (p) => p[0] * side >= 0;
   for (let i = 0; i < pts.length; i++) {
     const a = pts[i], b = pts[(i + 1) % pts.length], ia = inside(a), ib = inside(b);
-    if (ia) out.push(a);
+    if (ia) out2.push(a);
     if (ia !== ib) {
       const t = a[0] / (a[0] - b[0]);
-      out.push([0, a[1] + (b[1] - a[1]) * t]);
+      out2.push([0, a[1] + (b[1] - a[1]) * t]);
     }
   }
-  return out;
+  return out2;
 }
 function clipBelow(pts, ymax) {
-  const out = [], inside = (p) => p[1] <= ymax;
+  const out2 = [], inside = (p) => p[1] <= ymax;
   for (let i = 0; i < pts.length; i++) {
     const a = pts[i], b = pts[(i + 1) % pts.length], ia = inside(a), ib = inside(b);
-    if (ia) out.push(a);
+    if (ia) out2.push(a);
     if (ia !== ib) {
       const t = (ymax - a[1]) / (b[1] - a[1]);
-      out.push([a[0] + (b[0] - a[0]) * t, ymax]);
+      out2.push([a[0] + (b[0] - a[0]) * t, ymax]);
     }
   }
-  return out;
+  return out2;
 }
 var SLOT = 0;
 function crossCard(pts, opts = {}) {
@@ -2793,12 +2795,12 @@ var PaperPost = class {
     this.dof.uniforms.uBoost.value = o.highlightBoost;
   }
   setSize(w, h) {
-    const pr = this.renderer.getPixelRatio(), W = Math.max(2, Math.round(w * pr)), H2 = Math.max(2, Math.round(h * pr));
-    this.rtScene.setSize(W, H2);
-    this.rtDof.setSize(W, H2);
-    this.dof.uniforms.uRes.value.set(W, H2);
+    const pr = this.renderer.getPixelRatio(), W2 = Math.max(2, Math.round(w * pr)), H2 = Math.max(2, Math.round(h * pr));
+    this.rtScene.setSize(W2, H2);
+    this.rtDof.setSize(W2, H2);
+    this.dof.uniforms.uRes.value.set(W2, H2);
     this.H = H2;
-    this.S = Math.min(W, H2);
+    this.S = Math.min(W2, H2);
     const taps = Math.round(this.o.taps * Math.min(2.5, Math.max(1, this.S / 1080)));
     if (this.dof.defines.TAPS !== taps) {
       this.dof.defines.TAPS = taps;
@@ -2923,36 +2925,36 @@ function grain(buf, sr, noise, t, amp, tau) {
     e *= d;
   }
 }
-function finish(out, sr, { attack, tailFrom, peakWithin = 55e-4 }) {
-  const n = out.length, na = Math.max(1, Math.round(attack * sr));
+function finish(out2, sr, { attack, tailFrom, peakWithin = 55e-4 }) {
+  const n = out2.length, na = Math.max(1, Math.round(attack * sr));
   for (let i = 0; i < na && i < n; i++) {
     const u = i / na;
-    out[i] *= u * u * (3 - 2 * u);
+    out2[i] *= u * u * (3 - 2 * u);
   }
   const f0 = Math.floor(tailFrom * n), nf = Math.max(1, n - f0);
   for (let i = f0; i < n; i++) {
     const u = 1 - (i - f0) / nf;
-    out[i] *= u * u * (3 - 2 * u);
+    out2[i] *= u * u * (3 - 2 * u);
   }
   const np = Math.min(n, Math.round(peakWithin * sr));
   let early = 1e-9;
-  for (let i = 0; i < np; i++) early = Math.max(early, Math.abs(out[i]));
+  for (let i = 0; i < np; i++) early = Math.max(early, Math.abs(out2[i]));
   const knee = early * 0.42, room = early * Math.min(0.17, 0.97 - 0.42);
   let peak = 0, ss = 0;
   for (let i = 0; i < n; i++) {
-    let v = out[i];
+    let v = out2[i];
     const a = Math.abs(v);
     if (i >= np && a > knee) {
       v = Math.sign(v) * (knee + room * Math.tanh((a - knee) / room));
-      out[i] = v;
+      out2[i] = v;
     }
     peak = Math.max(peak, Math.abs(v));
     ss += v * v;
   }
   const crest = peak / Math.sqrt(ss / n + 1e-12);
   const g = 1 / early * clamp(Math.pow(crest / 8, 0.85), 0.8, 1.25);
-  for (let i = 0; i < n; i++) out[i] *= g;
-  return out;
+  for (let i = 0; i < n; i++) out2[i] *= g;
+  return out2;
 }
 var FLAP_BASE = {
   gain: 0.13,
@@ -3100,7 +3102,7 @@ function synthFlap({ size = 0.5, up = true, pitch = 0.7, dur = 0.15, seed = 1, a
   const tiltHz = (up ? F.tiltSmall * Math.pow(F.tiltLarge / F.tiltSmall, big01) : F.tiltSmallDown * Math.pow(F.tiltLargeDown / F.tiltSmallDown, big01)) * Math.pow(pitch, 0.5) * (1 - F.airTilt * air);
   const fs = pitch * bright, ts = 1 / Math.sqrt(fs);
   const noise = noiseGen(rng2() * 4294967296 | 0);
-  const bed = new Float32Array(n), gr = new Float32Array(n), th = new Float32Array(n), out = new Float32Array(n);
+  const bed = new Float32Array(n), gr = new Float32Array(n), th = new Float32Array(n), out2 = new Float32Array(n);
   const tauE = T / F.decayNepers * (up ? 1 : 1.1), tauF = T / F.decayFast, mixF = F.decayFastMix;
   const E = (t) => (1 - mixF) * Math.exp(-t / tauE) + mixF * Math.exp(-t / tauF);
   const segN = Math.max(4, Math.round(T / F.lumpEvery * (0.8 + rng2() * 0.4))), segLen = Math.ceil(n / segN);
@@ -3176,7 +3178,7 @@ function synthFlap({ size = 0.5, up = true, pitch = 0.7, dur = 0.15, seed = 1, a
     let x = gBed * bpBed.run(bed[i]) + F.grainDirect * gr[i];
     for (let k = 0; k < 3; k++) x += gRes[k] * modes[k].run(gr[i]);
     tl += aT * (x - tl);
-    out[i] = hp.run(lp2.run(lp1.run(tl))) + bpTh.run(th[i]);
+    out2[i] = hp.run(lp2.run(lp1.run(tl))) + bpTh.run(th[i]);
   }
   const fA = 2 * Math.sin(Math.PI * F.airHz * Math.sqrt(pitch) * (up ? 1 : F.downBright) / sr), qA = 1 / F.airQ;
   const tr = (up ? F.airRise : F.airRiseDown) * (0.8 + 0.4 * rng2()) * (0.7 + 0.6 * s), kA = Math.exp(-1 / (tr * sr));
@@ -3199,9 +3201,9 @@ function synthFlap({ size = 0.5, up = true, pitch = 0.7, dur = 0.15, seed = 1, a
       eT *= kT;
       y += lb;
     }
-    out[i] += y;
+    out2[i] += y;
   }
-  return finish(out, sr, { attack: up ? F.attackUp : F.attackDown, tailFrom: 0.82 });
+  return finish(out2, sr, { attack: up ? F.attackUp : F.attackDown, tailFrom: 0.82 });
 }
 var SURFACES = {
   grass: { bedHz: 1100, bedQ: 0.6, bedGain: 0.8, resHz: [700, 1300], resQ: [1, 1.1], grain: 0.15, scuffs: 3, lpHz: 1700, knock: 0, gain: 0.9 },
@@ -3214,7 +3216,7 @@ function synthStep({ surface = "grass", foot = 0, seed = 1, sr = 48e3 } = {}) {
   const st = (r() * 2 - 1) * 1.6 + (foot ? 0.5 : -0.5), fs = Math.pow(2, st / 12);
   const T = 0.07 * (0.92 + r() * 0.16) * Math.pow(fs, -0.3), n = Math.ceil((T + 0.01) * sr);
   const noise = noiseGen(r() * 4294967296 | 0);
-  const bed = new Float32Array(n), gr = new Float32Array(n), kn = new Float32Array(n), out = new Float32Array(n);
+  const bed = new Float32Array(n), gr = new Float32Array(n), kn = new Float32Array(n), out2 = new Float32Array(n);
   const kBed = Math.exp(-1 / (T / 4.6 * sr));
   for (let i = 0, env = 1; i < n; i++) {
     bed[i] = noise() * env;
@@ -3231,10 +3233,10 @@ function synthStep({ surface = "grass", foot = 0, seed = 1, sr = 48e3 } = {}) {
   const lp1 = new Biquad("lp", V.lpHz * fs, 0.62, sr), lp2 = new Biquad("lp", V.lpHz * fs, 0.62, sr), hp = new Biquad("hp", 300, 0.7, sr), kb = new Biquad("bp", 560 * fs, 2.6, sr);
   for (let i = 0; i < n; i++) {
     const x = V.bedGain * bp.run(bed[i]) + V.grain * (m[0].run(gr[i]) + m[1].run(gr[i])) + 0.25 * V.grain * gr[i];
-    out[i] = hp.run(lp2.run(lp1.run(x))) + 5 * kb.run(kn[i]);
+    out2[i] = hp.run(lp2.run(lp1.run(x))) + 5 * kb.run(kn[i]);
   }
-  finish(out, sr, { attack: 16e-4, tailFrom: 0.7 });
-  return { buf: out, level: 0.02 * V.gain * (0.85 + r() * 0.3) };
+  finish(out2, sr, { attack: 16e-4, tailFrom: 0.7 });
+  return { buf: out2, level: 0.02 * V.gain * (0.85 + r() * 0.3) };
 }
 function roomIR(ctx, seed = 7) {
   const sr = ctx.sampleRate, n = Math.ceil(0.05 * sr), ir = ctx.createBuffer(2, n, sr), r = mulberry32(seed);
@@ -3658,8 +3660,8 @@ function createHarness({
   }
   placeCamera(view.yaw, view.pitch);
   const cam2 = rotate && !SIZE && !ASPECT2 ? (() => {
-    const L22 = lensFor(1 / LENS.aspect), c = new THREE2.PerspectiveCamera(L22.fovY, L22.aspect, 5, 600);
-    placeOn(c, aimed(L22), view.yaw, view.pitch);
+    const L2 = lensFor(1 / LENS.aspect), c = new THREE2.PerspectiveCamera(L2.fovY, L2.aspect, 5, 600);
+    placeOn(c, aimed(L2), view.yaw, view.pitch);
     return c;
   })() : null;
   const _v = new THREE2.Vector3();
@@ -3713,20 +3715,20 @@ function createHarness({
       for (const [ox, oz] of offs) bounds = { x0: Math.min(bounds.x0, p.x + ox - 6), x1: Math.max(bounds.x1, p.x + ox + 6), z0: Math.min(bounds.z0, p.z + oz - 6), z1: Math.max(bounds.z1, p.z + oz + 6) };
     }
   }
-  function printGround(draw, { ppu = 22, seed = 20 } = {}) {
-    const G = bounds, gw = G.x1 - G.x0, gd = G.z1 - G.z0, W = Math.round(gw * ppu), H3 = Math.round(gd * ppu), rnd = rng(seed);
-    const k = Math.min(PRINT, 16e3 / Math.max(W, H3), Math.sqrt(12e7 / (W * H3))), dens = gw * gd / AREA0;
+  function printGround(draw, { ppu = 22, seed = 20, maxPx = 12e7 } = {}) {
+    const G2 = bounds, gw = G2.x1 - G2.x0, gd = G2.z1 - G2.z0, W2 = Math.round(gw * ppu), H3 = Math.round(gd * ppu), rnd = rng(seed);
+    const k = Math.min(PRINT, 16e3 / Math.max(W2, H3), Math.sqrt(12e7 / (W2 * H3))), dens = gw * gd / AREA0;
     const c = document.createElement("canvas");
-    c.width = Math.round(W * k);
+    c.width = Math.round(W2 * k);
     c.height = Math.round(H3 * k);
     const g = c.getContext("2d");
     g.setTransform(k, 0, 0, k, 0, 0);
-    const X = (x) => (x - G.x0) * ppu, Z = (z) => (z - G.z0) * ppu;
+    const X = (x) => (x - G2.x0) * ppu, Z = (z) => (z - G2.z0) * ppu;
     g.fillStyle = ground;
-    g.fillRect(0, 0, W, H3);
+    g.fillRect(0, 0, W2, H3);
     const washes = (cols, { scales = [[60, 180, 460, 0.3], [200, 50, 150, 0.2], [700, 10, 34, 0.12]] } = {}) => {
       for (const [n0, r0, r1, a] of scales) for (let i = 0, n = Math.round(n0 * dens); i < n; i++) {
-        const x = rnd() * W, y = rnd() * H3, r = r0 + rnd() * (r1 - r0), col = cols[Math.floor(rnd() * cols.length)];
+        const x = rnd() * W2, y = rnd() * H3, r = r0 + rnd() * (r1 - r0), col = cols[Math.floor(rnd() * cols.length)];
         const gr = g.createRadialGradient(x, y, 0, x, y, r);
         gr.addColorStop(0, rgba(col, a * 0.6));
         gr.addColorStop(0.78, rgba(col, a));
@@ -3737,16 +3739,16 @@ function createHarness({
       }
     };
     const torn = (pts, fill, fringe = "rgba(255,248,230,0.7)") => {
-      const out = [];
+      const out2 = [];
       for (let i = 0; i < pts.length; i++) {
         const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length], L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(L / 0.18));
         for (let k2 = 0; k2 < n; k2++) {
           const t = k2 / n, j = (rnd() - 0.5) * 0.12 + Math.sin((x0 + z0 + t * L) * 1.7) * 0.05;
-          out.push([x0 + (x1 - x0) * t + j, z0 + (z1 - z0) * t + j]);
+          out2.push([x0 + (x1 - x0) * t + j, z0 + (z1 - z0) * t + j]);
         }
       }
       g.beginPath();
-      out.forEach(([x, z], i) => i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)));
+      out2.forEach(([x, z], i) => i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)));
       g.closePath();
       g.fillStyle = fill;
       g.fill();
@@ -3754,7 +3756,7 @@ function createHarness({
       g.lineWidth = 0.15 * ppu;
       g.stroke();
     };
-    const band = (fx, half, z0 = G.z0, z1 = G.z1) => {
+    const band = (fx, half, z0 = G2.z0, z1 = G2.z1) => {
       const L = [], R = [];
       for (let z = z0; z <= z1; z += 0.4) {
         const w = half(z), dx = fx(z + 0.2) - fx(z - 0.2), n = Math.hypot(dx, 0.4);
@@ -3763,7 +3765,7 @@ function createHarness({
       }
       return [...L, ...R.reverse()];
     };
-    const ribbon = (fx, w, col, z0 = G.z0, z1 = G.z1, wob = 0) => {
+    const ribbon = (fx, w, col, z0 = G2.z0, z1 = G2.z1, wob = 0) => {
       g.strokeStyle = col;
       g.lineWidth = w * ppu;
       g.lineCap = "round";
@@ -3792,7 +3794,7 @@ function createHarness({
       marks = "ripples",
       markColor = "rgba(250,244,228,0.8)",
       flow = 0,
-      foam: foam2 = null,
+      foam = null,
       density = 1
     } = {}) => {
       let cxw = 0, czw = 0;
@@ -3856,8 +3858,8 @@ function createHarness({
         }
         g.stroke();
       }
-      if (foam2) {
-        g.strokeStyle = foam2;
+      if (foam) {
+        g.strokeStyle = foam;
         g.lineWidth = 0.14 * ppu;
         g.setLineDash([0.9 * ppu, 0.6 * ppu]);
         g.beginPath();
@@ -3878,26 +3880,26 @@ function createHarness({
       g.stroke();
     };
     const drifts = (fn, { n = 9e3, inside = 0.5, outside = 5e-3, threshold = 0.68 } = {}) => {
-      const mask = tileNoise(256, 9, rnd), at = (x, y) => mask[(Math.floor(y / H3 * 256) & 255) * 256 + (Math.floor(x / W * 256) & 255)];
+      const mask = tileNoise(256, 9, rnd), at = (x, y) => mask[(Math.floor(y / H3 * 256) & 255) * 256 + (Math.floor(x / W2 * 256) & 255)];
       for (let k2 = 0, N = Math.round(n * dens); k2 < N; k2++) {
-        const x = rnd() * W, y = rnd() * H3;
+        const x = rnd() * W2, y = rnd() * H3;
         if (rnd() > (at(x, y) > threshold ? inside : outside)) continue;
         fn(x, y);
       }
     };
-    draw({ g, W, H: H3, ppu, X, Z, rnd, washes, torn, band, ribbon, bandOf, line, drifts, water });
+    draw({ g, W: W2, H: H3, ppu, X, Z, rnd, washes, torn, band, ribbon, bandOf, line, drifts, water });
     g.globalCompositeOperation = "multiply";
     g.fillStyle = g.createPattern(paper.sheet, "repeat");
-    g.fillRect(0, 0, W, H3);
+    g.fillRect(0, 0, W2, H3);
     const tex = new THREE2.CanvasTexture(c);
     tex.colorSpace = THREE2.SRGBColorSpace;
     tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
     const mat = paperMaterial({ map: tex, normalMap: paper.normalMap.clone(), normalScale: 0.9 });
-    mat.normalMap.repeat.set((G.x1 - G.x0) / 5, (G.z1 - G.z0) / 5);
+    mat.normalMap.repeat.set((G2.x1 - G2.x0) / 5, (G2.z1 - G2.z0) / 5);
     mat.normalMap.needsUpdate = true;
-    const sheet = new THREE2.Mesh(new THREE2.PlaneGeometry(G.x1 - G.x0, G.z1 - G.z0), mat);
+    const sheet = new THREE2.Mesh(new THREE2.PlaneGeometry(G2.x1 - G2.x0, G2.z1 - G2.z0), mat);
     sheet.rotation.x = -Math.PI / 2;
-    sheet.position.set((G.x0 + G.x1) / 2, 0, (G.z0 + G.z1) / 2);
+    sheet.position.set((G2.x0 + G2.x1) / 2, 0, (G2.z0 + G2.z1) / 2);
     sheet.receiveShadow = true;
     const farMap = paper.map.clone();
     farMap.repeat.set(160, 160);
@@ -4108,10 +4110,10 @@ function createHarness({
     };
     const post0 = { ...post.o, tint: [...post.o.tint] }, postTouched = /* @__PURE__ */ new Set(), lampLights = [];
     const _ma = new THREE2.Color(), _mb = new THREE2.Color(), _mc = new THREE2.Color(), _da = new THREE2.Vector3(), _db = new THREE2.Vector3();
-    const mixCol = (out, a, b, k) => {
+    const mixCol = (out2, a, b, k) => {
       _ma.set(a);
       _mb.set(b);
-      return out.copy(_ma).lerp(_mb, k);
+      return out2.copy(_ma).lerp(_mb, k);
     };
     const moodOf = (m) => {
       if (typeof m === "string" && m !== "day" && !moods[m]) throw new Error(`papercraft harness: no mood "${m}" (have: day, ${Object.keys(moods).join(", ")})`);
@@ -4404,8 +4406,8 @@ function createHarness({
           if (!n) break;
         }
       }
-      const L3 = Math.min(7, view.pitch - 40);
-      if (bestN >= 2 && L3 > 0) for (const c of [[0, -L3], [Y, -L3], [-Y, -L3], [Y * f, -L3], [-Y * f, -L3]]) {
+      const L2 = Math.min(7, view.pitch - 40);
+      if (bestN >= 2 && L2 > 0) for (const c of [[0, -L2], [Y, -L2], [-Y, -L2], [Y * f, -L2], [-Y * f, -L2]]) {
         const n = assistBlocked(c[0], c[1]);
         if (n < bestN) {
           bestN = n;
@@ -4626,23 +4628,23 @@ function createHarness({
       renderer.setPixelRatio(b.pr);
       renderer.setSize(b.w, b.h, false);
       Object.assign(el.style, { position: "absolute", width: b.cw + "px", height: b.ch + "px", left: (innerWidth - b.cw) / 2 + "px", top: (innerHeight - b.ch) / 2 + "px" });
-      const L3 = lensFor(b.w / b.h), shape2 = Math.abs(L3.aspect - LENS.aspect) > 1e-3;
-      LENS = L3;
-      camera.aspect = L3.aspect;
-      camera.fov = L3.fovY;
+      const L2 = lensFor(b.w / b.h), shape2 = Math.abs(L2.aspect - LENS.aspect) > 1e-3;
+      LENS = L2;
+      camera.aspect = L2.aspect;
+      camera.fov = L2.fovY;
       camera.updateProjectionMatrix();
-      [FO[0], FO[1]] = followFor(L3);
+      [FO[0], FO[1]] = followFor(L2);
       if (shape2) {
-        TARGET0.copy(aimed(L3));
+        TARGET0.copy(aimed(L2));
         if (!moved && !looking) {
           target.copy(TARGET0);
           placeCamera(view.yaw, view.pitch);
         }
       }
       post.setSize(b.w, b.h);
-      post.bandScale = 1 / L3.tall;
-      post.magnify = L3.mag;
-      Object.assign(frame, { w: b.w, h: b.h, aspect: L3.aspect, fovY: L3.fovY, wide: L3.wide, tall: L3.tall, lat: L3.lat, mag: L3.mag });
+      post.bandScale = 1 / L2.tall;
+      post.magnify = L2.mag;
+      Object.assign(frame, { w: b.w, h: b.h, aspect: L2.aspect, fovY: L2.fovY, wide: L2.wide, tall: L2.tall, lat: L2.lat, mag: L2.mag });
       drawSafe(b);
     }
     addEventListener("resize", resize);
@@ -4950,9 +4952,9 @@ function scheduleWarmBell(ctx, dest, midi, when = 0, { vel = 0.11, pan = 0, dur 
   const f0 = midiToHz(midi);
   const t0 = Math.max(0, when), v0 = Math.max(5e-4, vel), d0 = Math.max(0.08, dur);
   const partials = [[1, 1, 1], [2, 0.35, 0.55], [3, 0.12, 0.28]];
-  const out = ctx.createGain();
-  out.gain.value = 1;
-  toDest(ctx, out, dest, pan);
+  const out2 = ctx.createGain();
+  out2.gain.value = 1;
+  toDest(ctx, out2, dest, pan);
   for (const [mult2, amp, dFrac] of partials) {
     const osc = ctx.createOscillator();
     osc.type = "sine";
@@ -4962,7 +4964,7 @@ function scheduleWarmBell(ctx, dest, midi, when = 0, { vel = 0.11, pan = 0, dur 
     g.gain.linearRampToValueAtTime(Math.max(4e-4, v0 * amp), t0 + 0.012);
     g.gain.exponentialRampToValueAtTime(3e-4, t0 + d0 * dFrac);
     osc.connect(g);
-    g.connect(out);
+    g.connect(out2);
     osc.start(t0);
     osc.stop(t0 + d0 * dFrac + 0.05);
   }
@@ -5479,7 +5481,7 @@ function createArt(H2) {
     glows.forEach((f) => f(0.2));
     return { h, glows };
   }
-  function boxVehicle(piece, W, ends, tops, key) {
+  function boxVehicle(piece, W2, ends, tops, key) {
     const node = new THREE4.Group(), [pts, paint] = piece();
     const mk = (pp, pa, k) => makeCard(pp, { paint: pa, paper: H2.paper, thickness: 0.06, edgeWidth: 0.05, pxPerUnit: 30, seed: 7300 + k, back: "mirror", folds: [] });
     const plain = (c) => (P) => {
@@ -5488,16 +5490,16 @@ function createArt(H2) {
     };
     node.add(mk(pts, paint, 1));
     const far = mk(pts, paint, 2);
-    far.position.z = -W;
+    far.position.z = -W2;
     node.add(far);
     for (const [x, y0, h, c] of ends) {
-      const m = mk(shape.rect(W, h), plain(c), 3);
+      const m = mk(shape.rect(W2, h), plain(c), 3);
       m.rotation.y = (x > 0 ? 1 : -1) * Math.PI / 2;
-      m.position.set(x, y0, -W / 2);
+      m.position.set(x, y0, -W2 / 2);
       node.add(m);
     }
     for (const [x0, x1, y, c] of tops) {
-      const m = mk(shape.rect(x1 - x0, W), plain(c), 4);
+      const m = mk(shape.rect(x1 - x0, W2), plain(c), 4);
       m.rotation.x = -Math.PI / 2;
       m.position.set((x0 + x1) / 2, y, 0);
       node.add(m);
@@ -6048,8 +6050,8 @@ function createArt(H2) {
 var PLACES = [
   { k: "village", n: "L\xE0ng M\xE8o Gi\u1EA5y", i: "\u{1F3E1}", d: "Ru\u1ED9ng v\u01B0\u1EDDn, chu\u1ED3ng tr\u1EA1i, nh\xE0 m\xE1y", url: "./", lv: 1 },
   { k: "zoo", n: "S\u1EDF Th\xFA Gi\u1EA5y", i: "\u{1F981}", d: "X\xE2y chu\u1ED3ng, mua th\xFA, b\xE1n v\xE9", url: "zoo.html", lv: 1 },
-  { k: "q1", n: "Ph\u1ED1 S\xE0i G\xF2n \xB7 Qu\u1EADn 1", i: "\u{1F3D9}\uFE0F", d: "Ph\u1ED1 \u0111i b\u1ED9, c\xE0 ph\xEA, ch\u1EE3 c\xE1, mua s\u1EAFm, thu\xEA m\u1EB7t b\u1EB1ng kinh doanh", url: "city.html?c=q1", lv: 3 },
-  { k: "sea", n: "Ph\u1ED1 Bi\u1EC3n", i: "\u{1F3D6}\uFE0F", d: "B\xE3i t\u1EAFm, du kh\xE1ch, qu\u1EA7y h\xE0ng, b\u1EBFn t\xE0u l\u1EDBn v\xE0 ghe ra kh\u01A1i c\xE2u c\xE1 bi\u1EC3n", url: "city.html?c=sea", lv: 5 }
+  { k: "q1", n: "Qu\u1EADn 1 \xB7 Ph\u01B0\u1EDDng B\u1EBFn Ngh\xE9", i: "\u{1F3D9}\uFE0F", d: "Trung t\xE2m S\xE0i G\xF2n theo b\u1EA3n \u0111\u1ED3 th\u1EADt: ph\u1ED1 \u0111i b\u1ED9 Nguy\u1EC5n Hu\u1EC7, Nh\xE0 th\u1EDD \u0110\u1EE9c B\xE0, ch\u1EE3 B\u1EBFn Th\xE0nh, thu\xEA m\u1EB7t b\u1EB1ng kinh doanh", url: "city.html?c=q1", lv: 30 },
+  { k: "sea", n: "V\u0169ng T\xE0u", i: "\u{1F3D6}\uFE0F", d: "Th\xE0nh ph\u1ED1 bi\u1EC3n theo b\u1EA3n \u0111\u1ED3 th\u1EADt: B\xE3i Sau, B\xE3i Tr\u01B0\u1EDBc, N\xFAi Nh\u1ECF, qu\u1EA7y h\xE0ng, kh\xE1ch s\u1EA1n, ghe ra kh\u01A1i c\xE2u c\xE1", url: "city.html?c=sea", lv: 50 }
 ];
 var CSS = `
 #travelbtn { position: fixed; left: 12px; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 7; font-size: 16px; font-weight: 800; padding: 8px 14px 6px; border-radius: 99px; pointer-events: auto; transform: rotate(-1.5deg); }
@@ -6104,6 +6106,519 @@ function mountTravel({ here, level, save: save2 }) {
   return { open };
 }
 
+// city-map.js
+var AREA_C = { park: "#b3c88a", wood: "#98b27a", meadow: "#c4d29a", beach: "#f1dfa8", pitch: "#a6c486", plaza: "#ece3cf", pool: "#8fd0dc", water: "#79aec2", rock: "#bfb4a2", military: "#d2ccb6", religious: "#e2d6c0", pier: "#b98a5a" };
+var ROAD_C = { primary: "#8a8580", secondary: "#8f8a84", tertiary: "#97928b", trunk: "#86817c", motorway: "#86817c", residential: "#a19c94", unclassified: "#a19c94", living_street: "#b3ada3", service: "#b8b2a7", pedestrian: "#efe4cc", footway: "#e7dcc4", path: "#e2d6bc", steps: "#e2d6bc", cycleway: "#d6e2c4", track: "#cbbf9f" };
+var CAR = /* @__PURE__ */ new Set(["primary", "secondary", "tertiary", "trunk", "motorway", "residential", "unclassified", "living_street"]);
+var WALL = ["#f4e9d4", "#f2dcbc", "#e9dfcc", "#f6e4c8", "#e2e6e0", "#f1d8c6", "#ebe4d4", "#f7efdc", "#efe0c0", "#e6d8c8"];
+var TUBE = ["#f6d36b", "#9fd3c6", "#f2a68a", "#bcd4ee", "#f8f3e6", "#eab4c4", "#c6dc9c", "#f4c48a", "#d8c4ec", "#fbe9a8", "#f7f1e3", "#e8e0d0"];
+var LM_C = {
+  nhatho: "#c46a4e",
+  buudien: "#efc56a",
+  benthanh: "#eadcb6",
+  nhahat: "#f3ebda",
+  uy: "#f2d070",
+  dinh: "#f4f2ea",
+  bitexco: "#8fb4c8",
+  cc42: "#ece4d6",
+  rex: "#f4ecd8",
+  continental: "#f8f2e4",
+  majestic: "#f2e2c0",
+  caravelle: "#c5d2da",
+  haidang: "#fbf6ea",
+  chuakito: "#f4f1ea",
+  bachdinh: "#f8f2e6",
+  niet: "#f2dcae",
+  pullman: "#e4ecf2",
+  imperial: "#f4e8d2"
+};
+var LM_H = { bitexco: 262, nhatho: 21, buudien: 20 };
+async function loadMap(key) {
+  const r = await fetch(`data/${key}.json`);
+  if (!r.ok) throw new Error("map " + r.status);
+  return r.json();
+}
+var unflat = (a) => {
+  const o = [];
+  for (let i = 0; i < a.length; i += 2) o.push([a[i], a[i + 1]]);
+  return o;
+};
+var hash = (i) => {
+  let h = Math.imul(i + 2654435769, 2654435761);
+  h ^= h >>> 15;
+  h = Math.imul(h, 2246822507);
+  return ((h ^ h >>> 13) >>> 0) / 4294967296;
+};
+function printMap(H2, map, { ppu, maxPx }) {
+  const M = map.M;
+  return H2.printGround(({ g, ppu: P, X, Z, washes }) => {
+    const path = (pts, close = true) => {
+      g.beginPath();
+      pts.forEach(([x, z], i) => i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)));
+      if (close) g.closePath();
+    };
+    washes(map.key === "q1" ? ["#d6cfbd", "#ddd6c4", "#d2cab6"] : ["#ddd4bf", "#e2dac6", "#d8cfba"]);
+    const order = ["military", "religious", "meadow", "park", "wood", "pitch", "rock", "beach", "plaza", "water", "pool"];
+    if (map.sea.length) {
+      g.beginPath();
+      for (const r of map.sea) {
+        const p = unflat(r);
+        p.forEach(([x, z], i) => i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)));
+        g.closePath();
+      }
+      g.fillStyle = "#5f9fbf";
+      g.fill("evenodd");
+      g.save();
+      g.clip("evenodd");
+      g.strokeStyle = "rgba(160,220,225,.9)";
+      g.lineWidth = 26 / M * P;
+      g.stroke();
+      g.strokeStyle = "rgba(255,255,255,.85)";
+      g.lineWidth = 5 / M * P;
+      g.stroke();
+      g.restore();
+    }
+    for (const t of order) for (const a of map.areas) if (a.t === t) {
+      g.beginPath();
+      for (const r of a.r) {
+        const p = unflat(r);
+        p.forEach(([x, z], i) => i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)));
+        g.closePath();
+      }
+      g.fillStyle = AREA_C[t];
+      g.fill("evenodd");
+      if (t === "water" || t === "pool") {
+        g.strokeStyle = "rgba(255,255,255,.5)";
+        g.lineWidth = 1.2 / M * P;
+        g.stroke();
+      } else {
+        g.strokeStyle = rgba(shade(AREA_C[t], -0.25), 0.5);
+        g.lineWidth = 0.6 / M * P;
+        g.stroke();
+      }
+    }
+    const roads = map.roads.map((r) => ({ ...r, pts: unflat(r.p) }));
+    const rank = (c) => ["footway", "path", "steps", "cycleway", "track", "service", "pedestrian", "living_street", "residential", "unclassified", "tertiary", "secondary", "primary", "trunk", "motorway"].indexOf(c);
+    roads.sort((a, b2) => rank(a.c) - rank(b2.c));
+    g.lineCap = "round";
+    g.lineJoin = "round";
+    for (const r of roads) if (CAR.has(r.c)) {
+      path(r.pts, false);
+      g.strokeStyle = "#d9d0bd";
+      g.lineWidth = (r.w + 6 / M) * P;
+      g.stroke();
+    }
+    for (const r of roads) {
+      path(r.pts, false);
+      g.strokeStyle = ROAD_C[r.c] || "#a19c94";
+      g.lineWidth = r.w * P;
+      g.stroke();
+    }
+    g.setLineDash([2.4 / M * P, 2.4 / M * P]);
+    for (const r of roads) if (["primary", "secondary", "trunk"].includes(r.c)) {
+      path(r.pts, false);
+      g.strokeStyle = "rgba(255,248,226,.8)";
+      g.lineWidth = 0.3 / M * P;
+      g.stroke();
+    }
+    g.setLineDash([]);
+    for (const p of map.piers) {
+      path(unflat(p), false);
+      g.strokeStyle = "#a77a4c";
+      g.lineWidth = 7 / M * P;
+      g.stroke();
+      g.strokeStyle = "#c59a6a";
+      g.lineWidth = 5 / M * P;
+      g.stroke();
+    }
+    const byName = /* @__PURE__ */ new Map();
+    for (const r of roads) if (r.n && (CAR.has(r.c) || r.c === "pedestrian")) {
+      const L = r.pts.reduce((s, q, i) => s + (i ? Math.hypot(q[0] - r.pts[i - 1][0], q[1] - r.pts[i - 1][1]) : 0), 0);
+      (byName.get(r.n) || byName.set(r.n, []).get(r.n)).push({ r, L });
+    }
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    for (const [name, list] of byName) {
+      list.sort((a, b2) => b2.L - a.L);
+      for (const { r, L } of list.slice(0, 3)) {
+        if (L < 40) continue;
+        for (let s = L * 0.5, n = 0; n < Math.max(1, Math.floor(L / 160)); n++, s = L * (n + 0.5) / Math.max(1, Math.floor(L / 160))) {
+          let acc = 0, i = 1;
+          for (; i < r.pts.length; i++) {
+            const d2 = Math.hypot(r.pts[i][0] - r.pts[i - 1][0], r.pts[i][1] - r.pts[i - 1][1]);
+            if (acc + d2 >= s) break;
+            acc += d2;
+          }
+          if (i >= r.pts.length) break;
+          const [a, b2] = [r.pts[i - 1], r.pts[i]], d = Math.hypot(b2[0] - a[0], b2[1] - a[1]) || 1, t = (s - acc) / d, x = a[0] + (b2[0] - a[0]) * t, z = a[1] + (b2[1] - a[1]) * t;
+          let ang = Math.atan2(b2[1] - a[1], b2[0] - a[0]);
+          if (ang > Math.PI / 2) ang -= Math.PI;
+          if (ang < -Math.PI / 2) ang += Math.PI;
+          const fs = Math.max(r.w * 0.62, 2.1) * P;
+          g.save();
+          g.translate(X(x), Z(z));
+          g.rotate(ang);
+          g.font = `800 ${fs}px "Baloo 2", sans-serif`;
+          g.lineWidth = fs * 0.22;
+          g.strokeStyle = "rgba(255,250,236,.85)";
+          g.strokeText(name, 0, 0);
+          g.fillStyle = "#4a3a2e";
+          g.fillText(name, 0, 0);
+          g.restore();
+        }
+      }
+    }
+    const b = map.bounds;
+    g.font = `700 ${4 * P}px "Baloo 2", sans-serif`;
+    g.textAlign = "left";
+    g.fillStyle = "rgba(60,40,30,.6)";
+    g.fillText("\xA9 OpenStreetMap contributors", X(b.x0 + 6), Z(b.z1 - 6));
+  }, { ppu, maxPx });
+}
+function buildCity(H2, map, { onRise } = {}) {
+  const { THREE: THREE4 } = H2, M = map.M;
+  const T = 256, cv = document.createElement("canvas");
+  cv.width = cv.height = T;
+  const g = cv.getContext("2d");
+  const ev = document.createElement("canvas");
+  ev.width = ev.height = T;
+  const ge = ev.getContext("2d");
+  g.fillStyle = "#ffffff";
+  g.fillRect(0, 0, T, T);
+  ge.fillStyle = "#000";
+  ge.fillRect(0, 0, T, T);
+  const rnd = rng(5);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+    const x = i * 64, y = j * 64;
+    g.fillStyle = "rgba(120,96,70,.18)";
+    g.fillRect(x, y + 58, 64, 6);
+    g.fillStyle = "#e8e2d8";
+    g.fillRect(x + 13, y + 12, 38, 38);
+    g.fillStyle = rnd() < 0.5 ? "#6f8796" : "#7f97a4";
+    g.fillRect(x + 16, y + 15, 32, 32);
+    g.fillStyle = "rgba(255,255,255,.35)";
+    g.fillRect(x + 17, y + 16, 8, 30);
+    if (rnd() < 0.3) {
+      g.fillStyle = "#c9a06a";
+      g.fillRect(x + 16, y + 15, 32, 12);
+    }
+    if (rnd() < 0.55) {
+      ge.fillStyle = rnd() < 0.7 ? "#ffd28a" : "#fff0c8";
+      ge.fillRect(x + 16, y + 15, 32, 32);
+    }
+  }
+  g.fillStyle = "#ffffff";
+  g.fillRect(0, 0, 8, 8);
+  ge.fillStyle = "#000";
+  ge.fillRect(0, 0, 8, 8);
+  const map0 = new THREE4.CanvasTexture(cv);
+  map0.colorSpace = THREE4.SRGBColorSpace;
+  map0.wrapS = map0.wrapT = THREE4.RepeatWrapping;
+  map0.anisotropy = 4;
+  const emap = new THREE4.CanvasTexture(ev);
+  emap.colorSpace = THREE4.SRGBColorSpace;
+  emap.wrapS = emap.wrapT = THREE4.RepeatWrapping;
+  const BAY = 3.6 / M * 4, FLOOR = 3.4 / M * 4;
+  const pos = [], nor = [], uv = [], col = [], delay = [], owner = [], ranges = [];
+  const c3 = new THREE4.Color(), lmOf = new Map(map.lms.filter((l) => l.b !== void 0).map((l) => [l.b, l.k]));
+  const [sx, sz] = map.start;
+  map.bld.forEach((b, bi) => {
+    const ring = unflat(b.p), lm = lmOf.get(bi);
+    let h = b.h;
+    if (lm && LM_H[lm] && h * M < LM_H[lm] * 0.8) h = LM_H[lm] / M;
+    const wall = lm ? LM_C[lm] : b.k === "office" && h > 8 ? hash(bi) < 0.5 ? "#b9cbd6" : "#c9d4d6" : b.k === "hotel" ? "#f6f1e6" : b.f ? TUBE[Math.floor(hash(bi) * TUBE.length)] : WALL[Math.floor(hash(bi) * WALL.length)];
+    const roof = lm === "nhatho" ? "#7a7a82" : lm ? shade(LM_C[lm], -0.12) : h < 4.5 && hash(bi + 7) < 0.45 ? "#c8735a" : hash(bi + 3) < 0.5 ? "#d6cfc2" : "#cbc4b6";
+    const start = pos.length / 3, dl = Math.hypot(ring[0][0] - sx, ring[0][1] - sz) * 4e-3 + hash(bi) * 0.25;
+    let s = 0;
+    c3.set(wall);
+    for (let i = 0; i < ring.length; i++) {
+      const [x0, z0] = ring[i], [x1, z1] = ring[(i + 1) % ring.length], L = Math.hypot(x1 - x0, z1 - z0);
+      if (L < 1e-4) continue;
+      const nx = (z1 - z0) / L, nz = -(x1 - x0) / L;
+      const u0 = s / BAY, u1 = (s + L) / BAY, v1 = h / FLOOR, sh = 0.86 + 0.14 * Math.abs(nx);
+      const quad = [[x0, 0, z0, u0, 0], [x1, h, z1, u1, v1], [x1, 0, z1, u1, 0], [x0, 0, z0, u0, 0], [x0, h, z0, u0, v1], [x1, h, z1, u1, v1]];
+      for (const [x, y, z, u, v] of quad) {
+        pos.push(x, y, z);
+        nor.push(nx, 0, nz);
+        uv.push(u, v);
+        col.push(c3.r * sh, c3.g * sh, c3.b * sh);
+        delay.push(dl);
+        owner.push(bi);
+      }
+      s += L;
+    }
+    const contour = ring.map(([x, z]) => new THREE4.Vector2(x, z)), tris = THREE4.ShapeUtils.triangulateShape(contour, []);
+    c3.set(roof);
+    for (const t of tris) for (const k of [t[0], t[2], t[1]]) {
+      const [x, z] = ring[k];
+      pos.push(x, h, z);
+      nor.push(0, 1, 0);
+      uv.push(0.01, 0.01);
+      col.push(c3.r, c3.g, c3.b);
+      delay.push(dl);
+      owner.push(bi);
+    }
+    ranges.push([start, pos.length / 3 - start, h]);
+  });
+  const geo = new THREE4.BufferGeometry();
+  geo.setAttribute("position", new THREE4.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("normal", new THREE4.Float32BufferAttribute(nor, 3));
+  geo.setAttribute("uv", new THREE4.Float32BufferAttribute(uv, 2));
+  geo.setAttribute("color", new THREE4.Float32BufferAttribute(col, 3));
+  geo.setAttribute("aDelay", new THREE4.Float32BufferAttribute(delay, 1));
+  geo.computeBoundingSphere();
+  const base = col.slice();
+  const mat = new THREE4.MeshStandardMaterial({ map: map0, vertexColors: true, roughness: 0.92, metalness: 0, emissive: new THREE4.Color("#ffc878"), emissiveMap: emap, emissiveIntensity: 0 });
+  const rise = { value: 0 };
+  const hook = (shader) => {
+    shader.uniforms.uRise = rise;
+    shader.vertexShader = "uniform float uRise;\nattribute float aDelay;\n" + shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n{ float k = clamp((uRise - aDelay) / 0.7, 0.0, 1.0); float e = 1.0 + 2.2 * pow(k - 1.0, 3.0) + 1.2 * pow(k - 1.0, 2.0); transformed.y *= max(0.002, e); }");
+  };
+  mat.onBeforeCompile = hook;
+  const mesh = new THREE4.Mesh(geo, mat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.frustumCulled = false;
+  mesh.userData.city = true;
+  const depth = new THREE4.MeshDepthMaterial({ depthPacking: THREE4.RGBADepthPacking });
+  depth.onBeforeCompile = hook;
+  mesh.customDepthMaterial = depth;
+  H2.scene.add(mesh);
+  const extras = new THREE4.Group();
+  H2.scene.add(extras);
+  const xmat = (c, e) => new THREE4.MeshStandardMaterial({ color: c, roughness: 0.9, ...e ? { emissive: new THREE4.Color(e), emissiveIntensity: 0 } : {} });
+  const lamps = [];
+  const at = (k) => map.lms.find((l) => l.k === k);
+  const tower = (x, z, w, h, c, cap, capH, yaw = 0) => {
+    const t = new THREE4.Mesh(new THREE4.BoxGeometry(w, h, w), xmat(c));
+    t.position.set(x, h / 2, z);
+    t.rotation.y = yaw;
+    t.castShadow = true;
+    extras.add(t);
+    const r = new THREE4.Mesh(new THREE4.ConeGeometry(w * 0.72, capH, 4), xmat(cap));
+    r.position.set(x, h + capH / 2, z);
+    r.rotation.y = yaw + Math.PI / 4;
+    r.castShadow = true;
+    extras.add(r);
+  };
+  const ends = (l) => [[l.x + l.ux * l.hu * 0.85, l.z + l.uz * l.hu * 0.85], [l.x - l.ux * l.hu * 0.85, l.z - l.uz * l.hu * 0.85]];
+  const yawOf = (l) => -Math.atan2(l.uz, l.ux);
+  if (map.key === "q1") {
+    const nt = at("nhatho"), bd = at("buudien"), bt = at("benthanh"), uy = at("uy");
+    if (nt) {
+      const [e0, e1] = ends(nt), f = bd && Math.hypot(e0[0] - bd.x, e0[1] - bd.z) < Math.hypot(e1[0] - bd.x, e1[1] - bd.z) ? e0 : e1, vx = -nt.uz, vz = nt.ux;
+      for (const sd of [-1, 1]) tower(f[0] + vx * nt.hv * 0.7 * sd, f[1] + vz * nt.hv * 0.7 * sd, 7.5 / M, 37 / M, "#c46a4e", "#6a6e78", 20 / M, yawOf(nt));
+    }
+    if (bt) {
+      const [e0, e1] = ends(bt), f = e0[1] > e1[1] ? e0 : e1;
+      tower(f[0], f[1], 9 / M, 28 / M, "#eadcb6", "#7a6a5a", 6 / M, yawOf(bt));
+    }
+    if (uy) tower(uy.x, uy.z, 8 / M, 30 / M, "#f2d070", "#5a6a7a", 9 / M, yawOf(uy));
+  } else {
+    const hd = at("haidang"), ck = at("chuakito");
+    if (hd) {
+      const lamp = new THREE4.Mesh(new THREE4.CylinderGeometry(1.2 / M * 2, 1.2 / M * 2, 3 / M, 8), xmat("#fff6d0", "#fff2b0"));
+      lamp.position.set(hd.x, hd.h + 1.5 / M, hd.z);
+      extras.add(lamp);
+      lamps.push(lamp);
+      const cap = new THREE4.Mesh(new THREE4.ConeGeometry(1.8 / M * 2, 2.4 / M, 8), xmat("#c9483a"));
+      cap.position.set(hd.x, hd.h + 4 / M, hd.z);
+      extras.add(cap);
+    }
+    if (ck) {
+      const arms = new THREE4.Mesh(new THREE4.BoxGeometry(18.4 / M, 2.4 / M, 2.4 / M), xmat("#f4f1ea"));
+      arms.position.set(ck.x, ck.h * 0.82, ck.z);
+      arms.rotation.y = yawOf(ck);
+      arms.castShadow = true;
+      extras.add(arms);
+      const head = new THREE4.Mesh(new THREE4.SphereGeometry(1.6 / M, 10, 8), xmat("#f4f1ea"));
+      head.position.set(ck.x, ck.h + 1 / M, ck.z);
+      extras.add(head);
+    }
+  }
+  const trees = map.trees, kinds = [[], [], []];
+  trees.forEach((t) => kinds[t[2] || 0].push(t));
+  const tm = new THREE4.Matrix4(), q = new THREE4.Quaternion(), sv = new THREE4.Vector3(), pv = new THREE4.Vector3(), tc = new THREE4.Color();
+  const greens = ["#7fa860", "#8fb468", "#6f9a58", "#9cbc6c"];
+  const addTrees = (list, trunkGeo, crownGeo, trunkY, crownY, scaleFn, cols) => {
+    if (!list.length) return;
+    const trunk = new THREE4.InstancedMesh(trunkGeo, xmat("#8a6a4a"), list.length), crown = new THREE4.InstancedMesh(crownGeo, new THREE4.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), list.length);
+    list.forEach(([x, z], i) => {
+      const r = hash(Math.round(x * 13 + z * 7)), s = scaleFn(r);
+      q.setFromAxisAngle(sv.set(0, 1, 0), r * 6.28);
+      tm.compose(pv.set(x, trunkY * s, z), q, sv.set(s, s, s));
+      trunk.setMatrixAt(i, tm);
+      tm.compose(pv.set(x, crownY * s, z), q, sv.set(s, s * (0.85 + r * 0.3), s));
+      crown.setMatrixAt(i, tm);
+      crown.setColorAt(i, tc.set(cols[Math.floor(r * cols.length)]));
+    });
+    for (const m of [trunk, crown]) {
+      m.castShadow = true;
+      m.receiveShadow = true;
+      m.userData.rise = true;
+      H2.scene.add(m);
+    }
+    risers.push(trunk, crown);
+  };
+  const risers = [];
+  const TU = 1 / M;
+  addTrees(kinds[0], new THREE4.CylinderGeometry(0.25 * TU, 0.35 * TU, 4 * TU, 5), new THREE4.IcosahedronGeometry(3.2 * TU, 0), 2 * TU, 6 * TU, (r) => 0.8 + r * 0.6, greens);
+  addTrees(kinds[1], new THREE4.CylinderGeometry(0.3 * TU, 0.4 * TU, 5 * TU, 5), new THREE4.IcosahedronGeometry(4 * TU, 0), 2.5 * TU, 7 * TU, (r) => 0.8 + r * 0.7, ["#5f8a4e", "#6f9a58", "#577f48"]);
+  addTrees(kinds[2], new THREE4.CylinderGeometry(0.18 * TU, 0.3 * TU, 9 * TU, 5), new THREE4.ConeGeometry(3.4 * TU, 1.6 * TU, 7), 4.5 * TU, 9.2 * TU, (r) => 0.75 + r * 0.5, ["#5f9a58", "#6fae62", "#7fb86a"]);
+  const labels = [];
+  const NAMES = {
+    nhatho: "Nh\xE0 th\u1EDD \u0110\u1EE9c B\xE0",
+    buudien: "B\u01B0u \u0111i\u1EC7n Th\xE0nh ph\u1ED1",
+    benthanh: "Ch\u1EE3 B\u1EBFn Th\xE0nh",
+    nhahat: "Nh\xE0 h\xE1t Th\xE0nh ph\u1ED1",
+    uy: "UBND Th\xE0nh ph\u1ED1",
+    dinh: "Dinh \u0110\u1ED9c L\u1EADp",
+    bitexco: "Bitexco",
+    cc42: "Chung c\u01B0 42 Nguy\u1EC5n Hu\u1EC7",
+    rex: "Kh\xE1ch s\u1EA1n Rex",
+    continental: "Kh\xE1ch s\u1EA1n Continental",
+    majestic: "Kh\xE1ch s\u1EA1n Majestic",
+    caravelle: "Kh\xE1ch s\u1EA1n Caravelle",
+    haidang: "H\u1EA3i \u0111\u0103ng V\u0169ng T\xE0u",
+    chuakito: "T\u01B0\u1EE3ng Ch\xFAa Kit\xF4 Vua",
+    bachdinh: "B\u1EA1ch Dinh",
+    niet: "Ni\u1EBFt B\xE0n T\u1ECBnh X\xE1",
+    pullman: "Pullman V\u0169ng T\xE0u",
+    imperial: "Kh\xE1ch s\u1EA1n Imperial"
+  };
+  for (const l of map.lms) {
+    const txt = NAMES[l.k];
+    if (!txt) continue;
+    const c = document.createElement("canvas"), x = c.getContext("2d");
+    x.font = '800 44px "Baloo 2", sans-serif';
+    const w = Math.ceil(x.measureText(txt).width) + 36;
+    c.width = w;
+    c.height = 64;
+    x.font = '800 44px "Baloo 2", sans-serif';
+    x.fillStyle = "rgba(251,246,234,.94)";
+    x.strokeStyle = "#5a3a28";
+    x.lineWidth = 4;
+    x.beginPath();
+    x.roundRect(2, 2, w - 4, 60, 18);
+    x.fill();
+    x.stroke();
+    x.fillStyle = "#3b2618";
+    x.textAlign = "center";
+    x.textBaseline = "middle";
+    x.fillText(txt, w / 2, 34);
+    const tex = new THREE4.CanvasTexture(c);
+    tex.colorSpace = THREE4.SRGBColorSpace;
+    const sp = new THREE4.Sprite(new THREE4.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+    sp.renderOrder = 10;
+    const bi = l.b, h = bi !== void 0 ? Math.max(map.bld[bi].h, (LM_H[l.k] || 0) / M) : 4;
+    sp.position.set(l.x, Math.min(h, 40) + 3.2, l.z);
+    sp.userData.base = [w / 64, 1];
+    sp.userData.lm = l.k;
+    H2.scene.add(sp);
+    labels.push(sp);
+  }
+  return {
+    mesh,
+    mat,
+    extras,
+    labels,
+    lamps,
+    ranges,
+    risers,
+    owner: (faceIndex) => owner[faceIndex * 3],
+    /** rise: 0 → everything flat on the page; grows with time */
+    setRise(t) {
+      rise.value = t;
+      for (const m of risers) m.visible = t > 0.15;
+      extras.visible = t > 1.2;
+      for (const s of labels) s.visible = t > 1.4;
+    },
+    setNight(v) {
+      mat.emissiveIntensity = v * 1.15;
+      for (const l of lamps) l.material.emissiveIntensity = v * 3;
+    },
+    /** tint one building (a shop you opened, a hotel you built); null puts back its own colour */
+    tint(bi, color) {
+      const [s, n] = ranges[bi], a = geo.attributes.color;
+      if (!color) for (let i = s; i < s + n; i++) a.setXYZ(i, base[i * 3], base[i * 3 + 1], base[i * 3 + 2]);
+      else {
+        c3.set(color);
+        for (let i = s; i < s + n; i++) {
+          const sh = base[i * 3] / Math.max(0.01, Math.max(base[i * 3], base[i * 3 + 1], base[i * 3 + 2]));
+          a.setXYZ(i, c3.r * sh, c3.g * sh, c3.b * sh);
+        }
+      }
+      a.needsUpdate = true;
+    },
+    labelScale(dist) {
+      const k = Math.max(0.8, dist / 46);
+      for (const s of labels) s.scale.set(s.userData.base[0] * k, s.userData.base[1] * k, 1);
+    },
+    heightOf: (bi) => ranges[bi][2]
+  };
+}
+function streetGraph(map) {
+  const roads = map.roads.filter((r) => CAR.has(r.c) && r.c !== "living_street").map((r) => {
+    const p = unflat(r.p);
+    let L = 0;
+    const acc = [0];
+    for (let i = 1; i < p.length; i++) {
+      L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+      acc.push(L);
+    }
+    return { ...r, pts: p, L, acc };
+  }).filter((r) => r.L > 4);
+  const key = (p) => Math.round(p[0] * 2) + "," + Math.round(p[1] * 2), ends = /* @__PURE__ */ new Map();
+  roads.forEach((r, i) => {
+    for (const [e, end] of [[r.pts[0], 0], [r.pts.at(-1), 1]]) {
+      const k = key(e);
+      (ends.get(k) || ends.set(k, []).get(k)).push([i, end]);
+    }
+  });
+  const at = (r, s) => {
+    s = Math.max(0, Math.min(r.L, s));
+    let i = 1;
+    while (i < r.acc.length - 1 && r.acc[i] < s) i++;
+    const a = r.pts[i - 1], b = r.pts[i], d = r.acc[i] - r.acc[i - 1] || 1, t = (s - r.acc[i - 1]) / d;
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, b[0] - a[0], b[1] - a[1]];
+  };
+  const next = (ri, end) => {
+    const opts = (ends.get(key(end ? roads[ri].pts.at(-1) : roads[ri].pts[0])) || []).filter(([j]) => j !== ri && !(roads[j].oneway && false));
+    return opts.length ? opts[Math.floor(Math.random() * opts.length)] : null;
+  };
+  return { roads, at, next };
+}
+
+// account.js
+var SESSION_KEY = "lmg-session";
+var session = null;
+try {
+  session = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+} catch {
+  session = null;
+}
+var current = () => session ? { id: session.id, user: session.user } : null;
+
+// admin.js
+var ADMINS = ["loohkki"];
+var isAdmin = () => ADMINS.includes(String(current()?.user || "").toLowerCase());
+var needFor2 = (L) => Math.round(12 * L ** 1.65);
+var XP_TOP = (() => {
+  let x = 0;
+  for (let L = 1; L < 120; L++) x += needFor2(L);
+  return x;
+})();
+function topUp(S2) {
+  if (!S2 || !isAdmin()) return false;
+  S2.admin = true;
+  if (!(S2.coins >= 1e9)) S2.coins = 1e9;
+  if (!((S2.gold || 0) >= 1e6)) S2.gold = 1e6;
+  if (!((S2.xp || 0) >= XP_TOP)) S2.xp = XP_TOP;
+  S2.items ||= {};
+  for (const k of Object.keys(ITEMS)) if (!((S2.items[k] || 0) >= 999)) S2.items[k] = 999;
+  return true;
+}
+
 // city.js
 var MODE = /[?&]c=sea\b/.test(location.search) ? "sea" : "q1";
 var SAVE_KEY = "lang-meo-giay-v2";
@@ -6138,6 +6653,7 @@ var C = S.city[MODE] ||= { lots: {}, till: 0, last: Date.now(), acts: {}, boats:
 C.lots ||= {};
 C.acts ||= {};
 C.boats ||= {};
+topUp(S);
 var noSave = false;
 var save = () => {
   if (noSave) return;
@@ -6152,37 +6668,37 @@ var LV = () => levelOf(S.xp || 0);
 var NEED = PLACES.find((p) => p.k === MODE).lv;
 var BIZ = {
   // shop fronts of District 1
-  banhmi: { n: "Ti\u1EC7m b\xE1nh m\xEC", i: "\u{1F956}", cost: 1200, r: 5, c: "#e8a040", sign: "B\xC1NH M\xCC" },
-  cafe: { n: "Qu\xE1n c\xE0 ph\xEA", i: "\u2615", cost: 1800, r: 7, c: "#6a4232", sign: "C\xC0 PH\xCA", ink: "#fbf1dc" },
-  hoa: { n: "Ti\u1EC7m hoa", i: "\u{1F490}", cost: 2400, r: 9, c: "#e86f8a", sign: "TI\u1EC6M HOA" },
-  trasua: { n: "Qu\xE1n tr\xE0 s\u1EEFa", i: "\u{1F9CB}", cost: 3e3, r: 11, c: "#d9b48a", sign: "TR\xC0 S\u1EEEA" },
-  pho: { n: "Qu\xE1n ph\u1EDF", i: "\u{1F35C}", cost: 4200, r: 15, c: "#c9483a", sign: "PH\u1EDE B\xD2", ink: "#fbf1dc" },
-  luuniem: { n: "\u0110\u1ED3 l\u01B0u ni\u1EC7m", i: "\u{1F381}", cost: 5500, r: 19, c: "#3f7f8a", sign: "L\u01AFU NI\u1EC6M", ink: "#fbf1dc" },
-  thoitrang: { n: "Shop th\u1EDDi trang", i: "\u{1F457}", cost: 8e3, r: 27, c: "#8a6aa8", sign: "TH\u1EDCI TRANG", ink: "#fbf1dc", lv: 4 },
-  karaoke: { n: "Karaoke", i: "\u{1F3A4}", cost: 12e3, r: 38, c: "#d9443a", sign: "KARAOKE", ink: "#fff3c4", neon: true, lv: 5 },
-  bar: { n: "Qu\xE1n bar", i: "\u{1F379}", cost: 18e3, r: 55, c: "#3f4fa8", sign: "BAR", ink: "#fff3c4", neon: true, lv: 6 },
-  rapphim: { n: "R\u1EA1p chi\u1EBFu phim", i: "\u{1F3AC}", cost: 25e3, gold: 5, r: 95, c: "#2a2a3a", sign: "R\u1EA0P PHIM", ink: "#f6c64a", neon: true, lv: 8 }
+  banhmi: { n: "Ti\u1EC7m b\xE1nh m\xEC", i: "\u{1F956}", cost: 2400, r: 10, c: "#e8a040", sign: "B\xC1NH M\xCC", lv: 30 },
+  cafe: { n: "Qu\xE1n c\xE0 ph\xEA", i: "\u2615", cost: 3600, r: 14, c: "#6a4232", sign: "C\xC0 PH\xCA", ink: "#fbf1dc", lv: 31 },
+  hoa: { n: "Ti\u1EC7m hoa", i: "\u{1F490}", cost: 4800, r: 18, c: "#e86f8a", sign: "TI\u1EC6M HOA", lv: 32 },
+  trasua: { n: "Qu\xE1n tr\xE0 s\u1EEFa", i: "\u{1F9CB}", cost: 6e3, r: 22, c: "#d9b48a", sign: "TR\xC0 S\u1EEEA", lv: 33 },
+  pho: { n: "Qu\xE1n ph\u1EDF", i: "\u{1F35C}", cost: 8400, r: 30, c: "#c9483a", sign: "PH\u1EDE B\xD2", ink: "#fbf1dc", lv: 35 },
+  luuniem: { n: "\u0110\u1ED3 l\u01B0u ni\u1EC7m", i: "\u{1F381}", cost: 11e3, r: 38, c: "#3f7f8a", sign: "L\u01AFU NI\u1EC6M", ink: "#fbf1dc", lv: 37 },
+  thoitrang: { n: "Shop th\u1EDDi trang", i: "\u{1F457}", cost: 16e3, r: 54, c: "#8a6aa8", sign: "TH\u1EDCI TRANG", ink: "#fbf1dc", lv: 39 },
+  karaoke: { n: "Karaoke", i: "\u{1F3A4}", cost: 24e3, r: 76, c: "#d9443a", sign: "KARAOKE", ink: "#fff3c4", neon: true, lv: 41 },
+  bar: { n: "Qu\xE1n bar", i: "\u{1F379}", cost: 36e3, r: 110, c: "#3f4fa8", sign: "BAR", ink: "#fff3c4", neon: true, lv: 43 },
+  rapphim: { n: "R\u1EA1p chi\u1EBFu phim", i: "\u{1F3AC}", cost: 5e4, gold: 5, r: 190, c: "#2a2a3a", sign: "R\u1EA0P PHIM", ink: "#f6c64a", neon: true, lv: 46 }
 };
 var STALL = {
   // stalls on the sea front
-  dua: { n: "D\u1EEBa t\u01B0\u01A1i", i: "\u{1F965}", cost: 900, r: 4, c: "#6fbf73", sign: "D\u1EEAA T\u01AF\u01A0I" },
-  kem: { n: "Kem que", i: "\u{1F366}", cost: 1400, r: 6, c: "#e86f8a", sign: "KEM" },
-  mia: { n: "N\u01B0\u1EDBc m\xEDa", i: "\u{1F964}", cost: 1900, r: 7.5, c: "#9cb85a", sign: "N\u01AF\u1EDAC M\xCDA" },
-  phao: { n: "Cho thu\xEA phao", i: "\u{1F6DF}", cost: 2600, r: 10, c: "#e8523a", sign: "THU\xCA PHAO" },
-  banhcan: { n: "B\xE1nh c\u0103n", i: "\u{1F95E}", cost: 3400, r: 13, c: "#e8a040", sign: "B\xC1NH C\u0102N" },
-  nuong: { n: "H\u1EA3i s\u1EA3n n\u01B0\u1EDBng", i: "\u{1F362}", cost: 6e3, r: 22, c: "#c9483a", sign: "H\u1EA2I S\u1EA2N N\u01AF\u1EDANG", lv: 6 },
-  luuniem: { n: "L\u01B0u ni\u1EC7m v\u1ECF s\xF2", i: "\u{1F41A}", cost: 8500, r: 30, c: "#3f7fa8", sign: "L\u01AFU NI\u1EC6M", lv: 7 }
+  dua: { n: "D\u1EEBa t\u01B0\u01A1i", i: "\u{1F965}", cost: 2700, r: 12, c: "#6fbf73", sign: "D\u1EEAA T\u01AF\u01A0I", lv: 50 },
+  kem: { n: "Kem que", i: "\u{1F366}", cost: 4200, r: 18, c: "#e86f8a", sign: "KEM", lv: 50 },
+  mia: { n: "N\u01B0\u1EDBc m\xEDa", i: "\u{1F964}", cost: 5700, r: 22.5, c: "#9cb85a", sign: "N\u01AF\u1EDAC M\xCDA", lv: 51 },
+  phao: { n: "Cho thu\xEA phao", i: "\u{1F6DF}", cost: 7800, r: 30, c: "#e8523a", sign: "THU\xCA PHAO", lv: 52 },
+  banhcan: { n: "B\xE1nh c\u0103n", i: "\u{1F95E}", cost: 10200, r: 39, c: "#e8a040", sign: "B\xC1NH C\u0102N", lv: 53 },
+  nuong: { n: "H\u1EA3i s\u1EA3n n\u01B0\u1EDBng", i: "\u{1F362}", cost: 18e3, r: 66, c: "#c9483a", sign: "H\u1EA2I S\u1EA2N N\u01AF\u1EDANG", lv: 55 },
+  luuniem: { n: "L\u01B0u ni\u1EC7m v\u1ECF s\xF2", i: "\u{1F41A}", cost: 25500, r: 90, c: "#3f7fa8", sign: "L\u01AFU NI\u1EC6M", lv: 57 }
 };
 var HOTEL = [
-  { n: "Nh\xE0 ngh\u1EC9", i: "\u{1F3E8}", cost: 12e3, r: 40, lv: 6 },
-  { n: "Kh\xE1ch s\u1EA1n 3 sao", i: "\u{1F3E8}", cost: 35e3, r: 95, lv: 7 },
-  { n: "Kh\xE1ch s\u1EA1n 5 sao", i: "\u{1F31F}", cost: 7e4, gold: 8, r: 200, lv: 9 }
+  { n: "Nh\xE0 ngh\u1EC9", i: "\u{1F3E8}", cost: 36e3, r: 120, lv: 52 },
+  { n: "Kh\xE1ch s\u1EA1n 3 sao", i: "\u{1F3E8}", cost: 105e3, r: 285, lv: 56 },
+  { n: "Kh\xE1ch s\u1EA1n 5 sao", i: "\u{1F31F}", cost: 21e4, gold: 8, r: 600, lv: 62 }
 ];
 var BOAT = {
-  thung: { n: "Th\xFAng chai", i: "\u{1F9FA}", lv: 5, cost: 600, min: 3, n0: 2, fish: { so: 5, tom: 4 }, d: "Chi\u1EBFc th\xFAng tr\xF2n \u0111an tre, ra g\u1EA7n b\u1EDD b\u1EAFt s\xF2, t\xF4m." },
-  ghe: { n: "Ghe g\u1ED7", i: "\u{1F6F6}", lv: 5, cost: 3500, min: 6, n0: 4, fish: { tom: 4, cathu: 4, muc: 3, cua: 2 }, d: "Ghe s\u01A1n xanh \u0111\u1ECF c\xF3 m\u1EAFt thuy\u1EC1n, \u0111\xE1nh b\u1EAFt ven b\u1EDD." },
-  tauca: { n: "T\xE0u c\xE1 xanh", i: "\u{1F6A4}", lv: 7, cost: 14e3, min: 15, n0: 8, fish: { cathu: 3, muc: 4, cua: 3, camu: 2, tomhum: 1 }, d: "T\xE0u c\xE1 c\xF3 cabin v\xE0 c\u1ED9t c\u1EDD, \u0111i xa h\u01A1n." },
-  taulon: { n: "T\xE0u c\xE2u xa b\u1EDD", i: "\u{1F6A2}", lv: 9, cost: 36e3, gold: 4, min: 40, n0: 12, fish: { muc: 3, camu: 3, tomhum: 2, cangu: 2 }, d: "T\xE0u l\u1EDBn ra kh\u01A1i xa, c\xE2u c\xE1 ng\u1EEB \u0111\u1EA1i d\u01B0\u01A1ng." }
+  thung: { n: "Th\xFAng chai", i: "\u{1F9FA}", lv: 50, cost: 1800, min: 3, n0: 2, fish: { so: 5, tom: 4 }, d: "Chi\u1EBFc th\xFAng tr\xF2n \u0111an tre, ra g\u1EA7n b\u1EDD b\u1EAFt s\xF2, t\xF4m." },
+  ghe: { n: "Ghe g\u1ED7", i: "\u{1F6F6}", lv: 51, cost: 10500, min: 6, n0: 4, fish: { tom: 4, cathu: 4, muc: 3, cua: 2 }, d: "Ghe s\u01A1n xanh \u0111\u1ECF c\xF3 m\u1EAFt thuy\u1EC1n, \u0111\xE1nh b\u1EAFt ven b\u1EDD." },
+  tauca: { n: "T\xE0u c\xE1 xanh", i: "\u{1F6A4}", lv: 54, cost: 42e3, min: 15, n0: 8, fish: { cathu: 3, muc: 4, cua: 3, camu: 2, tomhum: 1 }, d: "T\xE0u c\xE1 c\xF3 cabin v\xE0 c\u1ED9t c\u1EDD, \u0111i xa h\u01A1n." },
+  taulon: { n: "T\xE0u c\xE2u xa b\u1EDD", i: "\u{1F6A2}", lv: 58, cost: 108e3, gold: 4, min: 40, n0: 12, fish: { muc: 3, camu: 3, tomhum: 2, cangu: 2 }, d: "T\xE0u l\u1EDBn ra kh\u01A1i xa, c\xE2u c\xE1 ng\u1EEB \u0111\u1EA1i d\u01B0\u01A1ng." }
 };
 var FUN = MODE === "q1" ? [
   { k: "banhmi", n: "B\xE1nh m\xEC v\u1EC9a h\xE8", i: "\u{1F956}", cost: 15, xp: 4, cd: 3, msg: "Gi\xF2n r\u1EE5m, th\u01A1m ph\u1EE9c!" },
@@ -6202,32 +6718,31 @@ var FUN = MODE === "q1" ? [
 ];
 var TILL_MIN = 300;
 var BAIT = "moi";
-var L1 = {
-  // District 1
-  ground: "#d6d0bf",
-  bounds: { x0: -90, x1: 90, z0: -84, z1: 92 },
-  start: [0, -6],
-  box: { x0: -58, x1: 58, z0: -62, z1: 62 },
-  lots: [
-    ...[10, 18, 40, 48].map((x) => ({ x, z: -19 })),
-    ...[-36, -28, -20, -12, 10, 18, 26].map((x) => ({ x, z: 13 })),
-    ...[-58, -50, -42, -34, -26, -18, -10, 12, 20, 28, 36, 44, 52, 60].map((x) => ({ x, z: 39 }))
-  ]
+var KEY = MODE === "q1" ? "q1" : "vt";
+var MAP;
+try {
+  MAP = await loadMap(KEY);
+} catch (e) {
+  document.body.insertAdjacentHTML("beforeend", '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:700 18px sans-serif;background:#f3e6cc;z-index:99">Kh\xF4ng t\u1EA3i \u0111\u01B0\u1EE3c b\u1EA3n \u0111\u1ED3 \xB7 ki\u1EC3m tra m\u1EA1ng r\u1ED3i t\u1EA3i l\u1EA1i trang nh\xE9 \u{1F5FA}\uFE0F</div>');
+  throw e;
+}
+var FS = 0.42;
+var BOAT_IDS = Object.keys(BOAT);
+var MB = MAP.bounds;
+var LAY = {
+  ground: MODE === "q1" ? "#d8d0bc" : "#ddd4bf",
+  bounds: { x0: MB.x0 - 8, x1: MB.x1 + 8, z0: MB.z0 - 8, z1: MB.z1 + 8 },
+  start: MAP.start,
+  box: { x0: MB.x0 + 25, x1: MB.x1 - 25, z0: MB.z0 + 25, z1: MB.z1 - 25 },
+  lots: MODE === "q1" ? MAP.lots : MAP.stalls.map(([x, z]) => ({ x, z, stall: true })),
+  hotels: MAP.hotels || [],
+  berth: Object.fromEntries(BOAT_IDS.map((id, i) => [id, MAP.harbor ? MAP.harbor.berths[i] : MAP.start]))
 };
-var L2 = {
-  // the sea town
-  ground: "#e2d8bf",
-  bounds: { x0: -90, x1: 90, z0: -84, z1: 96 },
-  start: [-6, 16],
-  box: { x0: -58, x1: 58, z0: -34, z1: 64 },
-  lots: [-58, -50, -42, -34, -26, -18, -10, -2, 6, 14, 22].map((x) => ({ x, z: 12.6, stall: true })),
-  hotels: [-36, -6, 22].map((x) => ({ x, z: -3 })),
-  berth: { thung: [37.2, 35.5], ghe: [33.5, 43.5], tauca: [32.4, 51.5], taulon: [30.8, 60.5] }
-};
-var LAY = MODE === "q1" ? L1 : L2;
+var near = (list, x, z, r) => list.filter((p) => Math.hypot(p[0] - x, p[1] - z) < r);
 var ASPECT = innerWidth / Math.max(1, innerHeight);
 var PHONE = Math.min(innerWidth, innerHeight) < 600 || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
-var BASE_DIST = 54 * (ASPECT >= 1.45 ? 1 : ASPECT >= 1 ? 1.15 : ASPECT >= 0.7 ? 1.4 : 1.75);
+var BASE_DIST = 30 * (ASPECT >= 1.45 ? 1 : ASPECT >= 1 ? 1.15 : ASPECT >= 0.7 ? 1.4 : 1.75);
+var ZOOM = [BASE_DIST * 0.4, BASE_DIST * (MODE === "q1" ? 10 : 22)];
 try {
   await Promise.race([document.fonts.load('800 40px "Baloo 2"'), new Promise((r) => setTimeout(r, 2500))]);
 } catch {
@@ -6241,139 +6756,24 @@ var H = createHarness({
   autoOpen: false,
   roam: true,
   subject: LAY.start,
-  light: { leak: "#9a5a48", key: "#ffe0bc", fill: "#f4dcc8", shadowExtent: 50, mapSize: PHONE ? 2048 : 4096 },
-  lens: { maxBlur: 0, taps: 1, focusBand: 1, ramp: 1, nearGain: 0, farGain: 0, ao: PHONE ? 0.7 : 1.1 },
+  light: { leak: "#9a5a48", key: "#ffe0bc", fill: "#f4dcc8", shadowExtent: 70, mapSize: PHONE ? 2048 : 4096 },
+  lens: { maxBlur: 0, taps: 1, focusBand: 1, ramp: 1, nearGain: 0, farGain: 0, ao: PHONE ? 0.6 : 1 },
   maxPixelRatio: PHONE ? 1.5 : 2
 });
 var { THREE: THREE3 } = H;
+H.camera.far = 5e3;
+H.camera.updateProjectionMatrix();
 var A = createArt(H);
 var { pop, flat, building } = A;
-var D2 = draw2;
-var rect = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
-H.printGround(({ g, ppu, X, Z: ZZ, rnd, washes, torn }) => {
-  const box = (x0, z0, x1, z1, c) => {
-    g.fillStyle = c;
-    g.fillRect(X(x0), ZZ(z0), (x1 - x0) * ppu, (z1 - z0) * ppu);
-  };
-  const dashes = (z, x0, x1, c = "rgba(255,250,236,.9)", w = 0.2, step = 4) => {
-    g.strokeStyle = c;
-    g.lineWidth = w * ppu;
-    for (let x = x0; x < x1; x += step) {
-      g.beginPath();
-      g.moveTo(X(x), ZZ(z));
-      g.lineTo(X(x + step / 2), ZZ(z));
-      g.stroke();
-    }
-  };
-  const zebra = (x0, x1, z0, z1, vertical = false) => {
-    g.fillStyle = "rgba(255,250,236,.9)";
-    if (vertical) for (let z = z0; z < z1; z += 0.9) g.fillRect(X(x0), ZZ(z), (x1 - x0) * ppu, 0.45 * ppu);
-    else for (let x = x0; x < x1; x += 0.9) g.fillRect(X(x), ZZ(z0), 0.45 * ppu, (z1 - z0) * ppu);
-  };
-  const tiles = (x0, z0, x1, z1, c, s = 1.5) => {
-    for (let x = x0; x < x1; x += s) for (let z = z0; z < z1; z += s) {
-      g.fillStyle = rgba(rnd() < 0.5 ? c : shade(c, -0.05), 0.5);
-      g.fillRect(X(x) + 1, ZZ(z) + 1, s * ppu - 2, s * ppu - 2);
-    }
-  };
-  const water = (z0, z1, c0, c1) => {
-    const gr = g.createLinearGradient(0, ZZ(z0), 0, ZZ(z1));
-    gr.addColorStop(0, c0);
-    gr.addColorStop(1, c1);
-    g.fillStyle = gr;
-    g.fillRect(X(-90), ZZ(z0), 180 * ppu, (z1 - z0) * ppu);
-  };
-  if (MODE === "q1") {
-    washes(["#d0cab8", "#dcd6c4", "#cfc8b4"]);
-    water(-84, -52, "#6f98aa", "#8fb4c0");
-    torn(rect(-92, -86, 92, -70), "#a9b98a");
-    g.strokeStyle = "rgba(255,255,255,.35)";
-    g.lineWidth = 0.15 * ppu;
-    for (let k = 0; k < 90; k++) {
-      const x = -88 + rnd() * 176, z = -69 + rnd() * 16;
-      g.beginPath();
-      g.moveTo(X(x), ZZ(z));
-      g.lineTo(X(x + 1.5 + rnd() * 2), ZZ(z));
-      g.stroke();
-    }
-    torn(rect(-92, -52.4, 92, -42), "#e6dcc6");
-    tiles(-90, -52, 90, -42, "#e9e0cc", 2);
-    torn(rect(-33, -60, -27, -52), "#b98a5a");
-    box(-90, -42, 90, -36, "#8a8680");
-    dashes(-39, -90, 90);
-    torn(rect(-92, -19, 92, -4), "#efe4cc");
-    tiles(-90, -19, 90, -4, "#efe4cc", 2.2);
-    for (const [x0, x1] of [[-62, -7], [7, 62]]) {
-      torn(rect(x0, -12.4, x1, -10.6), "#9cb87a");
-    }
-    g.fillStyle = "#cfe3e6";
-    g.beginPath();
-    g.ellipse(X(0), ZZ(-11.5), 4.6 * ppu, 4.6 * ppu, 0, 0, 7);
-    g.fill();
-    g.strokeStyle = "#d9c6a6";
-    g.lineWidth = 0.6 * ppu;
-    g.stroke();
-    box(-90, 14, 90, 22, "#8a8680");
-    dashes(18, -90, 90);
-    for (const [z0, z1] of [[-42, -19], [-4, 46]]) {
-      box(-2, z0, 4, z1, "#8a8680");
-      g.strokeStyle = "rgba(255,250,236,.9)";
-      g.lineWidth = 0.2 * ppu;
-      for (let z = z0 + 2; z < z1 - 2; z += 4) {
-        g.beginPath();
-        g.moveTo(X(1), ZZ(z));
-        g.lineTo(X(1), ZZ(z + 2));
-        g.stroke();
-      }
-    }
-    box(-90, 40, 90, 46, "#7a7670");
-    dashes(43, -90, 90, "rgba(255,240,200,.6)", 0.15, 3);
-    torn(rect(-92, 46.5, 92, 96), "#b7c98e");
-    washes(["#a9bf82", "#c2d29a"], { scales: [[30, 60, 160, 0.25]] });
-    for (const z of [54, 64]) torn(rect(-80, z - 1, 80, z + 1), "#e6d8bd");
-    for (const x of [-40, 0, 40]) torn(rect(x - 1, 46.5, x + 1, 90), "#e6d8bd");
-    zebra(-2, 4, -20.6, -19, true);
-    zebra(-2, 4, -4, -2.4, true);
-    zebra(-2, 4, 12.4, 14, true);
-    zebra(-2, 4, 22, 23.6, true);
-    zebra(-2, 4, -43.6, -42, true);
-    zebra(-2, 4, 46, 47.6, true);
-    zebra(-7, -2, 14, 22);
-    zebra(4, 9, 14, 22);
-  } else {
-    washes(["#dcd4c0", "#e4dcc8", "#d6cebc"]);
-    torn(rect(-92, -86, 92, -40), "#a9b98a");
-    washes(["#9fb582", "#b4c490"], { scales: [[30, 60, 200, 0.25]] });
-    torn(rect(-92, -0.4, 92, 8), "#8a8680");
-    dashes(4.2, -90, 90);
-    torn(rect(-92, 8, 34, 14.2), "#e6d2b0");
-    tiles(-90, 8, 34, 14, "#e9d8b8", 1.6);
-    torn(rect(-92, 14, 34, 31), "#f1dfa8");
-    torn(rect(-92, 26.5, 34, 31), "#e0cc92");
-    for (let k = 0; k < 400; k++) {
-      g.fillStyle = rgba(rnd() < 0.5 ? "#e6d29a" : "#fbefc8", 0.6);
-      g.fillRect(X(-88 + rnd() * 120), ZZ(15 + rnd() * 11), 2, 2);
-    }
-    torn(rect(33, 8, 92, 31), "#cfc9bd");
-    tiles(34, 8, 90, 30, "#d6d0c4", 2.5);
-    water(30.5, 96, "#8fd6d2", "#3f86ae");
-    g.strokeStyle = "rgba(255,255,255,.4)";
-    g.lineWidth = 0.18 * ppu;
-    for (let k = 0; k < 160; k++) {
-      const x = -88 + rnd() * 176, z = 32 + rnd() * 62;
-      g.beginPath();
-      g.moveTo(X(x), ZZ(z));
-      g.quadraticCurveTo(X(x + 1), ZZ(z - 0.3), X(x + 2.2), ZZ(z));
-      g.stroke();
-    }
-    torn(rect(-92, 29.6, 34, 31.2), "rgba(255,255,255,.85)");
-    torn(rect(-92, 16, -66, 48), "#b8ae9c");
-    torn(rect(-92, 20, -72, 44), "#a89e8c");
-    g.fillStyle = "rgba(30,60,80,.22)";
-    g.fillRect(X(39.4), ZZ(31), 7.6 * ppu, 36 * ppu);
-    g.fillRect(X(36), ZZ(63), 21 * ppu, 6 * ppu);
-  }
-}, { ppu: 12 });
+printMap(H, MAP, MODE === "q1" ? { ppu: PHONE ? 4 : 6, maxPx: PHONE ? 24e6 : 6e7 } : { ppu: PHONE ? 2.4 : 4, maxPx: PHONE ? 24e6 : 5e7 });
+var CITY = buildCity(H, MAP);
+var lotByB = /* @__PURE__ */ new Map();
+var hotelByB = /* @__PURE__ */ new Map();
+var lmByB = /* @__PURE__ */ new Map();
+if (MODE === "q1") LAY.lots.forEach((L, i) => lotByB.set(L.b, i));
+LAY.hotels.forEach((L, i) => hotelByB.set(L.b, i));
+for (const l of MAP.lms) if (l.b !== void 0) lmByB.set(l.b, l.k);
+var LM_ACT = { nhahat: { act: "kich" }, bitexco: { act: "sky" }, cc42: { act: "cafe" }, benthanh: { market: "bt" }, majestic: { act: "thuyen" } };
 var ents = [];
 var ent = (kind, x, z, build, extra = {}) => {
   const e = { kind, x, z, build, hs: null, built: false, ...extra };
@@ -6403,22 +6803,23 @@ function dropEnt(e) {
 var pending = [];
 var scanN = 0;
 function manage() {
+  const far = cam.dist > BASE_DIST * 2.6;
   if (scanN++ % 6 === 0) pending = ents.filter((e) => {
     if (e.built) return false;
     const p = ndc(e.x, e.z, 0);
-    return Math.abs(p.x) < 1.7 && p.y > -1.8 && p.y < 1.6 && p.z < 1;
+    return Math.abs(p.x) < 1.5 && p.y > -1.6 && p.y < 1.5 && p.z < 1;
   }).sort((a, b) => Math.hypot(a.x - cam.x, a.z - cam.z) - Math.hypot(b.x - cam.x, b.z - cam.z));
   const t0 = performance.now();
-  while (pending.length && performance.now() - t0 < 9) {
+  while (pending.length && performance.now() - t0 < 8) {
     const e = pending.shift();
     if (!e.built) buildEnt(e);
   }
   for (const e of ents) {
     if (!e.built) continue;
-    const p = ndc(e.x, e.z, 0.3), ax = Math.abs(p.x), big = e.tall ? 0.5 : 0;
-    if (p.z < 1 && ax < 0.95 + big && p.y > -0.95 && p.y < 0.92 + big) e.seen = true;
-    else if (p.z >= 1 || ax > 1.05 + big || p.y < -1.05 || p.y > 1 + big) e.seen = false;
-    const ok = e.want ? e.want() : true;
+    const p = ndc(e.x, e.z, 0.3), ax = Math.abs(p.x);
+    if (p.z < 1 && ax < 0.98 && p.y > -0.98 && p.y < 0.98) e.seen = true;
+    else if (p.z >= 1 || ax > 1.08 || p.y < -1.08 || p.y > 1.08) e.seen = false;
+    const ok = (e.want ? e.want() : true) && (!far || e.big);
     for (const h of e.hs) {
       const want = !!e.seen && ok;
       if (want !== h._want) {
@@ -6426,7 +6827,7 @@ function manage() {
         if (want) h.group.visible = true;
         H.fold(h, want, want ? 0.05 + Math.random() * 0.25 : Math.random() * 0.12);
       }
-      if (!ok && h.p < 0.03 && h.group.visible) h.group.visible = false;
+      if (!want && h.p < 0.03 && h.group.visible) h.group.visible = false;
     }
   }
 }
@@ -6438,51 +6839,34 @@ var posOf = (e, x, z) => {
     h.group.position.z = z;
   }
 };
-var card = (key, mk, x, z, o = {}) => ent(o.kind || "deco", x, z, () => ({ hs: [pop(key, mk, { x, z, yaw: 0, scale: o.scale || 1, sway: o.sway || 0, cross: o.cross })] }), o.extra || {});
-var land = (kind, spec, x, zf, o = {}) => ent(kind, x, zf - 2, () => {
-  const b = building(spec, x, zf, o.scale || 1);
-  return { hs: [b.h], glows: b.glows, flats: o.yard ? [flat(o.yard[0], o.yard[1], o.yard[2] || "#e2d6bc", x, zf - o.yard[1] + 1, "yard" + o.yard.join())] : [] };
-}, { tall: (Array.isArray(spec) ? 12 : spec.h) > 9, lit: Math.random() < 0.7, ...o.extra || {} });
-var PASTEL = ["#f2d27a", "#f6c9c0", "#cfe3c8", "#cfdcef", "#f4e3c8", "#e8d0ec", "#f6dcb0", "#d8ece6"];
+var card = (key, mk, x, z, o = {}) => ent(o.kind || "deco", x, z, () => ({ hs: [pop(key, mk, { x, z, yaw: 0, scale: (o.scale || 1) * FS, sway: o.sway || 0, cross: o.cross })] }), { big: !!o.big, ...o.extra || {} });
 var lotState = (i) => C.lots[i] || null;
-var shopSpec = (i, st) => {
-  const base = { w: 5.6, d: 6, wall: PASTEL[i % PASTEL.length], trim: "#fbf6ea", roof: "flat", shop: true, balcony: i % 3 !== 1, plants: i % 2 === 0, cols: 2 };
-  if (!st) return { ...base, h: 7.5, floors: 3, shutter: true, sign: "M\u1EB6T B\u1EB0NG", signC: "#fbf1dc" };
-  const b = BIZ[st.t], fl = 2 + st.lv;
-  return { ...base, h: fl * 2.5, floors: fl, sign: b.sign, signC: b.c, signInk: b.ink || "#3b2618", awning: b.c, neon: b.neon, goods: goodsDraw(b.c) };
-};
-var goodsDraw = (c) => (g, ink, x, y, w, h) => {
-  for (let r = 0; r < 2; r++) {
-    g.fillStyle = ink(shade(c, -0.2), "print");
-    D2.rect(g, x, y + h * (0.3 + r * 0.4), w, 0.05);
-    for (let k = 0; k < 4; k++) {
-      g.fillStyle = ink(["#e86f8a", "#f2c46a", "#6fbf73", "#6f9ad8"][(k + r) % 4], "print");
-      D2.ell(g, x + 0.3 + k * (w - 0.6) / 3, y + h * (0.3 + r * 0.4) + 0.18, 0.13, 0.15);
-    }
-  }
-};
-var hotelSpec = (i, st) => {
-  const lv = st ? st.lv : 0, wall = ["#f4efe6", "#f6e6d0", "#e8f0f4"][i % 3];
-  if (lv === 1) return { w: 8, d: 7, h: 7.5, floors: 3, wall, trim: "#3f7fa8", roof: "gable", rh: 2.2, roofC: "#3f7fa8", balcony: true, sign: "NH\xC0 NGH\u1EC8", signC: "#fbf1dc", cols: 4 };
-  if (lv === 2) return { w: 8.6, d: 7.5, h: 12.5, floors: 5, wall, trim: "#c9a85a", roof: "flat", balcony: true, plants: true, sign: "KH\xC1CH S\u1EA0N", signC: "#3f7fa8", signInk: "#fbf6ea", cols: 4, shop: true, awning: "#3f7fa8" };
-  return { w: 9.2, d: 8, h: 19, floors: 8, wall: "#fbf6ea", trim: "#c9a85a", roof: "flat", balcony: true, sign: "RESORT 5 SAO", signC: "#c9a85a", signInk: "#fbf6ea", cols: 5, shop: true, awning: "#c9a85a", neon: true };
-};
+var out = (L, d) => [L.x + Math.sin(L.yaw || 0) * d, L.z + Math.cos(L.yaw || 0) * d];
 var lotEnts = [];
 function lotEnt(i) {
   const L = LAY.lots[i], st = lotState(i);
-  if (MODE === "q1") return land("lot", shopSpec(i, st), L.x, L.z, { extra: { lot: i, neon: st && BIZ[st.t].neon } });
-  if (!st) return ent("lot", L.x, L.z, () => ({ hs: [pop("rent", A.sign("CHO THU\xCA QU\u1EA6Y", "#fbf1dc", "#c9483a", 3.6), { x: L.x, z: L.z, yaw: 0, scale: 0.9 })], flats: [flat(5.2, 3.4, "#e9dcbc", L.x, L.z - 3, "stallpad")] }), { lot: i });
+  if (MODE === "q1") {
+    const b = st && BIZ[st.t];
+    CITY.tint(L.b, b ? shade(b.c, 0.5) : null);
+    const [x, z] = out(L, 1.2);
+    if (!b) return ent("lot", x, z, () => ({ hs: [pop("rent", A.sign("CHO THU\xCA M\u1EB6T B\u1EB0NG", "#fbf1dc", "#c9483a", 4.2), { x, z, yaw: 0, scale: FS * 3.2 })] }), { lot: i, big: true });
+    return ent("lot", x, z, () => ({ hs: [pop("sg-" + st.t, A.sign(b.sign, b.c, b.ink || "#3b2618", 3.8), { x, z, yaw: 0, scale: FS * (2.8 + st.lv * 0.4) }), pop(`p-shop${i % 14}`, A.person(i % 14, "shop"), { x: x + 1.6, z: z + 0.6, yaw: 0, scale: FS })] }), { lot: i, big: true, neon: b.neon, lit: true });
+  }
+  if (!st) return ent("lot", L.x, L.z, () => ({ hs: [pop("rent", A.sign("CHO THU\xCA QU\u1EA6Y", "#fbf1dc", "#c9483a", 3.6), { x: L.x, z: L.z, yaw: 0, scale: FS * 2.6 })] }), { lot: i, big: true });
   const s = STALL[st.t];
-  return ent("lot", L.x, L.z, () => ({ hs: [pop("stall-" + st.t, A.stallPiece(s), { x: L.x, z: L.z, yaw: 0, scale: 1.05 + st.lv * 0.12 }), pop("p-vendor" + i, A.person(300 + i, "walk"), { x: L.x + 1.1, z: L.z - 1.2, yaw: 0, scale: 0.8 })], flats: [flat(5.2, 3.4, "#e9dcbc", L.x, L.z - 3, "stallpad")] }), { lot: i });
+  return ent("lot", L.x, L.z, () => ({ hs: [pop("stall-" + st.t, A.stallPiece(s), { x: L.x, z: L.z, yaw: 0, scale: FS * (2.4 + st.lv * 0.3) }), pop("p-vendor" + i, A.person(300 + i, "walk"), { x: L.x + 1.2, z: L.z + 0.4, yaw: 0, scale: FS })] }), { lot: i, big: true });
 }
 LAY.lots.forEach((_, i) => lotEnts.push(lotEnt(i)));
 var hotelEnts = [];
+var HOTEL_C = ["#f6dcc0", "#e8f0f6", "#fbf3dc"];
 function hotelEnt(i) {
-  const L = LAY.hotels[i], st = C.lots["h" + i];
-  if (!st) return ent("hotel", L.x, L.z - 3, () => ({ hs: [pop("hotelsign", A.sign("\u0110\u1EA4T X\xC2Y KH\xC1CH S\u1EA0N", "#fbf1dc", "#3f7fa8", 4.4), { x: L.x, z: L.z, yaw: 0, scale: 1 }), pop("fence9", A.posts(6, 8.4), { x: L.x, z: L.z - 7, yaw: 0, scale: 1 })], flats: [flat(9, 7.5, "#d9cdb0", L.x, L.z - 7.5, "hotelpad")] }), { hotel: i });
-  return land("hotel", hotelSpec(i, st), L.x, L.z, { extra: { hotel: i, neon: st.lv === 3 } });
+  const L = LAY.hotels[i], st = C.lots["h" + i], [x, z] = out(L, 1.4);
+  CITY.tint(L.b, st ? HOTEL_C[st.lv - 1] : null);
+  if (!st) return ent("hotel", x, z, () => ({ hs: [pop("hotelsign", A.sign("\u0110\u1EA4T X\xC2Y KH\xC1CH S\u1EA0N", "#fbf1dc", "#3f7fa8", 4.4), { x, z, yaw: 0, scale: FS * 3.4 })] }), { hotel: i, big: true });
+  const txt = ["NH\xC0 NGH\u1EC8", "KH\xC1CH S\u1EA0N \u2605\u2605\u2605", "RESORT \u2605\u2605\u2605\u2605\u2605"][st.lv - 1];
+  return ent("hotel", x, z, () => ({ hs: [pop("hsg" + st.lv, A.sign(txt, ["#fbf1dc", "#3f7fa8", "#c9a85a"][st.lv - 1], st.lv === 1 ? "#3f7fa8" : "#fbf6ea", 4.4), { x, z, yaw: 0, scale: FS * (3.2 + st.lv * 0.4) })] }), { hotel: i, big: true, neon: st.lv === 3, lit: true });
 }
-if (MODE === "sea") LAY.hotels.forEach((_, i) => hotelEnts.push(hotelEnt(i)));
+LAY.hotels.forEach((_, i) => hotelEnts.push(hotelEnt(i)));
 function rebuildLot(i) {
   dropEnt(lotEnts[i]);
   lotEnts[i] = lotEnt(i);
@@ -6494,162 +6878,126 @@ function rebuildHotel(i) {
 var walkers = [];
 var movers = [];
 var boats = {};
-function walkerIn(r, seed, kind = "walk", o = {}) {
-  const x = r[0] + Math.random() * (r[2] - r[0]), z = r[1] + Math.random() * (r[3] - r[1]);
-  const e = ent("walker", x, z, () => ({ hs: [pop(`p${kind}${seed % 14}`, A.person(seed % 14 + (kind === "swim" ? 40 : 0), kind), { x: e.x, z: e.z, yaw: 0, scale: kind === "swim" ? 0.85 : 0.82 })] }), { r, tx: x, tz: z, wait: Math.random() * 4, sp: (kind === "swim" ? 0.5 : 1.2) + Math.random() * 0.6, k: seed, swim: kind === "swim", still: !!o.still, want: o.want });
+var W = MAP.spots;
+function walker(pool, seed, kind = "walk", o = {}) {
+  if (!pool.length) return null;
+  const [x, z] = pool[Math.floor(Math.random() * pool.length)];
+  const e = ent("walker", x, z, () => ({ hs: [pop(`p${kind}${seed % 14}`, A.person(seed % 14 + (kind === "swim" ? 40 : 0), kind), { x: e.x, z: e.z, yaw: 0, scale: FS })] }), { pool, home: [x, z], tx: x, tz: z, wait: Math.random() * 4, sp: ((kind === "swim" ? 0.5 : 1.2) + Math.random() * 0.6) / 3, k: seed, swim: kind === "swim", want: o.want });
   walkers.push(e);
   return e;
 }
+function nextSpot(e) {
+  for (let k = 0; k < 14; k++) {
+    const p = e.pool[Math.floor(Math.random() * e.pool.length)];
+    if (Math.hypot(p[0] - e.x, p[1] - e.z) < 14) return p;
+  }
+  return Math.hypot(e.home[0] - e.x, e.home[1] - e.z) < 30 ? e.home : [e.x + (Math.random() - 0.5) * 4, e.z + (Math.random() - 0.5) * 4];
+}
+var [SX, SZ] = LAY.start;
 if (MODE === "q1") {
-  land("far", { w: 6, d: 6, h: 34, glass: true, wall: "#9cc0d6", trim: "#dfe8ee", roof: "pyramid", rh: 5, roofC: "#b9d4e2" }, -52, -72);
-  land("far", { w: 6, d: 5, h: 16, glass: true, wall: "#a9c4d0", trim: "#e8eef0", roof: "flat" }, -36, -73);
-  land("far", { w: 7, d: 5, h: 12, wall: "#f2ece0", trim: "#c9b8a0", roof: "flat", balcony: true, cols: 4 }, 20, -73);
-  land("far", { w: 6, d: 5, h: 19, glass: true, wall: "#8fb4c8", trim: "#e8eef0", roof: "flat" }, 44, -73);
-  for (const x of [-72, -20, 0, 6, 32, 62, 76]) card("tree" + Math.abs(x) % 3, A.TREES[Math.abs(x) % 3], x, -74, { scale: 1.2 });
-  for (const [k, x] of [[0, 14], [1, 21], [2, 28], [3, 35], [4, 42]]) card("fishstall", A.fishStall, x, -45, { kind: "fishmarket", scale: 1.1 });
-  card("fishsign", A.sign("CH\u1EE2 C\xC1 B\u1EBEN B\u1EA0CH \u0110\u1EB0NG", "#3f7fa8", "#fbf6ea", 5.2), 28, -48.5, { kind: "fishmarket" });
-  card("ferrysign", A.sign("B\u1EBEN T\xC0U DU L\u1ECACH", "#fbf1dc", "#3f7fa8", 4), -30, -50, { kind: "pier" });
-  card("posts6", A.posts(4, 6), -30, -59, { kind: "pier" });
-  for (let x = -84; x <= 84; x += 9) if (Math.abs(x - 28) > 16 && Math.abs(x + 30) > 4) card("tree" + Math.abs(x) % 3, A.TREES[Math.abs(x) % 3], x, -47, { scale: 1, sway: 0.4 });
-  for (let x = -80; x <= 80; x += 16) card("lamp", A.lamp, x + 4, -43);
-  land("mark", [
-    { o: { w: 13, d: 6, h: 5.2, floors: 2, wall: "#f2d98a", trim: "#fbf6ea", roof: "gable", rh: 2.2, roofC: "#c9483a", arches: true, shutters: "#6f9a72", cols: 6 }, x: 0, z: 0 },
-    { o: { w: 2.8, d: 2.8, h: 9.5, floors: 3, wall: "#f2d98a", trim: "#fbf6ea", roof: "pyramid", rh: 2.6, roofC: "#5a6a7a", clock: true, cols: 1, arches: true }, x: 0, z: 0.8 }
-  ], -56, -19, { extra: { info: "uy" } });
-  land("mark", { w: 10, d: 7, h: 6.6, floors: 2, wall: "#f4ecd8", trim: "#d9c29a", roof: "flat", arches: true, cols: 5, doorW: 2.2, sign: "NH\xC0 H\xC1T TH\xC0NH PH\u1ED0", signC: "#fbf6ea", signY: 5.4, extra: (g, ink) => {
-    g.fillStyle = ink("#e6d6b4", "print");
-    D2.ell(g, 0, 2.2, 2.2, 2.2);
-    g.fillStyle = ink("#f4ecd8", "print");
-    D2.ell(g, 0, 2.2, 1.9, 1.9);
-  } }, -38, -19, { extra: { act: "kich" } });
-  land("mark", { w: 8, d: 6, h: 14, floors: 9, wall: "#e8e2d6", trim: "#fbf6ea", roof: "flat", balcony: true, plants: true, cols: 3, tint: ["#f6d3da", "#d6e8d0", "#f2e2b8", "#d6e0f0", "#f6dcc0", "#e8d0ec"], sign: "CHUNG C\u01AF C\xC0 PH\xCA", signC: "#3b2618", signInk: "#f6c64a", signY: 1.1 }, -24, -19, { extra: { act: "cafe", neon: true } });
-  land("mark", { w: 8, d: 7, h: 9.5, floors: 5, wall: "#f4efe6", trim: "#c9a85a", roof: "flat", balcony: true, cols: 4, shop: true, sign: "KH\xC1CH S\u1EA0N HOA H\u1ED2NG", signC: "#c9a85a", signInk: "#fbf6ea", awning: "#c9a85a" }, -12, -19);
-  land("mark", [
-    { o: { w: 5, d: 5, h: 19, glass: true, wall: "#8fb8d0", trim: "#e8eef0", roof: "pyramid", rh: 3.4, roofC: "#a9cbe0" }, x: 0, z: 0 },
-    { o: { w: 4.6, d: 3, h: 0.6, wall: "#d9dde0", trim: "#c8ccd2", roof: "flat", blind: true, cols: 1 }, x: 0, z: 2.4, y: 13.5 }
-  ], 30, -19, { extra: { act: "sky" } });
-  land("mark", { w: 8, d: 6, h: 7.4, floors: 4, wall: "#f6efe0", trim: "#d9c29a", roof: "flat", arches: true, balcony: true, cols: 4, sign: "KH\xC1CH S\u1EA0N B\u1EBEN S\xD4NG", signC: "#fbf6ea", signY: 6.6 }, 60, -19);
-  card("fountain", A.fountain, 0, -10.5, { kind: "fun", scale: 1, extra: { act: "dao" } });
-  for (let x = -58; x <= 58; x += 8) if (Math.abs(x) > 8) {
-    card("flowers", A.flowers, x, -11, {});
-    if (x % 16 === 6 || x % 16 === -10) card("lamp", A.lamp, x + 4, -11.3);
+  const core = near(W.walk, SX, SZ, 170), all = W.walk;
+  for (let k = 0; k < 70; k++) walker(core, k, ["walk", "shop", "drink"][k % 3]);
+  for (let k = 0; k < 50; k++) walker(all, 100 + k, ["walk", "shop", "drink"][k % 3]);
+  card("guitar", A.person(7, "guitar"), SX + 3, SZ + 2, { extra: { act: "dao" } });
+  card("xichlo", A.xichlo, SX - 8, SZ + 6, {});
+  let n = 0;
+  for (const r of MAP.roads) if (r.c === "pedestrian") for (let i = 0; i + 3 < r.p.length && n < 160; i += 2) {
+    const x = r.p[i], z = r.p[i + 1];
+    if (n++ % 2 === 0) card("lamp", A.lamp, x, z, { scale: 1.6 });
   }
-  for (let x = -60; x <= 60; x += 12) if (Math.abs(x) > 6) card("tree2", A.TREES[2], x + 2, -4.6, { sway: 0.4 });
-  card("guitar", A.person(7, "guitar"), 7, -7, { scale: 0.85 });
-  for (let k = 0; k < 18; k++) walkerIn([-60, -17, 60, -5.5], k, ["walk", "shop", "drink"][k % 3]);
-  land("mark", [
-    { o: { w: 16, d: 8, h: 3.8, floors: 1, wall: "#efe2c4", trim: "#c9b08a", roof: "gable", rh: 2.4, roofC: "#7a6a5a", arches: true, cols: 8 }, x: 0, z: 0 },
-    { o: { w: 3.2, d: 3, h: 7.6, floors: 2, wall: "#efe2c4", trim: "#c9b08a", roof: "pyramid", rh: 2.2, roofC: "#7a6a5a", clock: true, cols: 1, arches: true, doorW: 1.8 }, x: 0, z: 0.9 }
-  ], -50, 13, { extra: { market: "bt" } });
-  card("btsign", A.sign("CH\u1EE2 B\u1EBEN TH\xC0NH", "#c9483a", "#fbf6ea", 4.4), -50, 15.4, { kind: "market", extra: { market: "bt" } });
-  land("mark", [
-    { o: { w: 12, d: 7, h: 5.6, floors: 2, wall: "#ecc66a", trim: "#fbf6ea", roof: "gable", rh: 1.9, roofC: "#8a6a5a", arches: true, shutters: "#6f9a72", cols: 6 }, x: 0, z: 0 },
-    { o: { w: 4.2, d: 1.2, h: 7.2, floors: 2, wall: "#ecc66a", trim: "#fbf6ea", roof: "flat", clock: true, cols: 1, doorW: 1.6, arches: true, sign: "B\u01AFU \u0110I\u1EC6N", signC: "#fbf6ea", signY: 4.6 }, x: 0, z: 0.4 }
-  ], 40, 13, { extra: { info: "bd" } });
-  land("mark", [
-    { o: { w: 6, d: 9, h: 5, floors: 2, wall: "#c0634a", brick: true, trim: "#efe2c4", roof: "gable", rh: 2.8, roofC: "#6a6a72", arches: true, cols: 3, doorW: 1.4 }, x: 0, z: 0 },
-    { o: { w: 2.3, d: 2.3, h: 10.5, floors: 4, wall: "#c0634a", brick: true, trim: "#efe2c4", roof: "pyramid", rh: 4.2, roofC: "#5a6a7a", arches: true, cols: 1, blind: true }, x: -3.9, z: 0.5 },
-    { o: { w: 2.3, d: 2.3, h: 10.5, floors: 4, wall: "#c0634a", brick: true, trim: "#efe2c4", roof: "pyramid", rh: 4.2, roofC: "#5a6a7a", arches: true, cols: 1, blind: true }, x: 3.9, z: 0.5 }
-  ], 57, 13, { extra: { info: "nt" } });
-  card("statue", A.statue, 57, 16, {});
-  for (let x = -84; x <= 84; x += 10) if (Math.abs(x - 1) > 5) card("lamp", A.lamp, x, 23);
-  for (let k = 0; k < 10; k++) walkerIn([-62, 46.6, 62, 48.4], 20 + k, k % 2 ? "drink" : "walk");
-  card("xichlo", A.xichlo, -64, 17.2, {});
-  for (let gz = 52; gz <= 90; gz += 6) for (let gx = -84; gx <= 84; gx += 7) {
-    const r = rng(gx * 31 + gz * 7 + 3);
-    if (r() < 0.45 || Math.abs(gz - 54) < 2.5 || Math.abs(gz - 64) < 2.5 || [-40, 0, 40].some((x) => Math.abs(gx - x) < 2.5)) continue;
-    card("tree" + Math.abs(gx) % 3, A.TREES[Math.abs(gx) % 3], gx + (r() - 0.5) * 2, gz + (r() - 0.5) * 2, { scale: 1 + r() * 0.3, sway: 0.5 });
-  }
-  for (let x = -70; x <= 70; x += 14) card("bench", A.bench, x + 5, 55.6);
-  card("kite", A.kite, 18, 60, {});
-  for (let k = 0; k < 8; k++) walkerIn([-60, 53, 60, 65], 40 + k, "walk");
-  card("parksign", A.sign("C\xD4NG VI\xCAN", "#6f9a72", "#fbf6ea", 3), -20, 50.5, {});
-  const LANES = [[-40.3, 1], [-37.6, -1], [16.6, 1], [19.6, -1]], MOTO_LANES = [...LANES, [43.2, 1], [44.4, -1]];
-  for (let k = 0; k < 14; k++) mover("moto", MOTO_LANES[k % MOTO_LANES.length], k);
-  for (let k = 0; k < 4; k++) mover("taxi", LANES[k % 4], k, ["#f6c64a", "#fbf6ea", "#6fbf73", "#2f9a5a"][k]);
-  mover("bus", LANES[2], 9, "#2f9a5a");
-  mover("cruise", [-61, 1], 0);
-  mover("cruise", [-56, -1], 1);
+  MAP.fish.forEach(([x, z], k) => card("fishstall", A.fishStall, x, z, { kind: "fishmarket", scale: 1.4, big: k === 0 }));
+  if (MAP.fish.length) card("fishsign", A.sign("CH\u1EE2 C\xC1 B\u1EBEN B\u1EA0CH \u0110\u1EB0NG", "#3f7fa8", "#fbf6ea", 5.2), MAP.fish[0][0], MAP.fish[0][1] + 2, { kind: "fishmarket", scale: 3, big: true });
 } else {
-  card("hills0", A.hills(3, "#8fae7a", "#a9c48e"), -40, -52, { scale: 1.6 });
-  card("hills1", A.hills(9, "#7f9e6f", "#9fba84"), 22, -56, { scale: 1.8 });
-  card("hills2", A.hills(17, "#94b27e", "#b0c890"), 64, -50, { scale: 1.3 });
-  [[-52, -20, 18, "#f6e6d0"], [-30, -20, 22, "#e8f0f4"], [-8, -20, 15, "#fbf6ea"], [14, -20, 24, "#f2dcc8"], [36, -22, 17, "#e8eef6"], [58, -22, 12, "#f6efe0"]].forEach(([x, z, h, wall], k) => land("far", { w: 8 + k % 2, d: 6, h, floors: Math.round(h / 2.5), wall, trim: k % 2 ? "#3f7fa8" : "#c9a85a", roof: "flat", balcony: true, cols: 4, glass: k === 3 }, x, z));
-  land("mark", { w: 8, d: 6, h: 4.4, floors: 2, wall: "#f4efe6", trim: "#3f7fa8", roof: "gable", rh: 2.2, roofC: "#3f7fa8", shop: true, sign: "H\u1EA2I S\u1EA2N T\u01AF\u01A0I S\u1ED0NG", signC: "#3f7fa8", signInk: "#fbf6ea", awning: "#3f7fa8", cols: 3 }, -58, -3, { extra: { act: "haisan" } });
-  land("mark", { w: 7, d: 6, h: 14, floors: 6, wall: "#fbf6ea", trim: "#3f7fa8", roof: "flat", balcony: true, plants: true, sign: "KH\xC1CH S\u1EA0N BI\u1EC2N XANH", signC: "#3f7fa8", signInk: "#fbf6ea", cols: 3, shop: true, awning: "#3f7fa8" }, -22, -3);
-  land("mark", { w: 6.4, d: 5, h: 4.6, floors: 2, wall: "#f6dcb0", trim: "#fbf6ea", roof: "gable", rh: 2, roofC: "#c9483a", shop: true, sign: "C\xC0 PH\xCA BI\u1EC2N", signC: "#6a4232", signInk: "#fbf1dc", awning: "#e8a040", cols: 2 }, 8, -3, { extra: { act: "dua" } });
-  for (let x = -86; x <= 32; x += 8) {
-    card("palm" + (x & 3), A.palm(x & 3), x + 2, 9.4, { scale: 1.1, sway: 0.6 });
-    if (x % 16 === 0) card("lamp", A.lamp, x - 2, 9);
+  const HX = MAP.stalls.reduce((a, p) => a + p[0], 0) / Math.max(1, MAP.stalls.length) || SX, HZ = MAP.stalls.reduce((a, p) => a + p[1], 0) / Math.max(1, MAP.stalls.length) || SZ;
+  const beach = near(W.beach, HX, HZ, 75), swim = near(W.swim, HX, HZ, 110), prom = near(W.walk, HX, HZ, 200);
+  for (let k = 0; k < 48; k++) walker(beach, 60 + k, ["walk", "coconut", "walk", "drink"][k % 4], { want: () => k < 10 + tourists() * 0.8 });
+  for (let k = 0; k < 3; k++) walker(beach, 80 + k, "vendor");
+  for (let k = 0; k < 36; k++) walker(swim, 90 + k, "swim", { want: () => k < 6 + tourists() * 0.7 });
+  for (let k = 0; k < 30; k++) walker(prom, 120 + k, ["shop", "walk", "drink"][k % 3], { want: () => k < 8 + tourists() * 0.4 });
+  for (let k = 0; k < 40; k++) walker(W.walk, 160 + k, ["walk", "shop"][k % 2]);
+  const ub = beach.slice(0, 44);
+  ub.forEach(([x, z], k) => {
+    const cols = [["#e8523a", "#fbf6ea"], ["#3f7fa8", "#fbf6ea"], ["#f2c46a", "#e8823e"], ["#6fbf73", "#fbf6ea"]][k % 4];
+    card("umb" + k % 4 + (k % 3 ? "w" : ""), A.umbrella(cols[0], cols[1], k % 3 ? ["#f2c08a", "#d9d4cc", "#9a8a7a"][k % 3] : null), x, z, { scale: 1.7, extra: { want: () => k < 8 + tourists() * 0.75 } });
+  });
+  if (beach.length) {
+    card("lifeguard", A.lifeguard, ...beach[0], { scale: 1.3 });
+    card("volley", A.volley, ...beach[Math.floor(beach.length / 2)], { scale: 1.2 });
   }
-  for (let x = -84; x <= 30; x += 11) card("palm" + (x + 1 & 3), A.palm(x + 1 & 3), x, 15.8, { scale: 1.2, sway: 0.6 });
-  let u = 0;
-  for (const z of [19.5, 23.5]) for (let x = -60; x <= 26; x += 7.5) {
-    const k = u++, cols = [["#e8523a", "#fbf6ea"], ["#3f7fa8", "#fbf6ea"], ["#f2c46a", "#e8823e"], ["#6fbf73", "#fbf6ea"]][k % 4];
-    card("umb" + k % 4 + (k % 3 ? "w" : ""), A.umbrella(cols[0], cols[1], k % 3 ? ["#f2c08a", "#d9d4cc", "#9a8a7a"][k % 3] : null), x + (z > 20 ? 3 : 0), z, { extra: { want: () => k < tourists() / 2 } });
+  swim.filter((_, i) => i % 9 === 0).slice(0, 8).forEach(([x, z], k) => card("buoy", A.buoy, x, z, { scale: 1.3, extra: { bob: k } }));
+  const hb = MAP.harbor;
+  if (hb) {
+    const [rx, rz] = hb.land || hb.root;
+    card("harborsign", A.sign("B\u1EBEN T\xC0U \xB7 RA KH\u01A0I", "#3f6f9a", "#fbf6ea", 4.2), rx, rz + 3, { kind: "harbor", scale: 3, big: true });
+    card("crane", A.crane, rx - 6, rz - 4, { scale: 1.4, kind: "harbor", big: true });
+    card("crates", A.crates, rx + 4, rz - 3, { scale: 1.3, kind: "harbor" });
+    card("fishsign2", A.sign("CH\u1EE2 H\u1EA2I S\u1EA2N", "#c9483a", "#fbf6ea", 3.6), rx - 10, rz + 4, { scale: 2.6, extra: { market: "ca" }, big: true });
+    for (let k = 0; k < 3; k++) card("fishstall", A.fishStall, rx - 14 + k * 3, rz + 7, { scale: 1.3, extra: { market: "ca" } });
+    walker(near(W.walk, rx, rz, 60), 140, "shop");
+    walker(near(W.walk, rx, rz, 60), 141, "walk");
   }
-  card("lifeguard", A.lifeguard, -20, 26.5, {});
-  card("volley", A.volley, 18, 27, {});
-  for (let k = 0; k < 16; k++) walkerIn([-64, 16, 30, 28], 60 + k, ["walk", "coconut", "walk", "drink"][k % 4], { want: () => k < tourists() * 0.6 });
-  for (let k = 0; k < 2; k++) walkerIn([-60, 17, 26, 26], 80 + k, "vendor");
-  for (let k = 0; k < 14; k++) walkerIn([-62, 31.4, 28, 37], 90 + k, "swim", { want: () => k < tourists() * 0.5 });
-  for (let k = 0; k < 10; k++) walkerIn([-66, 8.6, 30, 11.8], 110 + k, ["shop", "walk", "drink"][k % 3], { want: () => k < 3 + tourists() * 0.3 });
-  for (const [x, z] of [[-70, 30], [-78, 36], [-66, 40], [-84, 26]]) card("rock" + (x & 3), A.rock(x & 3), x, z, { scale: 1.3 });
-  card("fishsoon", A.sign("B\xC3I C\xC2U C\xC1 BI\u1EC2N \xB7 S\u1EAEP M\u1EDE", "#fbf1dc", "#3f7fa8", 5.4), -74, 22, { kind: "soon" });
-  for (let k = 0; k < 5; k++) card("buoy", A.buoy, -40 + k * 14, 40 + k % 2 * 3, { extra: { bob: k } });
-  land("mark", { w: 8, d: 6, h: 5, floors: 2, wall: "#f4efe6", trim: "#3f6f9a", roof: "gable", rh: 2, roofC: "#3f6f9a", sign: "C\u1EA2NG C\xC1", signC: "#3f6f9a", signInk: "#fbf6ea", signY: 3.9, cols: 3 }, 62, 16, { extra: { harbor: true } });
-  land("mark", { w: 11, d: 6, h: 3.4, floors: 1, wall: "#e8e2d6", trim: "#c9483a", roof: "gable", rh: 1.8, roofC: "#c9483a", shop: true, sign: "CH\u1EE2 H\u1EA2I S\u1EA2N", signC: "#c9483a", signInk: "#fbf6ea", awning: "#3f7fa8", goods: goodsDraw("#3f7fa8") }, 46, 16, { extra: { market: "ca" } });
-  card("crane", A.crane, 74, 27, { scale: 1.1 });
-  card("crates", A.crates, 55, 26, {});
-  card("crates", A.crates, 68, 20.5, {});
-  for (let k = 0; k < 4; k++) walkerIn([38, 18, 70, 29], 130 + k, k % 2 ? "walk" : "shop");
-  ent("pier", 43, 48, () => ({ hs: [], flats: [flat(6.4, 36, "#b98a5a", 43, 30.5, "pierdeck", 0.14, ["stripe", { color: "#7a5a3a", alpha: 0.35, size: 0.08 }]), flat(21, 6, "#b98a5a", 46.5, 62.5, "pierhead", 0.15, ["stripe", { color: "#7a5a3a", alpha: 0.35, size: 0.08 }])] }));
-  for (let z = 34; z <= 62; z += 8) {
-    card("pposts", A.posts(3, 6), 43, z, { kind: "harbor" });
-  }
-  land("mark", { w: 2.6, d: 2.6, h: 9, floors: 4, wall: "#fbf6ea", trim: "#c9483a", roof: "pyramid", rh: 1.8, roofC: "#c9483a", tint: ["#c9483a", "#fbf6ea"], cols: 1, blind: true }, 54, 67.5, { extra: { harbor: true, lit: true } });
-  card("harborsign", A.sign("B\u1EBEN T\xC0U \xB7 RA KH\u01A0I", "#3f6f9a", "#fbf6ea", 4.2), 47, 30, { kind: "harbor" });
-  for (const id of Object.keys(BOAT)) boatEnt(id);
-  mover("cruise", [74, -1], 2);
-  const LANES = [[2.6, 1], [5.8, -1]];
-  for (let k = 0; k < 9; k++) mover("moto", LANES[k % 2], k);
-  for (let k = 0; k < 3; k++) mover("taxi", LANES[k % 2], k, ["#fbf6ea", "#6fbf73", "#f6c64a"][k]);
-  mover("bus", LANES[1], 5, "#3f7fa8");
+  for (const id of BOAT_IDS) boatEnt(id);
 }
 function tourists() {
   let n = 14;
   for (const [k, st] of Object.entries(C.lots)) n += k.startsWith("h") ? st.lv * 5 : 2 + st.lv;
   return Math.min(48, n);
 }
-function mover(kind, lane, k, col) {
-  const [z, dir] = lane, x = -80 + k * 37 % 160;
-  const W = kind === "bus" ? 2.2 : kind === "taxi" ? 1.7 : kind === "cruise" ? 3.2 : 0;
-  const e = ent("mover", x, z, () => {
+var G = streetGraph(MAP);
+var nearRoads = G.roads.map((r, i) => i).filter((i) => Math.hypot(G.roads[i].pts[0][0] - SX, G.roads[i].pts[0][1] - SZ) < (MODE === "q1" ? 260 : 450));
+function mover(kind, k, col) {
+  const pool = nearRoads.length && Math.random() < 0.75 ? nearRoads : G.roads.map((_, i) => i), ri = pool[Math.floor(Math.random() * pool.length)], r = G.roads[ri];
+  const e = ent("mover", r.pts[0][0], r.pts[0][1], () => {
     if (kind === "moto") {
-      const h = pop("moto" + k % 8, A.moto(k % 8), { x: e.x, z: e.z, yaw: 0, scale: 0.85 });
-      h.group.scale.x = dir;
+      const h = pop("moto" + k % 8, A.moto(k % 8), { x: e.x, z: e.z, yaw: 0, scale: FS * 1.05 });
       return { hs: [h] };
     }
-    const inner = kind === "taxi" ? A.taxiNode(col) : kind === "bus" ? A.busNode(col) : A.boatNode("cruise"), wrap = new THREE3.Group();
+    const inner = kind === "taxi" ? A.taxiNode(col) : A.busNode(col), wrap = new THREE3.Group();
     wrap.add(inner);
-    if (dir < 0) {
-      inner.rotation.y = Math.PI;
-      inner.position.z = -W;
-    }
+    wrap.scale.setScalar(kind === "bus" ? 0.6 : 0.52);
+    e.inner = inner;
     return { hs: [H.popup(null, null, { node: wrap, height: 3, x: e.x, z: e.z, yaw: 0 })] };
-  }, { mk: kind, dir, sp: kind === "moto" ? 7 + Math.random() * 4 : kind === "cruise" ? 2.2 : kind === "bus" ? 5 : 8, lane, water: kind === "cruise" });
+  }, { mk: kind, ri, s: Math.random() * r.L, dir: Math.random() < 0.5 ? 1 : -1, sp: (kind === "moto" ? 9 + Math.random() * 5 : kind === "bus" ? 6 : 10) / 3, hd: 0 });
   movers.push(e);
   return e;
 }
+for (let k = 0; k < (MODE === "q1" ? 80 : 50); k++) mover("moto", k);
+for (let k = 0; k < (MODE === "q1" ? 16 : 10); k++) mover("taxi", k, ["#f6c64a", "#fbf6ea", "#6fbf73", "#2f9a5a"][k % 4]);
+for (let k = 0; k < (MODE === "q1" ? 4 : 2); k++) mover("bus", k, MODE === "q1" ? "#2f9a5a" : "#3f7fa8");
+var waterLines = (MODE === "q1" ? MAP.rivers.map((r) => {
+  const o = [];
+  for (let i = 0; i < r.length; i += 2) o.push([r[i], r[i + 1]]);
+  return o;
+}) : MAP.harbor ? [MAP.harbor.route] : []).filter((p) => p.length > 1);
+var cruisers = [];
+waterLines.forEach((pts, wi) => {
+  for (let k = 0; k < 2; k++) {
+    let L = 0;
+    const acc = [0];
+    for (let i = 1; i < pts.length; i++) {
+      L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      acc.push(L);
+    }
+    const e = ent("mover", pts[0][0], pts[0][1], () => {
+      const wrap = new THREE3.Group(), inner = A.boatNode("cruise");
+      wrap.add(inner);
+      wrap.scale.setScalar(0.6);
+      e.inner = inner;
+      return { hs: [H.popup(null, null, { node: wrap, height: 4, x: e.x, z: e.z, yaw: 0 })] };
+    }, { water: true, pts, acc, L, s: L * (0.2 + k * 0.5), dir: k ? -1 : 1, sp: 2.2, hd: 0, big: true });
+    cruisers.push(e);
+  }
+});
 function boatEnt(id) {
   const [bx, bz] = LAY.berth[id];
   const e = ent("boat", bx, bz, () => {
-    if (id === "thung") return { hs: [pop("thung", A.hullPiece(A.BOATS.thung), { x: e.x, z: e.z, yaw: 0, scale: 1.1, cross: true })] };
+    if (id === "thung") return { hs: [pop("thung", A.hullPiece(A.BOATS.thung), { x: e.x, z: e.z, yaw: 0, scale: 0.5, cross: true })] };
     const wrap = new THREE3.Group(), inner = A.boatNode(id);
     wrap.add(inner);
+    wrap.scale.setScalar(0.5);
     e.inner = inner;
     return { hs: [H.popup(null, null, { node: wrap, height: 4, x: e.x, z: e.z, yaw: 0 })] };
-  }, { id, home: [bx, bz], want: () => !!C.boats[id]?.own && !outAtSea(id) });
+  }, { id, home: [bx, bz], big: true, want: () => !!C.boats[id]?.own && !outAtSea(id) });
   boats[id] = e;
   return e;
 }
@@ -6663,25 +7011,23 @@ var outAtSea = (id) => {
   return p > 0.12 && p < 0.88;
 };
 function boatPos(id) {
-  const [bx, bz] = LAY.berth[id], p = tripP(id), sea = [bx - 14, 98];
-  const path = (k) => {
-    if (k < 0.35) {
-      const q2 = k / 0.35;
-      return [bx - 12 * q2, bz];
-    }
-    const q = (k - 0.35) / 0.65;
-    return [bx - 12 - 2 * q, bz + (sea[1] - bz) * q * q];
+  const [bx, bz] = LAY.berth[id], p = tripP(id), route = [[bx, bz], ...MAP.harbor?.route || [[bx, bz - 40]]];
+  let L = 0;
+  const acc = [0];
+  for (let i = 1; i < route.length; i++) {
+    L += Math.hypot(route[i][0] - route[i - 1][0], route[i][1] - route[i - 1][1]);
+    acc.push(L);
+  }
+  const path = (k2) => {
+    const s = k2 * L;
+    let i = 1;
+    while (i < acc.length - 1 && acc[i] < s) i++;
+    const a = route[i - 1], b = route[i], t = (s - acc[i - 1]) / (acc[i] - acc[i - 1] || 1);
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
   };
   if (p < 0 || p >= 1) return { x: bx, z: bz, hd: 0 };
-  if (p <= 0.12) {
-    const k = p / 0.12, [x, z] = path(k), [x2, z2] = path(Math.min(1, k + 0.02));
-    return { x, z, hd: Math.atan2(-(z2 - z), x2 - x) };
-  }
-  if (p >= 0.88) {
-    const k = (1 - p) / 0.12, [x, z] = path(k), [x2, z2] = path(Math.max(0, k - 0.02));
-    return { x, z, hd: Math.atan2(-(z2 - z), x2 - x) };
-  }
-  return { x: sea[0], z: sea[1], hd: 0 };
+  const k = p <= 0.12 ? p / 0.12 : p >= 0.88 ? (1 - p) / 0.12 : 1, [x, z] = path(k), [x2, z2] = path(Math.min(1, Math.max(0, k + (p >= 0.88 ? -0.01 : 0.01))));
+  return { x, z, hd: Math.atan2(-(z2 - z), x2 - x) };
 }
 var streakTex = (() => {
   const c = document.createElement("canvas");
@@ -6700,32 +7046,21 @@ var streakTex = (() => {
   t.colorSpace = THREE3.SRGBColorSpace;
   return t;
 })();
+var WPTS = W.water || [];
+var nearWater = (r) => {
+  for (let k = 0; k < 16; k++) {
+    const p = WPTS[Math.floor(Math.random() * WPTS.length)];
+    if (p && Math.hypot(p[0] - cam.x, p[1] - cam.z) < r) return p;
+  }
+  return null;
+};
 var streaks = [];
-var WATER = MODE === "q1" ? { x0: -88, x1: 88, z0: -69, z1: -53, n: 40, vx: 1.6, vz: 0 } : { x0: -88, x1: 88, z0: 33, z1: 94, n: 70, vx: 0.15, vz: -1.4 };
-for (let i = 0; i < WATER.n; i++) {
+for (let i = 0; i < 60 && WPTS.length; i++) {
   const m = new THREE3.Mesh(new THREE3.PlaneGeometry(1, 1), new THREE3.MeshBasicMaterial({ map: streakTex, transparent: true, opacity: 0, depthWrite: false }));
   m.rotation.x = -Math.PI / 2;
   m.renderOrder = 1;
   H.scene.add(m);
-  const s = { m, x: 0, z: 0, life: Math.random(), dur: 3 + Math.random() * 4, w: 2 + Math.random() * 4 };
-  respawn(s, true);
-  streaks.push(s);
-}
-function respawn(s, any) {
-  s.x = WATER.x0 + Math.random() * (WATER.x1 - WATER.x0);
-  s.z = any ? WATER.z0 + Math.random() * (WATER.z1 - WATER.z0) : MODE === "sea" ? WATER.z0 + 6 + Math.random() * (WATER.z1 - WATER.z0 - 6) : WATER.z0 + Math.random() * (WATER.z1 - WATER.z0);
-  s.life = 0;
-  s.dur = 3 + Math.random() * 4;
-  s.w = 2 + Math.random() * 4;
-}
-var foam = [];
-if (MODE === "sea") for (let i = 0; i < 12; i++) {
-  const m = new THREE3.Mesh(new THREE3.PlaneGeometry(1, 1), new THREE3.MeshBasicMaterial({ map: streakTex, transparent: true, opacity: 0.6, depthWrite: false }));
-  m.rotation.x = -Math.PI / 2;
-  m.renderOrder = 1;
-  m.scale.set(16, 1.4, 1);
-  H.scene.add(m);
-  foam.push({ m, x: -84 + i * 10, k: i });
+  streaks.push({ m, x: 0, z: 0, life: 1, dur: 3, w: 2, on: false });
 }
 var fishTex = (() => {
   const c = document.createElement("canvas");
@@ -6750,7 +7085,7 @@ var fishTex = (() => {
   return t;
 })();
 var leaps = Array.from({ length: 3 }, () => {
-  const m = new THREE3.Mesh(new THREE3.PlaneGeometry(1.3, 0.65), new THREE3.MeshBasicMaterial({ map: fishTex, transparent: true, side: THREE3.DoubleSide, depthWrite: false }));
+  const m = new THREE3.Mesh(new THREE3.PlaneGeometry(0.5, 0.25), new THREE3.MeshBasicMaterial({ map: fishTex, transparent: true, side: THREE3.DoubleSide, depthWrite: false }));
   m.visible = false;
   H.scene.add(m);
   return { m, t: Math.random() * 6, on: false, x: 0, z: 0, dir: 1 };
@@ -6773,36 +7108,41 @@ var gullTex = (() => {
   return t;
 })();
 var gulls = Array.from({ length: MODE === "sea" ? 7 : 3 }, (_, i) => {
-  const m = new THREE3.Mesh(new THREE3.PlaneGeometry(1.6, 0.8), new THREE3.MeshBasicMaterial({ map: gullTex, transparent: true, depthWrite: false }));
+  const m = new THREE3.Mesh(new THREE3.PlaneGeometry(0.9, 0.45), new THREE3.MeshBasicMaterial({ map: gullTex, transparent: true, depthWrite: false }));
   H.scene.add(m);
-  return { m, cx: (MODE === "sea" ? -30 : 0) + i * 14, cz: MODE === "sea" ? 40 + i % 3 * 8 : -60, r: 6 + i * 2, y: 8 + i % 3 * 2, sp: 0.25 + i * 0.04, a: i };
+  return { m, ox: (i - 3) * 6, oz: -10 + i % 3 * 6, r: 4 + i * 1.5, y: 9 + i % 3 * 2, sp: 0.25 + i * 0.04, a: i };
 });
 function stepWater(t, dt) {
+  const R = Math.max(40, cam.dist * 1.4);
   for (const s of streaks) {
     s.life += dt / s.dur;
-    if (s.life >= 1) respawn(s, false);
-    s.x += WATER.vx * dt;
-    s.z += WATER.vz * dt;
-    if (MODE === "sea" && s.z < WATER.z0) respawn(s, false);
-    let a = Math.sin(Math.min(1, s.life) * Math.PI) * 0.5;
-    if (MODE === "sea") a *= Math.min(1, (s.z - 30.5) / 3);
-    s.m.material.opacity = Math.max(0, a);
+    if (s.life >= 1) {
+      const p = nearWater(R);
+      s.on = !!p;
+      if (p) {
+        s.x = p[0];
+        s.z = p[1];
+      }
+      s.life = 0;
+      s.dur = 3 + Math.random() * 4;
+      s.w = (1 + Math.random() * 2.5) * Math.max(1, cam.dist / BASE_DIST);
+    }
+    s.x += (MODE === "q1" ? 0.5 : 0.08) * dt;
+    s.m.material.opacity = s.on ? Math.sin(Math.min(1, s.life) * Math.PI) * 0.5 : 0;
     s.m.position.set(s.x, 0.06, s.z);
-    s.m.scale.set(s.w * (MODE === "sea" ? 1.6 : 1), 0.35, 1);
-  }
-  for (const f of foam) {
-    const w = Math.sin(t * 0.7 + f.k * 1.3);
-    f.m.position.set(f.x + Math.sin(t * 0.2 + f.k) * 2, 0.07, 30.9 + w * 0.7);
-    f.m.material.opacity = 0.35 + 0.35 * Math.max(0, w);
+    s.m.scale.set(s.w, s.w * 0.15, 1);
   }
   for (const L of leaps) {
     L.t -= dt;
     if (!L.on && L.t <= 0) {
-      L.on = true;
-      L.k = 0;
-      L.dir = Math.random() < 0.5 ? -1 : 1;
-      L.x = WATER.x0 + 10 + Math.random() * (WATER.x1 - WATER.x0 - 20);
-      L.z = MODE === "sea" ? 36 + Math.random() * 30 : -68 + Math.random() * 14;
+      const p = nearWater(R * 0.6);
+      if (p) {
+        L.on = true;
+        L.k = 0;
+        L.dir = Math.random() < 0.5 ? -1 : 1;
+        L.x = p[0];
+        L.z = p[1];
+      } else L.t = 2;
     }
     if (L.on) {
       L.k += dt / 1.1;
@@ -6813,16 +7153,16 @@ function stepWater(t, dt) {
         continue;
       }
       L.m.visible = true;
-      L.m.position.set(L.x + L.dir * L.k * 2.4, 0.2 + Math.sin(L.k * Math.PI) * 1.7, L.z);
+      L.m.position.set(L.x + L.dir * L.k * 0.9, 0.1 + Math.sin(L.k * Math.PI) * 0.7, L.z);
       L.m.rotation.set(0, 0, -L.dir * (L.k - 0.5) * 1.6);
       L.m.scale.x = -L.dir;
     }
   }
   for (const g of gulls) {
     g.a += dt * g.sp;
-    g.m.position.set(g.cx + Math.cos(g.a) * g.r, g.y + Math.sin(t * 1.3 + g.cx) * 0.4, g.cz + Math.sin(g.a) * g.r * 0.5);
+    g.m.position.set(cam.x + g.ox + Math.cos(g.a) * g.r, g.y + Math.sin(t * 1.3 + g.ox) * 0.4, cam.z + g.oz + Math.sin(g.a) * g.r * 0.5);
     g.m.quaternion.copy(H.camera.quaternion);
-    g.m.scale.y = 0.7 + Math.abs(Math.sin(t * 5 + g.cx)) * 0.5;
+    g.m.scale.y = 0.7 + Math.abs(Math.sin(t * 5 + g.ox)) * 0.5;
   }
 }
 var cam = { x: LAY.start[0], z: LAY.start[1], vx: 0, vz: 0, dist: BASE_DIST, tdist: BASE_DIST, goal: null };
@@ -6863,7 +7203,7 @@ canvas.addEventListener("pointermove", (e) => {
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pinch && ptrs.size >= 2) {
     const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
-    cam.tdist = THREE3.MathUtils.clamp(pinch.dist * pinch.d / Math.max(20, d), BASE_DIST * 0.55, BASE_DIST * 1.45);
+    cam.tdist = THREE3.MathUtils.clamp(pinch.dist * pinch.d / Math.max(20, d), ZOOM[0], ZOOM[1]);
     return;
   }
   if (!drag) return;
@@ -6894,7 +7234,7 @@ canvas.addEventListener("pointerup", endPtr);
 canvas.addEventListener("pointercancel", endPtr);
 canvas.addEventListener("wheel", (e) => {
   e.preventDefault();
-  cam.tdist = THREE3.MathUtils.clamp(cam.tdist * Math.exp(e.deltaY * 12e-4), BASE_DIST * 0.55, BASE_DIST * 1.45);
+  cam.tdist = THREE3.MathUtils.clamp(cam.tdist * Math.exp(e.deltaY * 12e-4), ZOOM[0], ZOOM[1]);
 }, { passive: false });
 var keys = /* @__PURE__ */ new Set();
 var KEYPAN = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
@@ -6907,12 +7247,60 @@ addEventListener("keydown", (e) => {
 addEventListener("keyup", (e) => keys.delete(e.code));
 var ray = new THREE3.Raycaster();
 var ndcV = new THREE3.Vector2();
-var INFO = { uy: "\u{1F3DB}\uFE0F To\xE0 nh\xE0 U\u1EF7 ban ki\u1EC3u Ph\xE1p, \u0111\u1EB9p nh\u1EA5t v\u1EC1 \u0111\xEAm khi l\xEAn \u0111\xE8n.", bd: "\u{1F4EE} B\u01B0u \u0111i\u1EC7n Th\xE0nh ph\u1ED1: m\xE1i v\xF2m, \u0111\u1ED3ng h\u1ED3 l\u1EDBn, ai t\u1EDBi c\u0169ng gh\xE9 g\u1EEDi m\u1ED9t t\u1EA5m b\u01B0u thi\u1EBFp.", nt: "\u26EA Nh\xE0 th\u1EDD g\u1EA1ch \u0111\u1ECF v\u1EDBi hai th\xE1p chu\xF4ng cao v\xFAt, g\xF3c ch\u1EE5p \u1EA3nh quen thu\u1ED9c." };
+var INFO = {
+  nhatho: "\u26EA Nh\xE0 th\u1EDD \u0110\u1EE9c B\xE0 S\xE0i G\xF2n: x\xE2y 1863\u20131880 b\u1EB1ng g\u1EA1ch \u0111\u1ECF mang t\u1EEB Ph\xE1p sang, hai th\xE1p chu\xF4ng cao 57 m.",
+  buudien: "\u{1F4EE} B\u01B0u \u0111i\u1EC7n Trung t\xE2m S\xE0i G\xF2n: x\xE2y 1886\u20131891, m\xE1i v\xF2m khung th\xE9p, chi\u1EBFc \u0111\u1ED3ng h\u1ED3 l\u1EDBn tr\xEAn m\u1EB7t ti\u1EC1n.",
+  uy: "\u{1F3DB}\uFE0F Tr\u1EE5 s\u1EDF UBND Th\xE0nh ph\u1ED1 (H\xF4tel de Ville c\u0169), x\xE2y 1898\u20131909, \u0111\u1EB9p nh\u1EA5t v\u1EC1 \u0111\xEAm khi l\xEAn \u0111\xE8n.",
+  dinh: "\u{1F3DB}\uFE0F Dinh \u0110\u1ED9c L\u1EADp (H\u1ED9i tr\u01B0\u1EDDng Th\u1ED1ng Nh\u1EA5t), x\xE2y 1962\u20131966, gi\u1EEFa khu\xF4n vi\xEAn c\xE2y xanh r\u1ED9ng.",
+  rex: "\u{1F3E8} Kh\xE1ch s\u1EA1n Rex \u1EDF g\xF3c Nguy\u1EC5n Hu\u1EC7 \u2013 L\xEA L\u1EE3i, s\xE2n th\u01B0\u1EE3ng c\xF3 v\u01B0\u01A1ng mi\u1EC7n \u0111\xE8n.",
+  continental: "\u{1F3E8} Kh\xE1ch s\u1EA1n Continental, m\u1EDF n\u0103m 1880, m\u1ED9t trong nh\u1EEFng kh\xE1ch s\u1EA1n l\xE2u \u0111\u1EDDi nh\u1EA5t th\xE0nh ph\u1ED1.",
+  caravelle: "\u{1F3E8} Kh\xE1ch s\u1EA1n Caravelle b\xEAn C\xF4ng tr\u01B0\u1EDDng Lam S\u01A1n, khai tr\u01B0\u01A1ng n\u0103m 1959.",
+  majestic: "\u{1F3E8} Kh\xE1ch s\u1EA1n Majestic b\xEAn s\xF4ng S\xE0i G\xF2n, x\xE2y n\u0103m 1925 \xB7 b\u1EBFn du thuy\u1EC1n ngay tr\u01B0\u1EDBc c\u1EEDa.",
+  haidang: "\u{1F5FC} H\u1EA3i \u0111\u0103ng V\u0169ng T\xE0u tr\xEAn \u0111\u1EC9nh N\xFAi Nh\u1ECF, ng\u1ECDn \u0111\u1EA7u ti\xEAn d\u1EF1ng n\u0103m 1862, ng\u1ECDn hi\u1EC7n nay t\u1EEB n\u0103m 1910.",
+  chuakito: "\u271D\uFE0F T\u01B0\u1EE3ng Ch\xFAa Kit\xF4 Vua tr\xEAn N\xFAi Nh\u1ECF: cao 32 m, dang tay nh\xECn ra bi\u1EC3n \u0110\xF4ng, ho\xE0n th\xE0nh n\u0103m 1993.",
+  bachdinh: "\u{1F3DB}\uFE0F B\u1EA1ch Dinh (Villa Blanche), x\xE2y 1898\u20131916 tr\xEAn s\u01B0\u1EDDn N\xFAi L\u1EDBn nh\xECn ra B\xE3i Tr\u01B0\u1EDBc.",
+  niet: "\u{1F6D5} Ni\u1EBFt B\xE0n T\u1ECBnh X\xE1 d\u01B0\u1EDBi ch\xE2n N\xFAi Nh\u1ECF, x\xE2y 1969\u20131974, c\xF3 t\u01B0\u1EE3ng Ph\u1EADt n\u1EB1m d\xE0i 12 m.",
+  pullman: "\u{1F3E8} Pullman V\u0169ng T\xE0u, kh\xE1ch s\u1EA1n cao t\u1EA7ng g\u1EA7n B\xE3i Sau.",
+  imperial: "\u{1F3E8} Kh\xE1ch s\u1EA1n Imperial ngay m\u1EB7t bi\u1EC3n B\xE3i Sau."
+};
+function tapBuilding(bi) {
+  if (lotByB.has(bi)) {
+    openSheet("lot:" + lotByB.get(bi));
+    return true;
+  }
+  if (hotelByB.has(bi)) {
+    openSheet("hotel:" + hotelByB.get(bi));
+    return true;
+  }
+  const lm = lmByB.get(bi);
+  if (!lm) return false;
+  const a = LM_ACT[lm];
+  if (a?.market) {
+    mTab = a.market;
+    openSheet("market");
+    return true;
+  }
+  if (a?.act) {
+    toast(INFO[lm] || "");
+    openSheet("fun");
+    return true;
+  }
+  if (INFO[lm]) {
+    toast(INFO[lm]);
+    pluck(72, 0.06);
+    return true;
+  }
+  return false;
+}
 function tap(cx, cy) {
   const r = canvas.getBoundingClientRect();
   ndcV.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndcV, H.camera);
   for (const h of ray.intersectObjects(H.scene.children, true)) {
+    if (h.object === CITY.mesh) {
+      if (tapBuilding(CITY.owner(h.faceIndex))) return;
+      break;
+    }
     let e = null;
     for (let q = h.object; q && !e; q = q.parent) e = q.userData.ent || null;
     if (!e || !h.object.visible) continue;
@@ -6937,21 +7325,12 @@ function tap(cx, cy) {
       openSheet("fun");
       return;
     }
-    if (e.info) {
-      toast(INFO[e.info]);
-      pluck(72, 0.06);
-      return;
-    }
-    if (e.kind === "pier" || e.kind === "mover" && e.water) {
+    if (e.kind === "mover" && e.water) {
       openSheet("fun");
       return;
     }
-    if (e.kind === "soon") {
-      toast("\u{1F3A3} B\xE3i c\xE2u c\xE1 bi\u1EC3n \u0111ang \u0111\u01B0\u1EE3c d\u1ECDn d\u1EB9p \xB7 s\u1EAFp m\u1EDF c\u1EEDa!");
-      return;
-    }
     if (e.kind === "walker") {
-      float(["\u{1F497}", "\u{1F44B}", "\u{1F63A}", "\u{1F3B5}"][Math.floor(Math.random() * 4)], e.x, 2.6, e.z, "love");
+      float(["\u{1F497}", "\u{1F44B}", "\u{1F63A}", "\u{1F3B5}"][Math.floor(Math.random() * 4)], e.x, 1.2, e.z, "love");
       pluck(76, 0.06);
       return;
     }
@@ -7058,7 +7437,7 @@ var assetKey = (k) => (MODE === "q1" ? "c1:" : "cs:") + k;
 var bank = createBank({ S, save, toast: (m) => toast(m), bell: (n) => bell(n), fmt, page: "city-" + MODE, assets: () => Object.entries(C.lots).map(([k, st]) => {
   if (k.startsWith("h")) return { k: assetKey(k), n: HOTEL[st.lv - 1].n + " " + (+k.slice(1) + 1), i: "\u{1F3E8}", v: HOTEL.slice(0, st.lv).reduce((a, h) => a + h.cost, 0) };
   const T = MODE === "q1" ? BIZ : STALL, b = T[st.t];
-  return { k: assetKey(k), n: b.n + (MODE === "q1" ? " (Qu\u1EADn 1)" : " (Ph\u1ED1 Bi\u1EC3n)"), i: b.i, v: b.cost * (1 + (st.lv - 1) * 0.8) };
+  return { k: assetKey(k), n: b.n + (MODE === "q1" ? " (Qu\u1EADn 1)" : " (V\u0169ng T\xE0u)"), i: b.i, v: b.cost * (1 + (st.lv - 1) * 0.8) };
 }) });
 function rate() {
   let r = 0, hl = 0;
@@ -7216,9 +7595,9 @@ function priceOf(k, where) {
   return Math.max(1, Math.round(v * (hot.includes(k) ? 1.6 : 1.15)));
 }
 var hotItems = () => {
-  const r = rng(hourSeed() * 7 + 1), pool = FARM.slice(), out = [];
-  while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
-  return out;
+  const r = rng(hourSeed() * 7 + 1), pool = FARM.slice(), out2 = [];
+  while (out2.length < 3 && pool.length) out2.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+  return out2;
 };
 function sell(k, q, where) {
   const have = S.items[k] || 0;
@@ -7263,6 +7642,7 @@ function openSheet(k) {
     gate();
     return;
   }
+  if (k === "harbor" && MAP.harbor && Math.hypot(cam.x - MAP.harbor.berths[1][0], cam.z - MAP.harbor.berths[1][1]) > 60) cam.goal = [MAP.harbor.berths[1][0], MAP.harbor.berths[1][1] + 8];
   sheetKind = k;
   ui.sheet.classList.add("on");
   document.querySelectorAll(".dock button[data-k]").forEach((b) => b.classList.toggle("on", b.dataset.k === k));
@@ -7315,7 +7695,7 @@ function refreshSheet(force = false) {
       if (!C.lots["h" + i]) html += row("\u{1F3D7}\uFE0F", `\u0110\u1EA5t kh\xE1ch s\u1EA1n ${i + 1}`, "X\xE2y nh\xE0 ngh\u1EC9, kh\xE1ch s\u1EA1n, resort", btn("goh", i, "T\u1EDBi xem"));
     });
   } else if (kind === "fun") {
-    title = MODE === "q1" ? "\u{1F389} \u0102n ch\u01A1i Qu\u1EADn 1" : "\u{1F389} Vui ch\u01A1i Ph\u1ED1 Bi\u1EC3n";
+    title = MODE === "q1" ? "\u{1F389} \u0102n ch\u01A1i Qu\u1EADn 1" : "\u{1F389} Vui ch\u01A1i V\u0169ng T\xE0u";
     html = '<p class="empty">\u0110i ch\u01A1i \u0111\u01B0\u1EE3c \u2B50 kinh nghi\u1EC7m \u0111\u1EC3 l\xEAn c\u1EA5p, m\u1EDF kho\xE1 th\xEAm nhi\u1EC1u th\u1EE9.</p>' + FUN.map((f) => {
       const left = (C.acts[f.k] || 0) + f.cd * 6e4 - Date.now();
       return row(f.i, f.n, `+${f.xp} \u2B50${left > 0 ? ` \xB7 \u23F3 ${mmss(left)}` : ""}`, btn("fun", f.k, left > 0 ? "Ch\u1EDD" : "\u0110i", priceStr(f), left <= 0 && canPay(f)));
@@ -7331,7 +7711,7 @@ function refreshSheet(force = false) {
       const ks = ["fish", ...SEA];
       const any = ks.some((k) => (S.items[k] || 0) > 0);
       html += ks.filter((k) => (S.items[k] || 0) > 0).map((k) => row(ITEMS[k].i, `${ITEMS[k].n} \xB7 c\xF3 ${S.items[k]}`, `${fmt(priceOf(k, "ca"))} \u{1FA99} / con${priceOf(k, "ca") > ITEMS[k].v * 1.4 ? " \xB7 \u{1F525} gi\xE1 t\u1ED1t" : ""}`, `<div class="acts2">${btn("sell", `${k}:1:ca`, "B\xE1n 1")}${btn("sell", `${k}:all:ca`, "B\xE1n h\u1EBFt")}</div>`)).join("");
-      if (!any) html += '<p class="empty">Kho ch\u01B0a c\xF3 c\xE1. Mua ghe \u1EDF Ph\u1ED1 Bi\u1EC3n \u0111\u1EC3 ra kh\u01A1i, ho\u1EB7c c\xE2u c\xE1 \u1EDF l\xE0ng nh\xE9 \u{1F3A3}</p>';
+      if (!any) html += '<p class="empty">Kho ch\u01B0a c\xF3 c\xE1. Mua ghe \u1EDF V\u0169ng T\xE0u \u0111\u1EC3 ra kh\u01A1i, ho\u1EB7c c\xE2u c\xE1 \u1EDF l\xE0ng nh\xE9 \u{1F3A3}</p>';
     } else {
       const hot = hotItems(), ks = FARM.filter((k) => (S.items[k] || 0) > 0);
       html += `<p class="empty">Ch\u1EE3 tr\u1EA3 h\u01A1n gi\xE1 l\xE0ng 15%. H\xE0ng hot gi\u1EDD n\xE0y (+60%): ${hot.map((k) => ITEMS[k].i + " " + ITEMS[k].n).join(", ")}.</p>`;
@@ -7425,14 +7805,16 @@ $("#tillbtn").addEventListener("click", () => {
 $("#btn-home").addEventListener("click", () => {
   cam.goal = LAY.start.slice();
 });
-document.title = (MODE === "q1" ? "Ph\u1ED1 S\xE0i G\xF2n \xB7 Qu\u1EADn 1" : "Ph\u1ED1 Bi\u1EC3n") + " \xB7 L\xE0ng M\xE8o Gi\u1EA5y";
-$(".title").textContent = MODE === "q1" ? "Ph\u1ED1 S\xE0i G\xF2n \xB7 Qu\u1EADn 1" : "Ph\u1ED1 Bi\u1EC3n";
+var NAME = MODE === "q1" ? "Qu\u1EADn 1 \xB7 Ph\u01B0\u1EDDng B\u1EBFn Ngh\xE9" : "V\u0169ng T\xE0u \xB7 B\xE3i Sau";
+document.title = NAME + " \xB7 L\xE0ng M\xE8o Gi\u1EA5y";
+$(".title").textContent = NAME;
+$("#credit") && ($("#credit").textContent = "\xA9 OpenStreetMap contributors");
 mountTravel({ here: MODE, level: LV, save: () => {
   C.cam = [cam.x, cam.z];
   save();
 } });
 function gate() {
-  showModal("\u{1F512} Ch\u01B0a m\u1EDF kho\xE1", `${MODE === "q1" ? "Ph\u1ED1 S\xE0i G\xF2n" : "Ph\u1ED1 Bi\u1EC3n"} m\u1EDF \u1EDF <b>c\u1EA5p ${NEED}</b>. B\u1EA1n \u0111ang c\u1EA5p ${LV()} \xB7 v\u1EC1 l\xE0ng giao \u0111\u01A1n h\xE0ng \u0111\u1EC3 l\xEAn c\u1EA5p nh\xE9!`, "V\u1EC1 l\xE0ng", () => {
+  showModal("\u{1F512} Ch\u01B0a m\u1EDF kho\xE1", `${NAME} m\u1EDF \u1EDF <b>c\u1EA5p ${NEED}</b>. B\u1EA1n \u0111ang c\u1EA5p ${LV()} \xB7 v\u1EC1 l\xE0ng giao \u0111\u01A1n h\xE0ng \u0111\u1EC3 l\xEAn c\u1EA5p nh\xE9!`, "V\u1EC1 l\xE0ng", () => {
     save();
     location.href = "./";
   }, false);
@@ -7443,6 +7825,8 @@ var moodAt = -1;
 var saveAt = 0;
 var popAt = 0;
 var night = 0;
+var riseT = 0;
+CITY.setRise(0);
 {
   const away = Math.max(0, (Date.now() - (C.last || Date.now())) / 6e4);
   C.till = Math.min(rate() * TILL_MIN, (C.till || 0) + rate() * away);
@@ -7456,6 +7840,7 @@ H.onStep((t, dt) => {
     H.mixMood(a, b, k);
     night = nightness(p);
     document.body.dataset.night = night > 0.5 ? "1" : "0";
+    CITY.setNight(night);
     for (const e of ents) if (e.built && e.glows) {
       const v = night > 0.3 ? (e.neon ? 2.2 : e.lit ? 1.5 : 0.08) * night : 0.15;
       if (e.gv !== v) {
@@ -7472,40 +7857,76 @@ H.onStep((t, dt) => {
     const ks = Object.keys(C.lots);
     const k = ks[Math.floor(Math.random() * ks.length)];
     const L = k.startsWith("h") ? LAY.hotels[+k.slice(1)] : LAY.lots[+k];
-    if (L && r / 60 * 3.5 >= 1) float(`+${fmt(r / 60 * 3.5)} \u{1FA99}`, L.x, 5, L.z, "coin");
+    if (L && r / 60 * 3.5 >= 1) float(`+${fmt(r / 60 * 3.5)} \u{1FA99}`, L.x, 3, L.z, "coin");
   }
   for (const e of walkers) {
-    if (!e.built) continue;
+    if (!e.built || !e.seen) continue;
     const h = e.hs[0];
     if (e.swim) {
-      if (h) h.group.position.y = Math.sin(t * 2 + e.k) * 0.1 - 0.15;
+      if (h) h.group.position.y = Math.sin(t * 2 + e.k) * 0.04 - 0.06;
     }
     if (e.wait > 0) {
       e.wait -= dt;
-      if (e.wait <= 0) {
-        e.tx = e.r[0] + Math.random() * (e.r[2] - e.r[0]);
-        e.tz = e.r[1] + Math.random() * (e.r[3] - e.r[1]);
-      }
+      if (e.wait <= 0) [e.tx, e.tz] = nextSpot(e);
       continue;
     }
     const dx = e.tx - e.x, dz = e.tz - e.z, d = Math.hypot(dx, dz);
-    if (d < 0.1) {
+    if (d < 0.05) {
       e.wait = 1.5 + Math.random() * 5;
       continue;
     }
     const sp = e.sp * dt;
     posOf(e, e.x + dx / d * Math.min(sp, d), e.z + dz / d * Math.min(sp, d));
     if (h) {
-      if (!e.swim) h.group.position.y = Math.abs(Math.sin(t * 8 + e.k)) * 0.08;
-      if (Math.abs(dx) > 0.05) h.group.scale.x = dx < 0 ? -1 : 1;
+      if (!e.swim) h.group.position.y = Math.abs(Math.sin(t * 8 + e.k)) * 0.03;
+      if (Math.abs(dx) > 0.02) h.group.scale.x = dx < 0 ? -1 : 1;
     }
   }
   for (const e of movers) {
-    let x = e.x + e.dir * e.sp * dt;
-    const lim = e.water ? 86 : 84;
-    if (x > lim || x < -lim) x = -e.dir * lim;
-    posOf(e, x, e.z);
-    if (e.built && e.water) e.hs[0].group.position.y = Math.sin(t * 1.2 + e.z) * 0.08;
+    let r2 = G.roads[e.ri];
+    e.s += e.dir * e.sp * dt;
+    if (e.s > r2.L || e.s < 0) {
+      const nx = G.next(e.ri, e.s > r2.L ? 1 : 0);
+      if (nx) {
+        e.ri = nx[0];
+        r2 = G.roads[e.ri];
+        e.dir = nx[1] === 0 ? 1 : -1;
+        e.s = e.dir > 0 ? 0 : r2.L;
+      } else {
+        e.dir = -e.dir;
+        e.s = Math.max(0, Math.min(r2.L, e.s));
+      }
+    }
+    const [x, z, hx0, hz0] = G.at(r2, e.s), hl = Math.hypot(hx0, hz0) || 1, hx = hx0 / hl * e.dir, hz = hz0 / hl * e.dir, off = r2.w * 0.26;
+    posOf(e, x - hz * off, z + hx * off);
+    if (e.built) {
+      if (e.inner) {
+        const want = Math.atan2(-hz, hx);
+        let d = want - e.hd;
+        d = Math.atan2(Math.sin(d), Math.cos(d));
+        e.hd += d * Math.min(1, dt * 6);
+        e.inner.rotation.y = e.hd;
+      } else if (Math.abs(hx) > 0.1) e.hs[0].group.scale.x = hx < 0 ? -1 : 1;
+    }
+  }
+  for (const e of cruisers) {
+    e.s += e.dir * e.sp * dt;
+    if (e.s > e.L || e.s < 0) {
+      e.dir = -e.dir;
+      e.s = Math.max(0, Math.min(e.L, e.s));
+    }
+    let i = 1;
+    while (i < e.acc.length - 1 && e.acc[i] < e.s) i++;
+    const a = e.pts[i - 1], b = e.pts[i], k = (e.s - e.acc[i - 1]) / (e.acc[i] - e.acc[i - 1] || 1), hx = (b[0] - a[0]) * e.dir, hz = (b[1] - a[1]) * e.dir, hl = Math.hypot(hx, hz) || 1;
+    posOf(e, a[0] + (b[0] - a[0]) * k - hz / hl * 4, a[1] + (b[1] - a[1]) * k + hx / hl * 4);
+    if (e.built) {
+      e.hs[0].group.position.y = Math.sin(t * 1.2 + e.s) * 0.05;
+      const want = Math.atan2(-hz, hx);
+      let d = want - e.hd;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      e.hd += d * Math.min(1, dt * 2);
+      e.inner.rotation.y = e.hd;
+    }
   }
   for (const [id, e] of Object.entries(boats)) {
     if (!C.boats[id]?.own) continue;
@@ -7513,7 +7934,7 @@ H.onStep((t, dt) => {
     posOf(e, q.x, q.z);
     if (e.built) {
       const g = e.hs[0].group;
-      g.position.y = Math.sin(t * 1.5 + q.x) * 0.1;
+      g.position.y = Math.sin(t * 1.5 + q.x) * 0.05;
       if (e.inner) {
         const cur = e.inner.rotation.y;
         e.inner.rotation.y = cur + (q.hd - cur) * Math.min(1, dt * 3);
@@ -7522,10 +7943,13 @@ H.onStep((t, dt) => {
     const tr = tripOf(id);
     if (tr && !e.rang && Date.now() >= tr.at + tr.dur) {
       e.rang = true;
-      float("\u{1F41F}!", q.x, 4, q.z, "love");
+      float("\u{1F41F}!", q.x, 2, q.z, "love");
     }
     if (!tr) e.rang = false;
   }
+  riseT += dt;
+  if (riseT < 8) CITY.setRise(riseT);
+  CITY.labelScale(cam.dist);
   stepWater(t, dt);
   if (t - saveAt > 10) {
     saveAt = t;
@@ -7549,8 +7973,8 @@ H.setCameraController((t, dt, c) => {
     cam.vz *= d;
   }
   for (const [code, [dx, dz]] of Object.entries(KEYPAN)) if (keys.has(code)) {
-    cam.x += dx * dt * 30;
-    cam.z += dz * dt * 30;
+    cam.x += dx * dt * cam.dist * 0.9;
+    cam.z += dz * dt * cam.dist * 0.9;
     cam.goal = null;
   }
   cam.x = THREE3.MathUtils.clamp(cam.x, CAM_BOX.x0, CAM_BOX.x1);
@@ -7564,6 +7988,7 @@ H.setCameraController((t, dt, c) => {
 });
 function frameUI() {
   requestAnimationFrame(frameUI);
+  if (S.admin) topUp(S);
   ui.coins.textContent = fmt(S.coins);
   ui.gold.textContent = fmt(S.gold || 0);
   $("#till").textContent = fmt(Math.floor(C.till));
@@ -7576,8 +8001,8 @@ if (LV() < NEED) gate();
 else if (!C.seen) {
   C.seen = true;
   save();
-  if (MODE === "q1") showModal("\u{1F3D9}\uFE0F Ph\u1ED1 S\xE0i G\xF2n \xB7 Qu\u1EADn 1", 'Ch\xE0o m\u1EEBng t\u1EDBi trung t\xE2m th\xE0nh ph\u1ED1!<br><br>\u2022 Ch\u1EA1m c\xE1c <b>m\u1EB7t b\u1EB1ng c\u1EEDa cu\u1ED1n "CHO THU\xCA"</b> \u0111\u1EC3 m\u1EDF qu\xE1n c\xE0 ph\xEA, tr\xE0 s\u1EEFa, ph\u1EDF, shop\u2026 ti\u1EC1n v\u1EC1 <b>k\xE9t \u{1F4B0}</b> t\u1EEBng gi\xE2y.<br>\u2022 <b>\u{1F389} \u0102n ch\u01A1i</b>: d\u1EA1o ph\u1ED1 \u0111i b\u1ED9, c\xE0 ph\xEA chung c\u01B0, xem ho\xE0 nh\u1EA1c, du thuy\u1EC1n s\xF4ng S\xE0i G\xF2n \u0111\u1EC3 l\u1EA5y \u2B50.<br>\u2022 <b>\u{1F41F} Ch\u1EE3</b>: ch\u1EE3 c\xE1 B\u1EBFn B\u1EA1ch \u0110\u1EB1ng tr\u1EA3 gi\xE1 cao cho c\xE1 bi\u1EC3n; ch\u1EE3 B\u1EBFn Th\xE0nh mua n\xF4ng s\u1EA3n c\u1EE7a l\xE0ng.<br>\u2022 B\u1EA5m <b>\u{1F5FA}\uFE0F \u0110i ch\u01A1i</b> \u0111\u1EC3 sang Ph\u1ED1 Bi\u1EC3n hay v\u1EC1 l\xE0ng.', "\u0110i d\u1EA1o th\xF4i", null, false);
-  else showModal("\u{1F3D6}\uFE0F Ph\u1ED1 Bi\u1EC3n", "Gi\xF3 bi\u1EC3n l\u1ED3ng l\u1ED9ng!<br><br>\u2022 M\u1EDF <b>qu\u1EA7y h\xE0ng ven bi\u1EC3n</b> (d\u1EEBa, kem, b\xE1nh c\u0103n, h\u1EA3i s\u1EA3n n\u01B0\u1EDBng\u2026) v\xE0 <b>x\xE2y kh\xE1ch s\u1EA1n</b> \u0111\u1EC3 du kh\xE1ch k\xE9o t\u1EDBi.<br>\u2022 T\u1EDBi <b>\u26F5 B\u1EBFn t\xE0u l\u1EDBn</b>: mua th\xFAng chai, ghe g\u1ED7, t\xE0u c\xE1\u2026 r\u1ED3i <b>ra kh\u01A1i c\xE2u c\xE1 bi\u1EC3n</b>. Mang m\u1ED3i \u{1FAB1} \u0111\u1EC3 \u0111\u01B0\u1EE3c nhi\u1EC1u c\xE1 qu\xFD.<br>\u2022 C\xE1 bi\u1EC3n b\xE1n \u1EDF ch\u1EE3 h\u1EA3i s\u1EA3n c\u1EA3ng, ho\u1EB7c mang l\xEAn ch\u1EE3 c\xE1 Qu\u1EADn 1 b\xE1n gi\xE1 cao h\u01A1n.<br>\u2022 M\u1ECFm \u0111\xE1 ph\xEDa t\xE2y s\u1EAFp m\u1EDF <b>b\xE3i c\xE2u c\xE1 bi\u1EC3n</b>.", "Ra bi\u1EC3n th\xF4i", null, false);
+  if (MODE === "q1") showModal("\u{1F3D9}\uFE0F Qu\u1EADn 1 \xB7 Ph\u01B0\u1EDDng B\u1EBFn Ngh\xE9", '\u0110\xE2y l\xE0 trung t\xE2m S\xE0i G\xF2n d\u1EF1ng l\u1EA1i theo <b>b\u1EA3n \u0111\u1ED3 th\u1EADt</b> (OpenStreetMap): t\u1EEBng con \u0111\u01B0\u1EDDng, t\u1EEBng to\xE0 nh\xE0 \u0111\xFAng v\u1ECB tr\xED v\xE0 chi\u1EC1u cao, c\xF3 Nh\xE0 th\u1EDD \u0110\u1EE9c B\xE0, B\u01B0u \u0111i\u1EC7n, Ch\u1EE3 B\u1EBFn Th\xE0nh, Nh\xE0 h\xE1t, ph\u1ED1 \u0111i b\u1ED9 Nguy\u1EC5n Hu\u1EC7, Bitexco, s\xF4ng S\xE0i G\xF2n.<br><br>\u2022 Ch\u1EA1m c\xE1c <b>to\xE0 nh\xE0 c\xF3 bi\u1EC3n "CHO THU\xCA M\u1EB6T B\u1EB0NG"</b> \u0111\u1EC3 m\u1EDF qu\xE1n, ti\u1EC1n v\u1EC1 <b>k\xE9t \u{1F4B0}</b> t\u1EEBng gi\xE2y.<br>\u2022 Ch\u1EA1m c\xF4ng tr\xECnh n\u1ED5i ti\u1EBFng \u0111\u1EC3 xem gi\u1EDBi thi\u1EC7u \xB7 <b>\u{1F389} \u0102n ch\u01A1i</b> \u0111\u1EC3 l\u1EA5y \u2B50.<br>\u2022 <b>\u{1F41F} Ch\u1EE3</b>: ch\u1EE3 c\xE1 B\u1EBFn B\u1EA1ch \u0110\u1EB1ng, ch\u1EE3 B\u1EBFn Th\xE0nh.<br>\u2022 K\xE9o \u0111\u1EC3 \u0111i, ch\u1EE5m/cu\u1ED9n \u0111\u1EC3 thu ph\xF3ng c\u1EA3 ph\u01B0\u1EDDng.', "\u0110i d\u1EA1o th\xF4i", null, false);
+  else showModal("\u{1F3D6}\uFE0F V\u0169ng T\xE0u", "Th\xE0nh ph\u1ED1 bi\u1EC3n d\u1EF1ng l\u1EA1i theo <b>b\u1EA3n \u0111\u1ED3 th\u1EADt</b> (OpenStreetMap): B\xE3i Sau, B\xE3i Tr\u01B0\u1EDBc, N\xFAi Nh\u1ECF v\u1EDBi h\u1EA3i \u0111\u0103ng v\xE0 t\u01B0\u1EE3ng Ch\xFAa Kit\xF4 Vua, B\u1EA1ch Dinh, \u0111\u01B0\u1EDDng Th\xF9y V\xE2n, H\u1EA1 Long, Quang Trung.<br><br>\u2022 M\u1EDF <b>qu\u1EA7y h\xE0ng tr\xEAn B\xE3i Sau</b> v\xE0 <b>x\xE2y kh\xE1ch s\u1EA1n</b> \u0111\u1EC3 du kh\xE1ch k\xE9o t\u1EDBi.<br>\u2022 <b>\u26F5 B\u1EBFn t\xE0u</b> \u1EDF c\u1EA7u t\xE0u B\xE3i Tr\u01B0\u1EDBc: mua th\xFAng chai, ghe, t\xE0u c\xE1 r\u1ED3i <b>ra kh\u01A1i c\xE2u c\xE1 bi\u1EC3n</b>.<br>\u2022 C\xE1 bi\u1EC3n b\xE1n \u1EDF ch\u1EE3 h\u1EA3i s\u1EA3n c\u1EA3ng, ho\u1EB7c mang l\xEAn ch\u1EE3 c\xE1 Qu\u1EADn 1 gi\xE1 cao h\u01A1n.", "Ra bi\u1EC3n th\xF4i", null, false);
 }
 window.__city = { MODE, S, C, cam, ents, rate, openLot, upgradeLot, buildHotel, buyBoat, sail, landCatch, sell, doFun, tourists, boatPos, collectTill, openSheet, LV };
 
