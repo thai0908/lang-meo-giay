@@ -843,19 +843,19 @@ function onPrint(fn) {
 }
 function printCard(pts, { pxPerUnit = 64, scale = 1, sheet = null, seed = 1, paint = null, maxPx = 2048, bleed = null, tooth = 0.45, effects = 1, holes = null } = {}) {
   const t0 = performance.now();
-  const box = bbox(pts);
-  const ppu = Math.min(pxPerUnit * scale, maxPx * scale / Math.max(box.w, box.h));
-  const W2 = Math.max(2, Math.ceil(box.w * ppu)), H2 = Math.max(2, Math.ceil(box.h * ppu));
+  const box2 = bbox(pts);
+  const ppu = Math.min(pxPerUnit * scale, maxPx * scale / Math.max(box2.w, box2.h));
+  const W2 = Math.max(2, Math.ceil(box2.w * ppu)), H2 = Math.max(2, Math.ceil(box2.h * ppu));
   const c = makeCanvas(W2, H2), g = c.getContext("2d", { willReadFrequently: true });
   const r = rng(seed);
-  g.setTransform(ppu, 0, 0, -ppu, -box.x0 * ppu, box.y1 * ppu);
+  g.setTransform(ppu, 0, 0, -ppu, -box2.x0 * ppu, box2.y1 * ppu);
   const px = scale / ppu;
-  const U = Math.min(box.w, box.h);
+  const U = Math.min(box2.w, box2.h);
   const depthPx = (k = 1) => Math.max(1.2 * scale, Math.min(16 * scale, 0.1 * ppu * k));
   const P = {
     g,
     r,
-    box,
+    box: box2,
     px,
     pts,
     U,
@@ -869,16 +869,16 @@ function printCard(pts, { pxPerUnit = 64, scale = 1, sheet = null, seed = 1, pai
     },
     fill(color) {
       g.fillStyle = color;
-      g.fillRect(box.x0 - 1, box.y0 - 1, box.w + 2, box.h + 2);
+      g.fillRect(box2.x0 - 1, box2.y0 - 1, box2.w + 2, box2.h + 2);
     },
     /** Vertical (angle 0) or angled two-colour gradient across the card. */
     gradient(c0, c1, angle = 0) {
-      const cx = (box.x0 + box.x1) / 2, cy = (box.y0 + box.y1) / 2, L = Math.max(box.w, box.h) / 2;
+      const cx = (box2.x0 + box2.x1) / 2, cy = (box2.y0 + box2.y1) / 2, L = Math.max(box2.w, box2.h) / 2;
       const gr = g.createLinearGradient(cx - Math.sin(angle) * L, cy - Math.cos(angle) * L, cx + Math.sin(angle) * L, cy + Math.cos(angle) * L);
       gr.addColorStop(0, c0);
       gr.addColorStop(1, c1);
       g.fillStyle = gr;
-      g.fillRect(box.x0 - 1, box.y0 - 1, box.w + 2, box.h + 2);
+      g.fillRect(box2.x0 - 1, box2.y0 - 1, box2.w + 2, box2.h + 2);
     },
     /** A soft printed shadow inside the outline on the (dx, dy) side (default lower-right), the way illustrators
      *  shade cut shapes lit from the upper left. dx, dy are fractions of the card's smaller side; blurPx is in print
@@ -890,7 +890,7 @@ function printCard(pts, { pxPerUnit = 64, scale = 1, sheet = null, seed = 1, pai
       g.shadowOffsetX = -dx * U * ppu;
       g.shadowOffsetY = dy * U * ppu;
       g.beginPath();
-      g.rect(box.x0 - box.w, box.y0 - box.h, box.w * 3, box.h * 3);
+      g.rect(box2.x0 - box2.w, box2.y0 - box2.h, box2.w * 3, box2.h * 3);
       for (let i = pts.length - 1; i >= 0; i--) (i === pts.length - 1 ? g.moveTo : g.lineTo).call(g, pts[i][0], pts[i][1]);
       g.closePath();
       g.fillStyle = "#000";
@@ -901,7 +901,7 @@ function printCard(pts, { pxPerUnit = 64, scale = 1, sheet = null, seed = 1, pai
      *  Built: 'brick' | 'panel' (grooved plates) | 'rivet' | 'stripe' | 'window' (lit grid; `lit` share, `dark` colour).
      *  size is a FRACTION of the card's smaller side (0.03-0.12 typical); width is a stroke width in print pixels;
      *  light = highlight / lip colour for scale, rivet, panel. */
-    marks(kind, { color = "#000", alpha = 0.5, size: sizeRel = 0.06, units = false, density = 1, angle = 0, region = box, width = 1.2, light = "rgba(255,248,232,0.55)", lit = 0.7, dark = null } = {}) {
+    marks(kind, { color = "#000", alpha = 0.5, size: sizeRel = 0.06, units = false, density = 1, angle = 0, region = box2, width = 1.2, light = "rgba(255,248,232,0.55)", lit = 0.7, dark = null } = {}) {
       const size = Math.max(units ? sizeRel : sizeRel * U, 2 * px);
       const F = new Path2D(), S2 = new Path2D(), LF = new Path2D(), LS = new Path2D(), DF = new Path2D();
       const arcP = (P2d, x, y, rad, a0 = 0, a1 = Math.PI * 2, ccw = false) => {
@@ -1002,7 +1002,7 @@ function printCard(pts, { pxPerUnit = 64, scale = 1, sheet = null, seed = 1, pai
       rimColor = null
     } = {}) {
       const M = scratch(0, W2, H2), mg3 = M.getContext("2d", { willReadFrequently: true });
-      mg3.setTransform(ppu, 0, 0, -ppu, -box.x0 * ppu, box.y1 * ppu);
+      mg3.setTransform(ppu, 0, 0, -ppu, -box2.x0 * ppu, box2.y1 * ppu);
       mg3.fillStyle = color;
       mg3.strokeStyle = color;
       mg3.lineCap = "round";
@@ -1040,7 +1040,7 @@ function printCard(pts, { pxPerUnit = 64, scale = 1, sheet = null, seed = 1, pai
      */
     parts(fn, opts = {}) {
       const M = scratch(0, W2, H2), mg3 = M.getContext("2d", { willReadFrequently: true });
-      mg3.setTransform(ppu, 0, 0, -ppu, -box.x0 * ppu, box.y1 * ppu);
+      mg3.setTransform(ppu, 0, 0, -ppu, -box2.x0 * ppu, box2.y1 * ppu);
       mg3.lineCap = "round";
       mg3.lineJoin = "round";
       let mode = "layer";
@@ -1118,7 +1118,7 @@ function printCard(pts, { pxPerUnit = 64, scale = 1, sheet = null, seed = 1, pai
       }
       const gc = P.glowCanvas.getContext("2d");
       gc.save();
-      gc.setTransform(ppu, 0, 0, -ppu, -box.x0 * ppu, box.y1 * ppu);
+      gc.setTransform(ppu, 0, 0, -ppu, -box2.x0 * ppu, box2.y1 * ppu);
       gc.fillStyle = gc.strokeStyle = "#fff";
       fn(gc, P);
       gc.restore();
@@ -1130,7 +1130,7 @@ function printCard(pts, { pxPerUnit = 64, scale = 1, sheet = null, seed = 1, pai
      * (that reads as an outline effect or a sticker), never white, never torn. width = the pale band at its widest, in
      * SHAPE units (~1.5 % of the piece's height); light = direction toward the key in shape space (y up).
      */
-    rim({ width = 0.016 * box.h, color = "auto", dark = "auto", darkWidth = null, light = [-0.55, 0.83], wobble = 0.25, alpha = 1, skip = null } = {}) {
+    rim({ width = 0.016 * box2.h, color = "auto", dark = "auto", darkWidth = null, light = [-0.55, 0.83], wobble = 0.25, alpha = 1, skip = null } = {}) {
       if (color === "auto" || dark === "auto") {
         const s8 = makeCanvas(4, 4), sg2 = s8.getContext("2d", { willReadFrequently: true });
         sg2.drawImage(c, 0, 0, 4, 4);
@@ -1245,7 +1245,7 @@ function printCard(pts, { pxPerUnit = 64, scale = 1, sheet = null, seed = 1, pai
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalCompositeOperation = "destination-in";
-  g.setTransform(ppu, 0, 0, -ppu, -box.x0 * ppu, box.y1 * ppu);
+  g.setTransform(ppu, 0, 0, -ppu, -box2.x0 * ppu, box2.y1 * ppu);
   tracePath(g, pts);
   g.fillStyle = "#000";
   g.fill();
@@ -1278,7 +1278,7 @@ function printCard(pts, { pxPerUnit = 64, scale = 1, sheet = null, seed = 1, pai
     g.restore();
   }
   if (_onPrint) _onPrint(performance.now() - t0, W2, H2);
-  return { canvas: c, box, pxPerUnit: ppu, mean, glow: P.glowCanvas || null };
+  return { canvas: c, box: box2, pxPerUnit: ppu, mean, glow: P.glowCanvas || null };
 }
 function fillLeaf(g, x, y, L, a, wf = 0.3) {
   const c = Math.cos(a), s = Math.sin(a), w = L * wf, tx = x + c * L, ty = y + s * L;
@@ -1338,18 +1338,18 @@ function accentsFor(base) {
   if (h < 260) return ["#f2e3c0", "#e0973a"];
   return ["#f2e3c0", "#e0b04a"];
 }
-function tierTips(pts, box, n = 140) {
+function tierTips(pts, box2, n = 140) {
   const ys = [], xs = [];
   for (let i = 0; i <= n; i++) {
-    const y = box.y0 + box.h * (0.02 + 0.96 * i / n), s = spanAt(pts, y);
+    const y = box2.y0 + box2.h * (0.02 + 0.96 * i / n), s = spanAt(pts, y);
     ys.push(y);
     xs.push(s ? (s[1] - s[0]) / 2 : 0);
   }
   const out = [], win = Math.max(2, Math.round(n * 0.05));
   for (let i = 1; i < n; i++) {
-    let ok = xs[i] > box.w * 0.12;
+    let ok = xs[i] > box2.w * 0.12;
     for (let k = -win; k <= win && ok; k++) if (k && i + k >= 0 && i + k <= n && xs[i + k] > xs[i] + 1e-9) ok = false;
-    if (ok && (!out.length || ys[i] - out[out.length - 1][1] > box.h * 0.08)) out.push([xs[i], ys[i]]);
+    if (ok && (!out.length || ys[i] - out[out.length - 1][1] > box2.h * 0.08)) out.push([xs[i], ys[i]]);
   }
   return out;
 }
@@ -2057,11 +2057,11 @@ function makeCard(pts, { paint = null, paper, thickness = 0.08, edgeWidth = 0.06
   };
   return mesh;
 }
-function foldSkip(folds, box) {
+function foldSkip(folds, box2) {
   if (!folds || Array.isArray(folds) && !folds.length) return null;
   if (typeof folds === "function") return folds;
-  const e = 1e-4 * Math.max(box.w, box.h), on = (v, t) => Math.abs(v - t) < e;
-  return (x0, y0, x1, y1) => folds.some((f) => f === "bottom" && on(y0, box.y0) && on(y1, box.y0) || f === "top" && on(y0, box.y1) && on(y1, box.y1) || f === "left" && on(x0, box.x0) && on(x1, box.x0) || f === "right" && on(x0, box.x1) && on(x1, box.x1));
+  const e = 1e-4 * Math.max(box2.w, box2.h), on = (v, t) => Math.abs(v - t) < e;
+  return (x0, y0, x1, y1) => folds.some((f) => f === "bottom" && on(y0, box2.y0) && on(y1, box2.y0) || f === "top" && on(y0, box2.y1) && on(y1, box2.y1) || f === "left" && on(x0, box2.x0) && on(x1, box2.x0) || f === "right" && on(x0, box2.x1) && on(x1, box2.x1));
 }
 function cardClips(root, { tol = 4e-3, grid = 12 } = {}) {
   root.updateMatrixWorld(true);
@@ -3944,7 +3944,7 @@ function createHarness({
   };
   const CROSS = { full: {}, half: { halves: "back", second: { scale: 0.8 } }, "half-front": { halves: "front" }, quarter: { main: "right", halves: "front" } };
   function popup(pts, paint, { x = 0, z = 0, yaw = null, cross = false, second = null, angle = 90, sway = 0, scale = 1, node = null, height = 0, edge = 0.08, self = false, parent = null, order = null, solid = 0, level = false, wx = x, wz = z, base = 0, effects = null, holes = null, res = 1, materials = null, sight = null } = {}) {
-    const box = pts ? bbox(pts) : { h: height };
+    const box2 = pts ? bbox(pts) : { h: height };
     const sharp = effects ?? (parent || flags.TEST || flags.ROAM || sharpAt(x, z) ? 1 : 0);
     const opts = { paint, paper, seed: seedN++, thickness: 0.08, edgeWidth: edge / scale, pxPerUnit: (sharp ? 40 : 28) * res / scale, effects: sharp, materials };
     const kind = cross === true ? "full" : cross || null;
@@ -3952,7 +3952,7 @@ function createHarness({
     if (yaw === null) yaw = node || parent ? 0 : autoYaw(x, z, kind, angle);
     const card = node || (kind ? crossCard(pts, { ...opts, ...CROSS[kind], angle, second: { ...CROSS[kind].second || {}, ...second || {} } }) : makeCard(pts, { ...opts, holes }));
     card.scale.setScalar(scale);
-    const size2 = Math.min(1, box.h * scale / 12);
+    const size2 = Math.min(1, box2.h * scale / 12);
     const h = hinge(card, {
       at: new THREE2.Vector3(x, parent ? 0.01 : 0.02 + (z - bounds.z0) * 6e-4, z),
       yaw,
@@ -4110,7 +4110,7 @@ function createHarness({
       vignette: 0.03,
       ...lens
     });
-    const DAY2 = {
+    const DAY3 = {
       key: L.key,
       ki: L.keyIntensity,
       dir: L.keyDir,
@@ -4134,7 +4134,7 @@ function createHarness({
     };
     const moodOf = (m) => {
       if (typeof m === "string" && m !== "day" && !moods[m]) throw new Error(`papercraft harness: no mood "${m}" (have: day, ${Object.keys(moods).join(", ")})`);
-      const o = typeof m === "string" ? moods[m] : m, r = { ...DAY2 };
+      const o = typeof m === "string" ? moods[m] : m, r = { ...DAY3 };
       for (const key in o || {}) if (o[key] != null) r[key] = o[key];
       return r;
     };
@@ -4637,8 +4637,8 @@ function createHarness({
         document.body.appendChild(el);
       }
       Object.assign(el.style, { left: (innerWidth - b.cw) / 2 + "px", top: (innerHeight - b.ch) / 2 + "px", width: b.cw + "px", height: b.ch + "px" });
-      const box = ([t, r, bo, l], css) => `<div style="position:absolute;top:${t * 100}%;right:${r * 100}%;bottom:${bo * 100}%;left:${l * 100}%;${css}"></div>`;
-      el.innerHTML = box(SAFE[id] || SAFE.all, "border:2px solid rgba(255,70,60,0.9)") + [0.148, 0.125, 0.219].map((c) => box([c, 0, c, 0], "border-top:1px dashed rgba(255,255,255,0.85);border-bottom:1px dashed rgba(255,255,255,0.85)")).join("");
+      const box2 = ([t, r, bo, l], css) => `<div style="position:absolute;top:${t * 100}%;right:${r * 100}%;bottom:${bo * 100}%;left:${l * 100}%;${css}"></div>`;
+      el.innerHTML = box2(SAFE[id] || SAFE.all, "border:2px solid rgba(255,70,60,0.9)") + [0.148, 0.125, 0.219].map((c) => box2([c, 0, c, 0], "border-top:1px dashed rgba(255,255,255,0.85);border-bottom:1px dashed rgba(255,255,255,0.85)")).join("");
     }
     function resize() {
       const b = frameBox(), el = renderer.domElement;
@@ -4976,14 +4976,14 @@ var CAT_COATS = [
   // blue grey
 ];
 function printText(P, text, x, y, sizeU, color, weight = 800) {
-  const { g, box, px } = P, ppu = 1 / px;
+  const { g, box: box2, px } = P, ppu = 1 / px;
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.font = `${weight} ${Math.round(sizeU * ppu)}px "Baloo 2", "Trebuchet MS", sans-serif`;
   g.textAlign = "center";
   g.textBaseline = "middle";
   g.fillStyle = color;
-  g.fillText(text, (x - box.x0) * ppu, (box.y1 - y) * ppu);
+  g.fillText(text, (x - box2.x0) * ppu, (box2.y1 - y) * ppu);
   g.restore();
 }
 var withText = ([pts, paint], text, x, y, size, color = C.ink) => [pts, (P) => {
@@ -5176,7 +5176,7 @@ function createWorld(H2, layout = null) {
     const W2 = 5.4, WH = 4.3, GH = 1.3;
     const pts = [[-W2 / 2, 0], [W2 / 2, 0], [W2 / 2, WH], [W2 / 2 + 0.25, WH], [0, WH + GH], [-W2 / 2 - 0.25, WH]].concat([[-W2 / 2, WH]]);
     const paint = (P) => {
-      const { g, box } = P;
+      const { g, box: box2 } = P;
       P.gradient(shade(look.wall, 0.06), shade(look.wall, -0.08), 0.3);
       P.marks("stripe", { color: shade(look.wall, -0.25), alpha: 0.25, size: 0.05, angle: Math.PI / 2 });
       P.layer((gg) => {
@@ -5404,13 +5404,13 @@ function createWorld(H2, layout = null) {
     }, { w: 2.4, h: 6, name: "cypress" })
   ];
   const paintBush = (col, dots) => (P) => {
-    const { box } = P, r = P.r;
+    const { box: box2 } = P, r = P.r;
     P.gradient(shade(col, 0.1), shade(col, -0.16), 0);
     P.layer((g) => {
-      for (let i = 0; i < 16; i++) fillLeaf(g, box.x0 + r() * box.w, box.y0 + r() * box.h * 0.8, box.w * 0.16, -0.6 + r() * 2.3, 0.35);
+      for (let i = 0; i < 16; i++) fillLeaf(g, box2.x0 + r() * box2.w, box2.y0 + r() * box2.h * 0.8, box2.w * 0.16, -0.6 + r() * 2.3, 0.35);
     }, shade(col, 0.2), { depth: 0.7 });
     if (dots) P.layer((g) => {
-      for (let i = 0; i < 12; i++) D.ell(g, box.x0 + box.w * (0.12 + r() * 0.76), box.y0 + box.h * (0.2 + r() * 0.55), box.w * 0.04, box.w * 0.04);
+      for (let i = 0; i < 12; i++) D.ell(g, box2.x0 + box2.w * (0.12 + r() * 0.76), box2.y0 + box2.h * (0.2 + r() * 0.55), box2.w * 0.04, box2.w * 0.04);
     }, dots, { depth: 0.6 });
     P.innerShade(shade(col, -0.6), { alpha: 0.4, blurPx: 8 });
     P.rim();
@@ -5430,11 +5430,11 @@ function createWorld(H2, layout = null) {
       return [roughen(shape.mound(r, { w, h: w * 0.5, lobes: 4, depth: 0.1 }), r), (P) => {
         P.gradient(shade(C.rock, 0.12), shade(C.rock, -0.15), 0.4);
         P.layer((g) => {
-          const { box } = P;
+          const { box: box2 } = P;
           g.beginPath();
-          g.moveTo(box.x0 + box.w * 0.55, box.y0);
-          g.lineTo(box.x1, box.y0);
-          g.lineTo(box.x1, box.y1 * 0.6);
+          g.moveTo(box2.x0 + box2.w * 0.55, box2.y0);
+          g.lineTo(box2.x1, box2.y0);
+          g.lineTo(box2.x1, box2.y1 * 0.6);
           g.closePath();
           g.fill();
         }, shade(C.rock, -0.18), { lip: 0.6 });
@@ -7522,7 +7522,7 @@ function createTown(H2, W2) {
     gg.fillStyle = ink("#e6ecf0", "print");
     D2.rect(gg, 0.46, 0.9, 0.08, 0.5);
   }, { w: 1.4, h: 1.6, name: "axe" });
-  const lumberjacks = [0, 2, 5].map((coat, k) => ent("lumber", -300, 0, () => {
+  const lumberjacks = [0, 2, 5, 1, 4].map((coat, k) => ent("lumber", -300, 0, () => {
     const doll = catDoll(coat, ["bandana", "beret", "leaf"][k], "#6f8fb0", 700 + k);
     const ax = card(axe(), { parent: doll.userData.arm, y: -0.62, z: 0.04, T: 0.04 });
     ax.rotation.z = -0.35;
@@ -7659,9 +7659,9 @@ var radialTexture = (soft = 0.55, asAlphaMap = false) => {
   if (!asAlphaMap) t.colorSpace = THREE3.SRGBColorSpace;
   return t;
 };
-function createLife({ scene, camera, heroHeight = 3.6, seed = 1, wind = [0.94, 0.34], box = { w: 34, d: 30, h: 7.5 }, groundY = null } = {}) {
+function createLife({ scene, camera, heroHeight = 3.6, seed = 1, wind = [0.94, 0.34], box: box2 = { w: 34, d: 30, h: 7.5 }, groundY = null } = {}) {
   const H2 = heroHeight, wl = Math.hypot(wind[0], wind[1]) || 1, WX = wind[0] / wl, WZ = wind[1] / wl;
-  const BW = box.w * H2, BD = box.d * H2, BH = box.h * H2;
+  const BW = box2.w * H2, BD = box2.d * H2, BH = box2.h * H2;
   const group = new THREE3.Group();
   group.name = "life";
   scene.add(group);
@@ -9737,23 +9737,23 @@ function mountTravel({ here, level, save: save2 }) {
   btn.className = "card";
   btn.innerHTML = "\u{1F5FA}\uFE0F \u0110i ch\u01A1i";
   document.body.appendChild(btn);
-  const box = document.createElement("div");
-  box.id = "travel";
-  box.innerHTML = '<div class="card"><h2>\u{1F5FA}\uFE0F B\u1EA1n mu\u1ED1n \u0111i \u0111\xE2u? <button data-x>\u2715</button></h2><div class="list"></div></div>';
-  document.body.appendChild(box);
-  const list = box.querySelector(".list");
+  const box2 = document.createElement("div");
+  box2.id = "travel";
+  box2.innerHTML = '<div class="card"><h2>\u{1F5FA}\uFE0F B\u1EA1n mu\u1ED1n \u0111i \u0111\xE2u? <button data-x>\u2715</button></h2><div class="list"></div></div>';
+  document.body.appendChild(box2);
+  const list = box2.querySelector(".list");
   const open = () => {
     const L = level();
     list.innerHTML = PLACES.map((p) => {
       const lock = L < p.lv, cur = p.k === here;
       return `<button class="pl ${cur ? "here" : ""}" data-go="${p.k}" ${lock || cur ? "disabled" : ""}><span class="ic">${p.i}</span><span><b>${p.n}</b>${cur ? " \xB7 b\u1EA1n \u0111ang \u1EDF \u0111\xE2y" : ""}<small>${lock ? `\u{1F512} M\u1EDF kho\xE1 \u1EDF c\u1EA5p ${p.lv}` : p.d}</small></span></button>`;
     }).join("");
-    box.classList.add("on");
+    box2.classList.add("on");
   };
   btn.addEventListener("click", open);
-  box.addEventListener("click", (e) => {
-    if (e.target === box || e.target.closest("[data-x]")) {
-      box.classList.remove("on");
+  box2.addEventListener("click", (e) => {
+    if (e.target === box2 || e.target.closest("[data-x]")) {
+      box2.classList.remove("on");
       return;
     }
     const b = e.target.closest("[data-go]");
@@ -9786,6 +9786,204 @@ function topUp(S2) {
   S2.items ||= {};
   for (const k of Object.keys(ITEMS)) if (!((S2.items[k] || 0) >= 999)) S2.items[k] = 999;
   return true;
+}
+
+// weather.js
+var DAY = 420;
+var DAYS_PER_SEASON = 2;
+var hash01 = (n) => {
+  let x = Math.imul(n ^ 2654435769, 2246822507);
+  x ^= x >>> 13;
+  x = Math.imul(x, 3266489909);
+  x ^= x >>> 16;
+  return (x >>> 0) / 4294967296;
+};
+var dayOf = (clock) => Math.floor(clock / DAY);
+var seasonOf = (clock) => Math.floor(dayOf(clock) / DAYS_PER_SEASON) % 4;
+function weatherOf(clock, season = seasonOf(clock)) {
+  const slot = Math.floor(clock / (DAY / 3)), h = hash01(slot + 7), early = dayOf(clock) % DAYS_PER_SEASON === 0;
+  const P = [
+    { snow: early ? 0.12 : 0.03, rain: 0.14 },
+    // spring
+    { snow: 0, rain: 0.4 },
+    // summer
+    { snow: 0, rain: 0.45 },
+    // autumn
+    { snow: 0.6, rain: 0.08 }
+    // winter
+  ][season];
+  if (h < P.snow) return "snow";
+  if (h < P.snow + P.rain) return "rain";
+  return "clear";
+}
+
+// guide.js
+var CSS3 = `
+#guide { position: fixed; left: 50%; top: calc(64px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 30; width: min(460px, calc(100vw - 20px));
+  padding: 10px 14px 10px; pointer-events: auto; display: none; animation: gIn .35s ease; }
+#guide.on { display: block; }
+#guide .gh { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 800; color: var(--ink2, #7a5a44); letter-spacing: .02em; }
+#guide .gbar { height: 5px; border-radius: 4px; background: rgba(90,58,40,.15); margin: 4px 0 6px; overflow: hidden; }
+#guide .gbar i { display: block; height: 100%; background: #6fbf73; transition: width .4s; }
+#guide .gt { font-size: 15.5px; line-height: 1.35; font-weight: 700; }
+#guide .gt b { color: #b8502a; }
+#guide button { margin-top: 8px; float: right; font-size: 15px; font-weight: 800; padding: 6px 16px 4px; border-radius: 99px; border: 2px solid var(--edge, #5a3a28); background: #ffd66b; }
+#guide .gw { font-size: 12.5px; color: var(--ink2, #7a5a44); font-weight: 700; margin-top: 4px; }
+#guide::after { content: ''; display: block; clear: both; }
+#gpoint { position: fixed; z-index: 29; font-size: 38px; pointer-events: none; display: none; transform: translate(-50%, -100%); filter: drop-shadow(0 3px 2px rgba(0,0,0,.3)); animation: gBob .8s ease-in-out infinite; }
+#gpoint.on { display: block; }
+.g-ring { outline: 4px solid #ffcf3f !important; outline-offset: 2px; border-radius: 14px; animation: gGlow 1s ease-in-out infinite; position: relative; z-index: 31 !important; }
+body.guiding .dock button:not(.g-ok), body.guiding #travelbtn:not(.g-ok), body.guiding .g-lock:not(.g-ok) { opacity: .38; pointer-events: none !important; filter: grayscale(.5); }
+#gtips { position: fixed; inset: 0; z-index: 45; display: none; align-items: center; justify-content: center; background: rgba(40,24,14,.42); }
+#gtips.on { display: flex; }
+#gtips .card { width: min(420px, calc(100vw - 24px)); padding: 14px 16px 12px; animation: gIn .3s ease; }
+#gtips h2 { margin: 0 0 4px; font-size: 21px; } #gtips .gs { font-size: 12px; font-weight: 800; color: var(--ink2, #7a5a44); }
+#gtips .gx { font-size: 15.5px; line-height: 1.4; font-weight: 600; margin: 8px 0 10px; } #gtips .gx b { color: #b8502a; }
+#gtips .gi { font-size: 44px; text-align: center; margin: 2px 0; }
+#gtips button { width: 100%; font-size: 16px; font-weight: 800; padding: 9px 0 7px; border-radius: 12px; border: 2px solid var(--edge, #5a3a28); background: #ffd66b; }
+@keyframes gBob { 0%,100% { margin-top: 0 } 50% { margin-top: -10px } }
+@keyframes gGlow { 0%,100% { outline-color: #ffcf3f } 50% { outline-color: #ff8a3d } }
+@keyframes gIn { from { opacity: 0; transform: translate(-50%, -8px) } to { opacity: 1 } }
+`;
+var styled = false;
+var style = () => {
+  if (styled) return;
+  styled = true;
+  const s = document.createElement("style");
+  s.textContent = CSS3;
+  document.head.appendChild(s);
+};
+function mountGuide({ S: S2, save: save2, key, steps, project: project2, onDone = null }) {
+  style();
+  S2.guide ||= {};
+  if (S2.guide[key] === "done") return { active: () => false, mark: () => {
+  }, stop: () => {
+  } };
+  const card = document.createElement("div");
+  card.id = "guide";
+  card.className = "card";
+  document.body.appendChild(card);
+  const point = document.createElement("div");
+  point.id = "gpoint";
+  point.textContent = "\u{1F447}";
+  document.body.appendChild(point);
+  let i = Math.max(0, Math.min(steps.length - 1, +S2.guide[key] || 0)), ring = [], live = true, shownAt = 0;
+  const clearRing = () => {
+    ring.forEach((e) => e.classList.remove("g-ring", "g-ok"));
+    ring = [];
+  };
+  function show() {
+    const st = steps[i];
+    clearRing();
+    shownAt = performance.now();
+    st.enter?.();
+    card.innerHTML = `<div class="gh"><span>\u{1F4D6} H\u01AF\u1EDANG D\u1EAAN ${key === "village" ? "T\xC2N TH\u1EE6" : ""}</span><span>B\u01B0\u1EDBc ${i + 1}/${steps.length}</span></div><div class="gbar"><i style="width:${i / steps.length * 100}%"></i></div>
+      <div class="gt">${st.icon ? st.icon + " " : ""}${st.text}</div>${st.wait ? `<div class="gw">\u23F3 ${st.wait}</div>` : ""}${st.btn ? `<button>${st.btn}</button>` : ""}`;
+    card.classList.add("on");
+    document.body.classList.add("guiding");
+    card.querySelector("button")?.addEventListener("click", next);
+    for (const sel of [...st.allow || [], ...st.el ? [st.el] : []]) document.querySelectorAll(sel).forEach((e) => {
+      e.classList.add("g-ok");
+      ring.push(e);
+    });
+    if (st.el) document.querySelectorAll(st.el).forEach((e) => e.classList.add("g-ring"));
+  }
+  function next() {
+    i++;
+    S2.guide[key] = i;
+    save2();
+    if (i >= steps.length) return finish2();
+    show();
+  }
+  function finish2() {
+    live = false;
+    S2.guide[key] = "done";
+    save2();
+    clearRing();
+    card.remove();
+    point.remove();
+    document.body.classList.remove("guiding");
+    onDone?.();
+  }
+  function frame() {
+    if (!live) return;
+    requestAnimationFrame(frame);
+    const st = steps[i];
+    if (!st) return;
+    if (st.done && performance.now() - shownAt > 400 && st.done()) {
+      next();
+      return;
+    }
+    let xy = null;
+    const covered = !!document.querySelector("#sheet.on, .sheet.on, #modal.on, #gtips.on");
+    if (st.el && !covered) {
+      const e = document.querySelector(st.el);
+      if (e && e.offsetParent !== null) {
+        const r = e.getBoundingClientRect();
+        xy = [r.left + r.width / 2, r.top - 4];
+      }
+    }
+    if (!xy && st.at && !covered) {
+      const p = st.at();
+      if (p) xy = project2(...p);
+    }
+    if (xy && xy[0] > 0 && xy[0] < innerWidth && xy[1] > 0 && xy[1] < innerHeight) {
+      point.style.left = xy[0] + "px";
+      point.style.top = xy[1] + "px";
+      point.classList.add("on");
+    } else point.classList.remove("on");
+  }
+  show();
+  frame();
+  return { active: () => live, step: () => i, stop: finish2 };
+}
+var queue = [];
+var box = null;
+var busy = false;
+function queueTips(S2, save2, id, title, pages) {
+  S2.tips ||= {};
+  if (S2.tips[id] || queue.some((q) => q.id === id)) return;
+  queue.push({ id, title, pages, S: S2, save: save2 });
+  pump();
+}
+function pump() {
+  if (busy || !queue.length) return;
+  if (document.body.classList.contains("guiding")) {
+    setTimeout(pump, 1500);
+    return;
+  }
+  style();
+  busy = true;
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "gtips";
+    box.innerHTML = '<div class="card"><div class="gs"></div><h2></h2><div class="gi"></div><div class="gx"></div><button></button></div>';
+    document.body.appendChild(box);
+  }
+  const q = queue[0];
+  let p = 0;
+  const paint = () => {
+    const pg = q.pages[p];
+    box.querySelector(".gs").textContent = `\u{1F4D6} H\u01AF\u1EDANG D\u1EAAN T\xCDNH N\u0102NG M\u1EDAI \xB7 ${p + 1}/${q.pages.length}`;
+    box.querySelector("h2").textContent = q.title;
+    box.querySelector(".gi").textContent = pg.icon || "";
+    box.querySelector(".gx").innerHTML = pg.text;
+    box.querySelector("button").textContent = p < q.pages.length - 1 ? "Ti\u1EBFp theo \u279C" : "\u0110\xE3 hi\u1EC3u!";
+  };
+  box.querySelector("button").onclick = () => {
+    if (++p < q.pages.length) {
+      paint();
+      return;
+    }
+    q.S.tips[q.id] = Date.now();
+    q.save();
+    queue.shift();
+    box.classList.remove("on");
+    busy = false;
+    setTimeout(pump, 400);
+  };
+  paint();
+  box.classList.add("on");
 }
 
 // main.js
@@ -9868,8 +10066,8 @@ var BUILD_BY = Object.fromEntries(BUILD.map((b) => [b.id, b]));
 var STARTER = [{ id: "redroof", x: 8, z: 11 }, { id: "cottage", x: 18, z: 11 }, { id: "lamppost", x: 13, z: 9 }, { id: "flowerbed", x: 8, z: 15 }, { id: "picket", x: 19, z: 15 }];
 var SEASONS = [{ id: "spring", n: "Xu\xE2n", i: "\u{1F338}" }, { id: "summer", n: "H\u1EA1", i: "\u2600\uFE0F" }, { id: "autumn", n: "Thu", i: "\u{1F341}" }, { id: "winter", n: "\u0110\xF4ng", i: "\u2744\uFE0F" }];
 var WEATHER = { auto: "T\u1EF1 \u0111\u1ED9ng", clear: "Tr\u1EDDi quang", rain: "M\u01B0a", snow: "Tuy\u1EBFt" };
-var DAY = 420;
-var DAYS_PER_SEASON = 2;
+var DAY2 = 420;
+var DAYS_PER_SEASON2 = 2;
 var STALL_N = 6;
 var VEH_NAME = { lorry: "Xe t\u1EA3i", bus: "Xe bu\xFDt", car: "\xD4 t\xF4", van: "Xe van", scooter: "Xe m\xE1y" };
 var CUSTOMERS = ["\u{1F430} Th\u1ECF B\xF4ng", "\u{1F986} V\u1ECBt V\xE0ng", "\u{1F994} Nh\xEDm N\xE2u", "\u{1F43B} G\u1EA5u M\u1EADt", "\u{1F43F}\uFE0F S\xF3c Nh\u1ECF", "\u{1F98A} C\xE1o \u0110\u1ECF", "\u{1F989} C\xFA M\xE8o", "\u{1F438} \u1EBEch Xanh"];
@@ -9900,7 +10098,7 @@ var fresh = () => ({
   cam: null,
   name: "",
   owner: null,
-  clock: DAY * 0.05,
+  clock: DAY2 * 0.05,
   season: "auto",
   weather: "auto",
   track: 0,
@@ -10492,9 +10690,11 @@ function chopAt(x, z) {
   if (W.isWood(best.x, best.z)) {
     const i = W.LANDS.findIndex((L) => best.x >= L.x0 && best.x <= L.x1 && best.z >= L.z0 && best.z <= L.z1);
     if (i < 0 || !S.land[i]) {
-      toast("\u{1F332} \u0110\xE2y l\xE0 r\u1EEBng hoang: mua \u0111\u1EA5t \u1EDF m\u1EE5c \u{1FA93} \u0110\u1EA5t m\u1EDBi m\u1EDBi \u0111\u01B0\u1EE3c ch\u1EB7t");
+      toast("\u{1F332} \u0110\xE2y l\xE0 r\u1EEBng hoang: mua \u0111\u1EA5t \u1EDF m\u1EE5c \u{1FA93} \u0110\u1EA5t m\u1EDBi, \u0111\u1ED9i m\xE8o s\u1EBD t\u1EDBi d\u1ECDn gi\xFAp");
       return;
     }
+    toast("\u{1F431}\u{1FA93} \u0110\u1ED9i m\xE8o th\u1EE3 \u0111\u1ED1n \u0111ang d\u1ECDn khu n\xE0y r\u1ED3i, kh\xF4ng c\u1EA7n t\u1ED1n r\xECu");
+    return;
   }
   const g = best.hs?.[0]?.group, t0 = performance.now();
   if (g) {
@@ -10638,6 +10838,7 @@ function plantField(f, crop) {
   }
   pluck(67, 0.08);
   toast(`\u0110\xE3 gieo ${n} lu\u1ED1ng ${ITEMS[crop].n} \xB7 ${fmtT(c.t)} l\xE0 ch\xEDn`);
+  guideMark("plant");
   save();
   closeSheet();
 }
@@ -10652,6 +10853,7 @@ function harvestField(f) {
     float(`+${y} ${ITEMS[c].i}`, e.x, 2.4, e.z);
   });
   if (n) {
+    guideMark("harvest");
     pluck(72, 0.09);
     setTimeout(() => pluck(76, 0.07), 120);
     addXP(n, FIELD_CENTER(f)[0], FIELD_CENTER(f)[1]);
@@ -10723,6 +10925,7 @@ function startJob(id) {
   for (const [k, n] of Object.entries(m.r.in)) S.items[k] -= n;
   const start = Math.max(now(), st.q.length ? st.q[st.q.length - 1] : 0);
   st.q.push(start + m.r.t * 1e3);
+  guideMark("start:" + id);
   pluck(64, 0.07);
   save();
   refreshSheet();
@@ -10732,6 +10935,7 @@ function collect(id) {
   if (!done) return false;
   st.q = st.q.filter((e2) => e2 > now());
   give(m.r.out, m.r.k * done);
+  guideMark("collect:" + id);
   const e = W.makers[id], [x, y, z] = e.labelAt || [e.x, 4, e.z];
   float(`+${m.r.k * done} ${ITEMS[m.r.out].i}`, x, y - 1.2, z);
   addXP(Math.max(1, Math.round(ITEMS[m.r.out].v / 6)) * done, x, z);
@@ -10832,6 +11036,7 @@ function deliver(i) {
   float(`+${coins} \u{1FA99}`, W.BOARD[0], 4.4, W.BOARD[1], "coin");
   addXP(o.xp, W.BOARD[0], W.BOARD[1]);
   S.orders[i] = newOrder();
+  guideMark("deliver");
   bell(76);
   toast(`${o.who} c\u1EA3m \u01A1n ${S.name || "b\u1EA1n"}! +${coins} \u{1FA99}`);
   if (Math.random() < (o.coins >= 300 ? 0.35 : 0.18)) setTimeout(() => gainGold(1, W.BOARD[0], W.BOARD[1], `${o.who} boa th\xEAm`), 700);
@@ -10929,18 +11134,124 @@ H.setCameraController((t, dt, c) => {
     c.fitShadow(c.lights, c.shadowAt);
   }
 });
-if (!S.seenHelp) {
+function guideMark(k) {
+  const g = S.gstat ||= {};
+  g[k] = (g[k] || 0) + 1;
+}
+var gs = (k) => S.gstat?.[k] || 0;
+var gsAny = (pre) => Object.entries(S.gstat || {}).reduce((a, [k, n]) => a + (k.startsWith(pre) ? n : 0), 0);
+if (!VISIT && S.guide?.village === void 0 && (S.xp > 60 || isAdmin())) (S.guide ||= {}).village = "done";
+var G0 = null;
+var easyOrder = () => {
+  const have2 = ["wheat", "feed", "corn", "egg"].filter((k2) => have(k2) >= 2), k = have2[0] || "wheat";
+  if (have(k) < 2) give(k, 2 - have(k));
+  S.orders[0] = { lines: [[k, 2]], coins: 60, xp: 6, who: "\u{1F408}\u200D\u2B1B B\xE1c M\xE8o Mun", tut: true };
+  save();
+};
+var VILLAGE_STEPS = [
+  { icon: "\u{1F431}", text: "Ch\xE0o m\u1EEBng t\u1EDBi <b>L\xE0ng M\xE8o Gi\u1EA5y</b>! L\xE0ng m\xECnh ki\u1EBFm xu b\u1EB1ng c\xE1ch <b>tr\u1ED3ng tr\u1ECDt \u2192 l\xE0m h\xE0ng \u2192 giao \u0111\u01A1n v\xE0 b\xE1n h\xE0ng</b>. L\xE0m theo t\u1EEBng b\u01B0\u1EDBc d\u01B0\u1EDBi \u0111\xE2y nh\xE9, xong l\xE0 b\u1EA1n bi\u1EBFt c\xE1ch ki\u1EBFm ti\u1EC1n r\u1ED3i.", btn: "B\u1EAFt \u0111\u1EA7u \u279C" },
+  { icon: "\u{1F33E}", text: "Ch\u1EA1m v\xE0o m\u1ED9t <b>lu\u1ED1ng \u0111\u1EA5t \u1EDF Ru\u1ED9ng nh\xE0</b> (ng\xF3n tay ch\u1EC9 ch\u1ED7) r\u1ED3i ch\u1ECDn <b>\u{1F33E} L\xFAa m\xEC</b> \u0111\u1EC3 gieo. H\u1EA1t gi\u1ED1ng mi\u1EC5n ph\xED!", at: () => [W.FIELDS[0].cx, 1, W.FIELDS[0].cz], done: () => gs("plant") > G0.plant, enter: () => {
+    cam.goal = [W.FIELDS[0].cx, W.FIELDS[0].cz + 4];
+  } },
+  { icon: "\u2699\uFE0F", text: "L\xFAa \u0111ang l\u1EDBn. Trong l\xFAc ch\u1EDD, ch\u1EA1m <b>M\xE1y xay c\xE1m</b> r\u1ED3i b\u1EA5m <b>L\xE0m</b>: 1 \u{1F33E} + 1 \u{1F33D} th\xE0nh 2 c\xE1m cho g\xE0 \u0103n.", at: () => [W.makers.feed.x, 2, W.makers.feed.z], done: () => gsAny("start:feed") > G0.feed, enter: () => {
+    cam.goal = [W.makers.feed.x, W.makers.feed.z + 4];
+    if (have("wheat") < 1) give("wheat", 1);
+    if (have("corn") < 1) give("corn", 1);
+  } },
+  { icon: "\u2702\uFE0F", text: "L\xFAa ch\xEDn sau <b>20 gi\xE2y</b> (lu\u1ED1ng \u0111\u1ED5i sang m\xE0u v\xE0ng). Ch\u1EA1m v\xE0o ru\u1ED9ng \u0111\u1EC3 <b>thu ho\u1EA1ch</b>.", wait: "\u0110\u1EE3i l\xFAa ch\xEDn m\u1ED9t ch\xFAt nh\xE9", at: () => [W.FIELDS[0].cx, 1, W.FIELDS[0].cz], done: () => gs("harvest") > G0.harvest, enter: () => {
+    cam.goal = [W.FIELDS[0].cx, W.FIELDS[0].cz + 4];
+    if (!S.plots.some((p) => p.c)) toast("Gieo l\u1EA1i l\xFAa m\xEC \u1EDF Ru\u1ED9ng nh\xE0 nh\xE9 \u{1F33E}");
+  } },
+  { icon: "\u{1F4E6}", text: "C\xE1m xay xong th\xEC m\xE1y hi\u1EC7n s\u1ED1. Ch\u1EA1m v\xE0o <b>M\xE1y xay c\xE1m</b> \u0111\u1EC3 <b>thu c\xE1m</b>.", wait: "M\u1ED7i m\u1EBB c\xE1m m\u1EA5t 20 gi\xE2y", at: () => [W.makers.feed.x, 2, W.makers.feed.z], done: () => gsAny("collect:feed") > G0.cfeed || have("feed") > 0, enter: () => {
+    cam.goal = [W.makers.feed.x, W.makers.feed.z + 4];
+  } },
+  { icon: "\u{1F414}", text: "Ch\u1EA1m <b>Chu\u1ED3ng g\xE0</b> v\xE0 b\u1EA5m <b>L\xE0m</b> \u0111\u1EC3 cho g\xE0 \u0103n c\xE1m. 45 gi\xE2y sau g\xE0 \u0111\u1EBB 3 qu\u1EA3 tr\u1EE9ng \u{1F95A}, ch\u1EA1m l\u1EA7n n\u1EEFa \u0111\u1EC3 nh\u1EB7t.", at: () => [W.makers.coop.x, 2, W.makers.coop.z], done: () => gsAny("start:coop") > G0.coop, enter: () => {
+    cam.goal = [W.makers.coop.x, W.makers.coop.z + 4];
+    if (have("feed") < 1) give("feed", 1);
+  } },
+  { icon: "\u{1F4CB}", text: "C\xF3 kh\xE1ch \u0111\u1EB7t h\xE0ng r\u1ED3i! M\u1EDF <b>\u{1F4CB} \u0110\u01A1n h\xE0ng</b> v\xE0 b\u1EA5m <b>Giao</b> \u1EDF \u0111\u01A1n c\u1EE7a B\xE1c M\xE8o Mun \u0111\u1EC3 nh\u1EADn <b>xu \u{1FA99}</b> v\xE0 sao \u2B50 l\xEAn c\u1EA5p.", el: '.dock [data-k="orders"]', done: () => gs("deliver") > G0.deliver, enter: easyOrder },
+  { icon: "\u{1F6D2}", text: "C\xE1ch th\u1EE9 hai \u0111\u1EC3 ki\u1EBFm xu: m\u1EDF <b>\u{1F6D2} Qu\u1EA7y</b>, ch\u1ECDn m\u1ED9t \xF4 tr\u1ED1ng v\xE0 <b>b\xE0y m\u1ED9t m\xF3n</b> l\xEAn qu\u1EA7y ven \u0111\u01B0\u1EDDng. Xe ch\u1EA1y qua s\u1EBD gh\xE9 mua, gi\xE1 cao h\u01A1n b\xE1n th\u01B0\u1EDDng.", el: '.dock [data-k="stall"]', done: () => gs("list") > G0.list, enter: () => {
+    if (!Object.keys(ITEMS).some((k) => have(k) > 0 && k !== "wood")) give("wheat", 3);
+  } },
+  { icon: "\u{1F4A1}", text: "B\u1EA1n \u0111\xE3 bi\u1EBFt c\xE1ch ki\u1EBFm ti\u1EC1n! M\u1EB9o nh\u1ECF:<br>\u2022 Lu\xF4n gi\u1EEF ru\u1ED9ng v\xE0 m\xE1y <b>ch\u1EA1y li\xEAn t\u1EE5c</b>.<br>\u2022 Giao \u0111\u01A1n v\xE0 b\xE1n qu\u1EA7y \u0111\xF4i khi \u0111\u01B0\u1EE3c <b>v\xE0ng \u{1F7E1}</b>. Ch\u1EA1m v\xED \u0111\u1EC3 \u0111\u1ED5i v\xE0ng ra xu.<br>\u2022 L\xEAn c\u1EA5p s\u1EBD m\u1EDF th\xEAm m\xE1y, ru\u1ED9ng, chu\u1ED3ng. M\u1ED7i t\xEDnh n\u0103ng m\u1EDBi \u0111\u1EC1u c\xF3 h\u01B0\u1EDBng d\u1EABn ri\xEAng.<br>\u2022 <b>\u{1F5FA}\uFE0F \u0110i ch\u01A1i</b> m\u1EDF S\u1EDF th\xFA, Qu\u1EADn 1 (c\u1EA5p 30) v\xE0 V\u0169ng T\xE0u (c\u1EA5p 50).", btn: "Ho\xE0n th\xE0nh \u{1F389}" }
+];
+function startVillageGuide() {
+  const g = S.gstat || {};
+  G0 = { plant: g.plant || 0, harvest: g.harvest || 0, feed: g["start:feed"] || 0, cfeed: g["collect:feed"] || 0, coop: g["start:coop"] || 0, deliver: g.deliver || 0, list: g.list || 0 };
+  S.g0 ||= G0;
+  G0 = S.g0;
+  mountGuide({
+    S,
+    save,
+    key: "village",
+    steps: VILLAGE_STEPS,
+    project: (x, y, z) => {
+      const q = project(x, y, z);
+      return q && [q.x, q.y];
+    },
+    onDone: () => {
+      earn(200);
+      gainGold(1);
+      float("+200 \u{1FA99}", cam.x, 4, cam.z, "coin");
+      bell(84);
+      toast("\u{1F389} Xong ph\u1EA7n h\u01B0\u1EDBng d\u1EABn! Th\u01B0\u1EDFng 200 \u{1FA99} v\xE0 1 \u{1F7E1}");
+      save();
+      if (!S.name) openAccount("name");
+    }
+  });
+}
+function featureTips() {
+  if (VISIT || S.guide?.village !== "done") return;
+  const T2 = (id, title, pages, lv = 1) => {
+    if (lv <= (S.tipBase || 0) && id !== "land") return;
+    queueTips(S, save, id, title, pages);
+  };
+  for (const [id, m] of Object.entries(MK)) if (m.lv > 1 && LV >= m.lv && !S.mk[id].own) {
+    const ins = Object.entries(m.r.in).map(([k, n]) => itemStr(k, n)).join(" + ");
+    T2("mk:" + id, `M\u1EDBi m\u1EDF: ${m.n}`, [{ icon: m.beast ? m.beast.split(" ")[0] : id.startsWith("pond") ? "\u{1F3A3}" : "\u{1F3ED}", text: `<b>${esc(m.n)}</b> l\xE0m ra <b>${itemStr(m.r.out, m.r.k)}</b>${ins ? " t\u1EEB " + ins : ""}, m\u1ED7i m\u1EBB ${fmtT(m.r.t)}.<br><br>T\xECm bi\u1EC3n <b>${esc(m.n)}</b> trong l\xE0ng, ch\u1EA1m v\xE0o \u0111\u1EC3 x\xE2y v\u1EDBi <b>${fmt(m.cost)} \u{1FA99}</b>. H\xE0ng l\xE0m ra d\xF9ng \u0111\u1EC3 giao \u0111\u01A1n ho\u1EB7c b\xE0y qu\u1EA7y.` }], m.lv);
+  }
+  for (const [k, c] of Object.entries(CROPS)) if (c.lv > 1 && LV >= c.lv) T2("crop:" + k, `H\u1EA1t gi\u1ED1ng m\u1EDBi: ${ITEMS[k].n}`, [{ icon: ITEMS[k].i, text: `Gi\u1EDD b\u1EA1n gieo \u0111\u01B0\u1EE3c <b>${ITEMS[k].i} ${ITEMS[k].n}</b>: ch\xEDn sau ${fmtT(c.t)}, m\u1ED7i lu\u1ED1ng thu ${c.y}. Ch\u1EA1m lu\u1ED1ng tr\u1ED1ng v\xE0 ch\u1ECDn ${ITEMS[k].n} trong danh s\xE1ch h\u1EA1t.` }], c.lv);
+  FIELD.forEach((f, i) => {
+    if (i && LV >= f.lv && !S.fields[i]) T2("field:" + i, `M\u1EDF r\u1ED9ng ru\u1ED9ng: ${f.n}`, [{ icon: "\u{1F331}", text: `<b>${f.n}</b> \u0111\xE3 m\u1EDF b\xE1n (${fmt(f.cost)} \u{1FA99}). Ch\u1EA1m v\xE0o m\u1EA3nh ru\u1ED9ng c\xF3 bi\u1EC3n gi\xE1 \u0111\u1EC3 mua, th\xEAm 8 lu\u1ED1ng gieo tr\u1ED3ng.` }], f.lv);
+  });
+  if (LV >= 2) T2("land", "Mua \u0111\u1EA5t m\u1EDBi & \u0111\u1ED9i m\xE8o \u0111\u1ED1n c\xE2y", [
+    { icon: "\u{1F332}", text: "L\xE0ng b\u1ECB r\u1EEBng bao quanh. V\xE0o <b>\u{1F3D7}\uFE0F X\xE2y d\u1EF1ng \u203A \u{1FA93} \u0110\u1EA5t m\u1EDBi</b> \u0111\u1EC3 mua m\u1ED9t khu r\u1EEBng." },
+    { icon: "\u{1F431}\u{1FA93}", text: "Mua xong, <b>\u0111\u1ED9i 5 b\xE9 m\xE8o th\u1EE3 \u0111\u1ED1n</b> t\u1EDBi ngay, \u0111\u1ED1n h\u1EBFt c\xE2y v\xE0 bi\u1EBFn khu \u0111\xF3 th\xE0nh <b>\u0111\u1EA5t tr\u1ED1ng</b>. B\u1EA1n kh\xF4ng ph\u1EA3i tr\u1EA3 th\xEAm g\xEC, m\u1ED7i c\xE2y c\xF2n \u0111\u01B0\u1EE3c 1 \u{1FAB5} g\u1ED7." },
+    { icon: "\u{1FA93}", text: "<b>R\xECu</b> (\u{1F3D7}\uFE0F \u203A \u{1F9F0} D\u1EE5ng c\u1EE5) ch\u1EC9 d\xF9ng \u0111\u1EC3 ch\u1EB7t <b>c\xE2y l\u1EBB c\xF3 s\u1EB5n trong l\xE0ng</b> \u0111ang chi\u1EBFm ch\u1ED7 b\u1EA1n mu\u1ED1n x\xE2y. B\u1EA5m n\xFAt \u{1FA93} r\u1ED3i ch\u1EA1m v\xE0o c\xE2y." }
+  ]);
+  if (LV >= 2) T2("build", "X\xE2y nh\xE0 & trang tr\xED", [{ icon: "\u{1F3D7}\uFE0F", text: "Trong <b>\u{1F3D7}\uFE0F X\xE2y d\u1EF1ng</b> c\xF3 nh\xE0, s\xE2n v\u01B0\u1EDDn, \u0111\u1ED3 trang tr\xED. Ch\u1ECDn m\xF3n r\u1ED3i k\xE9o m\xE0n h\xECnh \u0111\u1EC3 \u0111\u1EB7t, b\u1EA5m \u2713 \u0111\u1EC3 x\xE2y. <b>Gi\u1EEF l\xE2u</b> v\xE0o c\xF4ng tr\xECnh \u0111\u1EC3 d\u1EDDi ch\u1ED7. M\u1ED9t s\u1ED1 nh\xE0 c\u1EA7n \u{1FAB5} g\u1ED7 t\u1EEB \u0111\u1EA5t m\u1EDBi." }], 2);
+  if (LV >= 3) T2("cats", "M\xE8o hoang & m\xE8o \u0111i l\xE0m", [
+    { icon: "\u{1F408}", text: "C\xF3 10 b\xE9 <b>m\xE8o hoang</b> tr\u1ED1n quanh thung l\u0169ng. M\u1EDF <b>\u{1F431} M\xE8o</b> \u0111\u1EC3 xem g\u1EE3i \xFD ch\u1ED7 tr\u1ED1n v\xE0 m\xF3n b\xE9 th\xEDch." },
+    { icon: "\u{1F4BC}", text: "Mang \u0111\xFAng m\xF3n, b\xE9 v\u1EC1 l\xE0ng: m\u1ED7i b\xE9 <b>t\u0103ng 5% xu</b> m\u1ECDi \u0111\u01A1n h\xE0ng, v\xE0 c\xF3 th\u1EC3 <b>\u0111i l\xE0m</b> \u1EDF m\xE1y, chu\u1ED3ng \u0111\u1EC3 ki\u1EBFm xu c\u1EA3 khi b\u1EA1n v\u1EAFng nh\xE0." }
+  ], 3);
+  if (LV >= 5) T2("bank", "Ng\xE2n h\xE0ng & v\xE0ng", [{ icon: "\u{1F3E6}", text: "Ch\u1EA1m <b>v\xED ti\u1EC1n</b> ho\u1EB7c <b>\u{1F3E6} Ng\xE2n h\xE0ng</b> trong l\xE0ng: \u0111\u1ED5i \u{1F7E1} v\xE0ng ra xu (1 \u{1F7E1} = 1.000 \u{1FA99}), ho\u1EB7c vay xu \u0111\u1EC3 x\xE2y nhanh. Nh\u1EDB tr\u1EA3 n\u1EE3 \u0111\xFAng h\u1EA1n, qu\xE1 h\u1EA1n ng\xE2n h\xE0ng s\u1EBD ni\xEAm phong t\xE0i s\u1EA3n." }], 5);
+  if (LV >= 30) T2("q1", "\u0110\xE3 m\u1EDF Qu\u1EADn 1!", [{ icon: "\u{1F3D9}\uFE0F", text: "B\u1EA5m <b>\u{1F5FA}\uFE0F \u0110i ch\u01A1i \u203A Qu\u1EADn 1</b>: thu\xEA m\u1EB7t b\u1EB1ng kinh doanh quanh ph\u1ED1 \u0111i b\u1ED9 Nguy\u1EC5n Hu\u1EC7, ch\u1EE3 B\u1EBFn Th\xE0nh, m\u1EDF nh\xE0 h\xE0ng, kh\xE1ch s\u1EA1n. V\xE0o t\u1EDBi n\u01A1i s\u1EBD c\xF3 h\u01B0\u1EDBng d\u1EABn t\u1EEBng b\u01B0\u1EDBc." }], 30);
+  if (LV >= 50) T2("sea", "\u0110\xE3 m\u1EDF V\u0169ng T\xE0u!", [{ icon: "\u{1F3D6}\uFE0F", text: "B\u1EA5m <b>\u{1F5FA}\uFE0F \u0110i ch\u01A1i \u203A V\u0169ng T\xE0u</b>: qu\u1EA7y h\xE0ng tr\xEAn b\xE3i bi\u1EC3n, kh\xE1ch s\u1EA1n, ghe ra kh\u01A1i c\xE2u c\xE1. V\xE0o t\u1EDBi n\u01A1i s\u1EBD c\xF3 h\u01B0\u1EDBng d\u1EABn t\u1EEBng b\u01B0\u1EDBc." }], 50);
+}
+if (!VISIT && S.tipBase === void 0) {
+  S.tipBase = S.guide?.village === "done" ? LV : 0;
+  save();
+}
+if (!VISIT && S.guide?.village !== "done") startVillageGuide();
+else if (!S.seenHelp) {
   showHelp(() => {
     if (!S.name) openAccount("name");
   });
   S.seenHelp = true;
   save();
+}
+if (!VISIT) {
+  setTimeout(featureTips, 2500);
+  setInterval(featureTips, 4e3);
+}
+S.seenHelp = true;
+if (S.guide?.village !== "done") {
 } else {
   const ready = Object.keys(MK).reduce((a, id) => a + (S.mk[id].own ? jobsDone(id) : 0), 0), ripe = S.plots.filter((_, i) => plotState(i) === "ripe").length;
   if (ready || ripe) toast(`Ch\xE0o m\u1EEBng ${S.name ? S.name + " " : ""}tr\u1EDF l\u1EA1i! ${ripe ? ripe + " lu\u1ED1ng \u0111\xE3 ch\xEDn" : ""}${ripe && ready ? ", " : ""}${ready ? ready + " m\u1EBB h\xE0ng \u0111\xE3 xong" : ""} \u{1F43E}`);
 }
 function showHelp(then = null) {
-  showModal("L\xE0ng M\xE8o Gi\u1EA5y \u{1F431}", "M\u1ED9t thung l\u0169ng gi\u1EA5y g\u1EA5p, n\u01A1i c\xE1c b\xE9 m\xE8o tr\u1ED3ng tr\u1ECDt, nu\xF4i g\xE0 b\xF2 v\xE0 n\u1EA5u m\xF3n ngon.<br><br>\u2022 <b>K\xE9o m\xE0n h\xECnh</b> \u0111\u1EC3 \u0111i kh\u1EAFp thung l\u0169ng; gi\u1EA5y ch\u1EC9 m\u1EDF ra \u1EDF n\u01A1i b\u1EA1n nh\xECn t\u1EDBi.<br>\u2022 <b>Ch\u1EA1m lu\u1ED1ng \u0111\u1EA5t</b> \u0111\u1EC3 gieo h\u1EA1t, ch\u1EA1m l\u1EA7n n\u1EEFa khi ch\xEDn \u0111\u1EC3 thu ho\u1EA1ch.<br>\u2022 <b>Ch\u1EA1m chu\u1ED3ng, m\xE1y xay, qu\u1EA7y b\u1EBFp</b> \u0111\u1EC3 l\xE0m h\xE0ng.<br>\u2022 Mang h\xE0ng t\u1EDBi <b>b\u1EA3ng \u0111\u01A1n h\xE0ng</b> \u0111\u1EC3 \u0111\u1ED5i l\u1EA5y xu v\xE0 sao.<br>\u2022 C\xF3 10 b\xE9 <b>m\xE8o hoang</b> tr\u1ED1n quanh thung l\u0169ng: t\xECm b\xE9 v\xE0 mang m\xF3n b\xE9 th\xEDch \u0111\u1EC3 \u0111\xF3n v\u1EC1 l\xE0ng.<br>\u2022 <b>\u{1F3D7}\uFE0F X\xE2y d\u1EF1ng</b>: mua nh\xE0, s\xE2n v\u01B0\u1EDDn, \u0111\u1ED3 trang tr\xED v\xE0 \u0111\u1EA5t m\u1EDBi. \u0110\xEAm v\u1EC1, m\xE8o s\u1EBD v\xE1c r\xECu ra \u0111\u1ED1n c\xE2y \u1EDF \u0111\u1EA5t m\u1EDBi.<br>\u2022 <b>\u{1F6D2} Qu\u1EA7y ven \u0111\u01B0\u1EDDng</b>: b\xE0y h\xE0ng b\xEAn \u0111\u01B0\u1EDDng l\u1EDBn, xe c\u1ED9 ch\u1EA1y qua s\u1EBD gh\xE9 mua.<br>\u2022 Ch\u1EA1m <b>\u0111\u1ED3ng h\u1ED3</b> \u0111\u1EC3 \u0111\u1ED5i m\xF9a, th\u1EDDi ti\u1EBFt v\xE0 nh\u1EA1c.<br>\u2022 <b>\u{1F3E1} Nh\xE0 b\u1EA1n</b> (trong \u{1F3D7}\uFE0F): n\xE2ng c\u1EA5p t\u1EEB nh\xE0 c\u1EA5p 4 l\xEAn bi\u1EC7t th\u1EF1, ch\u1EA1m v\xE0o nh\xE0 \u0111\u1EC3 v\xE0o trong \u0111\u1ED5i n\u1ED9i th\u1EA5t.<br>\u2022 Ch\u1EA1m <b>v\xED ti\u1EC1n</b> \u0111\u1EC3 \u0111\u1ED5i v\xE0ng \u{1F7E1} sang xu (1 \u{1F7E1} = 1.000 \u{1FA99}, ch\u1EC9 m\u1ED9t chi\u1EC1u). V\xE0ng mua r\xECu \u{1FA93} ch\u1EB7t c\xE2y, \u0111\u1ED3 cao c\u1EA5p v\xE0 th\xFA qu\xFD.<br>\u2022 \u0110i t\u1EDBi <b>m\xE9p tr\xE1i b\u1EA3n \u0111\u1ED3</b> \u0111\u1EC3 sang <b>\u{1F981} S\u1EDF th\xFA</b>.", "B\u1EAFt \u0111\u1EA7u th\xF4i!", typeof then === "function" ? then : null);
+  showModal("L\xE0ng M\xE8o Gi\u1EA5y \u{1F431}", "M\u1ED9t thung l\u0169ng gi\u1EA5y g\u1EA5p, n\u01A1i c\xE1c b\xE9 m\xE8o tr\u1ED3ng tr\u1ECDt, nu\xF4i g\xE0 b\xF2 v\xE0 n\u1EA5u m\xF3n ngon.<br><br>\u2022 <b>K\xE9o m\xE0n h\xECnh</b> \u0111\u1EC3 \u0111i kh\u1EAFp thung l\u0169ng; gi\u1EA5y ch\u1EC9 m\u1EDF ra \u1EDF n\u01A1i b\u1EA1n nh\xECn t\u1EDBi.<br>\u2022 <b>Ch\u1EA1m lu\u1ED1ng \u0111\u1EA5t</b> \u0111\u1EC3 gieo h\u1EA1t, ch\u1EA1m l\u1EA7n n\u1EEFa khi ch\xEDn \u0111\u1EC3 thu ho\u1EA1ch.<br>\u2022 <b>Ch\u1EA1m chu\u1ED3ng, m\xE1y xay, qu\u1EA7y b\u1EBFp</b> \u0111\u1EC3 l\xE0m h\xE0ng.<br>\u2022 Mang h\xE0ng t\u1EDBi <b>b\u1EA3ng \u0111\u01A1n h\xE0ng</b> \u0111\u1EC3 \u0111\u1ED5i l\u1EA5y xu v\xE0 sao.<br>\u2022 C\xF3 10 b\xE9 <b>m\xE8o hoang</b> tr\u1ED1n quanh thung l\u0169ng: t\xECm b\xE9 v\xE0 mang m\xF3n b\xE9 th\xEDch \u0111\u1EC3 \u0111\xF3n v\u1EC1 l\xE0ng.<br>\u2022 <b>\u{1F3D7}\uFE0F X\xE2y d\u1EF1ng</b>: mua nh\xE0, s\xE2n v\u01B0\u1EDDn, \u0111\u1ED3 trang tr\xED v\xE0 \u0111\u1EA5t m\u1EDBi. Mua \u0111\u1EA5t xong, \u0111\u1ED9i m\xE8o th\u1EE3 \u0111\u1ED1n t\u1EDBi d\u1ECDn s\u1EA1ch c\xE2y ngay, kh\xF4ng c\u1EA7n r\xECu.<br>\u2022 <b>\u{1F6D2} Qu\u1EA7y ven \u0111\u01B0\u1EDDng</b>: b\xE0y h\xE0ng b\xEAn \u0111\u01B0\u1EDDng l\u1EDBn, xe c\u1ED9 ch\u1EA1y qua s\u1EBD gh\xE9 mua.<br>\u2022 Ch\u1EA1m <b>\u0111\u1ED3ng h\u1ED3</b> \u0111\u1EC3 \u0111\u1ED5i m\xF9a, th\u1EDDi ti\u1EBFt v\xE0 nh\u1EA1c.<br>\u2022 <b>\u{1F3E1} Nh\xE0 b\u1EA1n</b> (trong \u{1F3D7}\uFE0F): n\xE2ng c\u1EA5p t\u1EEB nh\xE0 c\u1EA5p 4 l\xEAn bi\u1EC7t th\u1EF1, ch\u1EA1m v\xE0o nh\xE0 \u0111\u1EC3 v\xE0o trong \u0111\u1ED5i n\u1ED9i th\u1EA5t.<br>\u2022 Ch\u1EA1m <b>v\xED ti\u1EC1n</b> \u0111\u1EC3 \u0111\u1ED5i v\xE0ng \u{1F7E1} sang xu (1 \u{1F7E1} = 1.000 \u{1FA99}, ch\u1EC9 m\u1ED9t chi\u1EC1u). V\xE0ng mua r\xECu \u{1FA93} ch\u1EB7t c\xE2y, \u0111\u1ED3 cao c\u1EA5p v\xE0 th\xFA qu\xFD.<br>\u2022 \u0110i t\u1EDBi <b>m\xE9p tr\xE1i b\u1EA3n \u0111\u1ED3</b> \u0111\u1EC3 sang <b>\u{1F981} S\u1EDF th\xFA</b>.", "B\u1EAFt \u0111\u1EA7u th\xF4i!", typeof then === "function" ? then : null);
 }
 var PLAZA = W.PLAZA;
 var rndPlaza = () => [PLAZA.x + (Math.random() - 0.5) * PLAZA.w * 0.75, PLAZA.z + (Math.random() - 0.5) * PLAZA.d * 0.6];
@@ -10963,20 +11274,12 @@ var moodFor = (p, d = "day") => {
   if (p < 0.92) return ["night", "night", 0];
   return ["night", d, (p - 0.92) / 0.08];
 };
-var dayIdx = () => Math.floor(S.clock / DAY);
-var seasonNow = () => S.season === "auto" ? Math.floor(dayIdx() / DAYS_PER_SEASON) % 4 : Math.max(0, SEASONS.findIndex((x) => x.id === S.season));
-var hash01 = (n) => {
-  let x = Math.imul(n ^ 2654435769, 2246822507);
-  x ^= x >>> 13;
-  x = Math.imul(x, 3266489909);
-  x ^= x >>> 16;
-  return (x >>> 0) / 4294967296;
-};
+var dayIdx = () => Math.floor(S.clock / DAY2);
+var canPin = () => !VISIT && isAdmin();
+var seasonNow = () => S.season === "auto" || !canPin() ? seasonOf(S.clock) : Math.max(0, SEASONS.findIndex((x) => x.id === S.season));
 var weatherNow = () => {
-  if (S.weather !== "auto") return S.weather;
-  const s = seasonNow(), h = hash01(Math.floor(S.clock / (DAY / 2)) + 7);
-  if (s === 3) return h < 0.7 ? "snow" : "clear";
-  return h < [0.35, 0.2, 0.3][s] ? "rain" : "clear";
+  if (S.weather !== "auto" && canPin()) return S.weather;
+  return weatherOf(S.clock, seasonNow());
 };
 var hourOf = (p) => {
   const h = p < 0.6 ? 6 + p / 0.6 * 12 : 18 + (p - 0.6) / 0.4 * 12;
@@ -11073,14 +11376,14 @@ H.onStep((t, dt) => {
   manage(t);
   for (const e of W.stations) {
     if (!e.built) continue;
-    const busy = S.mk[e.id].own && jobRunning(e.id), u = e.doll.userData, ph = t * (2.2 + e.station * 0.15) + e.station;
-    u.arm.rotation.z = busy ? 0.5 + Math.abs(Math.sin(ph * 2)) * 0.9 : 0.2 + Math.sin(t + e.station) * 0.05;
+    const busy2 = S.mk[e.id].own && jobRunning(e.id), u = e.doll.userData, ph = t * (2.2 + e.station * 0.15) + e.station;
+    u.arm.rotation.z = busy2 ? 0.5 + Math.abs(Math.sin(ph * 2)) * 0.9 : 0.2 + Math.sin(t + e.station) * 0.05;
     u.head.rotation.z = Math.sin(t * 0.9 + e.station * 1.7) * 0.06;
-    u.body.position.y = busy ? Math.abs(Math.sin(ph)) * 0.04 : 0;
+    u.body.position.y = busy2 ? Math.abs(Math.sin(ph)) * 0.04 : 0;
     for (const s of e.steam) {
       s.t = (s.t + dt / 2.6) % 1;
       const k = s.t;
-      s.m.visible = busy && e.hs[2].p > 0.9;
+      s.m.visible = busy2 && e.hs[2].p > 0.9;
       s.m.position.set(e.steamAt[0] + Math.sin(k * 6 + e.station) * 0.25, e.steamAt[1] + k * 2.2, e.steamAt[2]);
       s.m.rotation.set(0.4, k * 3, Math.sin(k * 5) * 0.4);
       s.m.scale.setScalar(0.6 + Math.sin(Math.PI * k) * 0.6);
@@ -11089,17 +11392,17 @@ H.onStep((t, dt) => {
   for (const id of ["coop", "cow", "pig", "sheep"]) {
     const e = W.makers[id];
     if (!e?.built || !e.critters) continue;
-    const busy = jobRunning(id);
+    const busy2 = jobRunning(id);
     e.critters.forEach((h, k) => {
       const m = h.pivot.children[0];
-      if (m) m.position.y = busy ? Math.abs(Math.sin(t * 5 + k * 1.3)) * 0.18 : 0;
+      if (m) m.position.y = busy2 ? Math.abs(Math.sin(t * 5 + k * 1.3)) * 0.18 : 0;
     });
   }
   for (const id of ["pond", "pond2", "pond3"]) {
     const e = W.makers[id];
     if (e?.built && e.rod) {
-      const busy = jobRunning(id) || S.work[id] !== void 0;
-      e.rod.rotation.z = busy ? Math.sin(t * 1.7) * 0.08 - 0.04 : 0;
+      const busy2 = jobRunning(id) || S.work[id] !== void 0;
+      e.rod.rotation.z = busy2 ? Math.sin(t * 1.7) * 0.08 - 0.04 : 0;
       e.worker.userData.head.rotation.z = Math.sin(t * 0.6) * 0.07;
     }
   }
@@ -11216,7 +11519,7 @@ H.onStep((t, dt) => {
     bank.tick();
   }
   S.clock += Math.min(dt, 0.5);
-  const p = S.clock / DAY % 1;
+  const p = S.clock / DAY2 % 1;
   if (Math.abs(t - moodAt) > 0.25) {
     moodAt = t;
     worldTick(p);
@@ -11245,6 +11548,7 @@ function listItem(slot, k, n) {
   if (S.stall[slot] || have(k) < n || !ITEMS[k]) return;
   S.items[k] -= n;
   S.stall[slot] = { k, n, price: stallPrice(k, n), sold: false, sellBy: now() + (90 + Math.random() * 210) * 1e3 };
+  guideMark("list");
   pluck(69, 0.07);
   toast(`\u0110\xE3 b\xE0y ${itemStr(k, n)} l\xEAn qu\u1EA7y \xB7 ch\u1EDD xe gh\xE9 mua`);
   save();
@@ -11336,7 +11640,7 @@ function stepTown(t, dt, p) {
       c.inner.position.y = v > 0.1 ? Math.abs(Math.sin(c.walked * 1.7)) * 0.05 : 0;
     }
   }
-  const night = nightness(p), zones = W.LANDS.map((_, i) => i).filter((i) => S.land[i] && zoneLeft(i) > 0), work = night > 0.7 && zones.length > 0;
+  const zones = W.LANDS.map((_, i) => i).filter((i) => S.land[i] && zoneLeft(i) > 0), work = zones.length > 0;
   for (const L of T.lumberjacks) {
     const u = L.built ? L.doll.userData : null;
     if (L.state === "home") {
@@ -11385,11 +11689,11 @@ function stepTown(t, dt, p) {
       L.state = "walk";
     }
     if (L.state === "walk" || L.state === "leave") {
-      const dx = L.tx - L.x, dz = L.tz - L.z, d = Math.hypot(dx, dz), sp = 4.2 * dt;
+      const dx = L.tx - L.x, dz = L.tz - L.z, d = Math.hypot(dx, dz), sp = 6 * dt;
       if (d < 0.25) {
         if (L.state === "walk") {
           L.state = "chop";
-          L.t = 2.4;
+          L.t = 1.6;
         } else {
           L.state = "home";
           posOf(L, -300, 0);
@@ -11595,13 +11899,14 @@ function buyLand(i) {
     toast(`${L.n}: c\u1EA7n \u0111\u1EA1t c\u1EA5p ${L.lv}`);
     return;
   }
-  showModal(`\u{1FA93} ${L.n}`, `Mua khu r\u1EEBng n\xE0y v\u1EDBi <b>${fmt(L.cost)} \u{1FA99}</b>?<br><small>Khi \u0111\xEAm xu\u1ED1ng, c\xE1c b\xE9 m\xE8o s\u1EBD v\xE1c r\xECu ra \u0111\u1ED1n h\u1EBFt ${zoneTrees[i].length} c\xE2y \u0111\u1EC3 l\u1EA5y \u0111\u1EA5t x\xE2y nh\xE0, m\u1ED7i c\xE2y \u0111\u01B0\u1EE3c 1 \u{1FAB5} g\u1ED7.</small>`, "Mua \u0111\u1EA5t", () => {
+  showModal(`\u{1FA93} ${L.n}`, `Mua khu r\u1EEBng n\xE0y v\u1EDBi <b>${fmt(L.cost)} \u{1FA99}</b>?<br><small>Mua xong, <b>\u0111\u1ED9i m\xE8o th\u1EE3 \u0111\u1ED1n</b> s\u1EBD t\u1EDBi ngay v\xE0 \u0111\u1ED1n h\u1EBFt ${zoneTrees[i].length} c\xE2y, bi\u1EBFn khu r\u1EEBng th\xE0nh \u0111\u1EA5t tr\u1ED1ng \u0111\u1EC3 x\xE2y nh\xE0. Mi\u1EC5n ph\xED, kh\xF4ng c\u1EA7n r\xECu, m\u1ED7i c\xE2y c\xF2n \u0111\u01B0\u1EE3c 1 \u{1FAB5} g\u1ED7.</small>`, "Mua \u0111\u1EA5t", () => {
     if (!spend(L.cost)) return;
     S.land[i] = true;
     bell(74);
     addXP(20);
     save();
-    toast(`\u{1F332} ${L.n} l\xE0 c\u1EE7a b\u1EA1n! \u0110\xEAm nay c\xE1c b\xE9 m\xE8o s\u1EBD ra \u0111\u1ED1n c\xE2y`);
+    toast(`\u{1F332} ${L.n} l\xE0 c\u1EE7a b\u1EA1n! \u0110\u1ED9i m\xE8o th\u1EE3 \u0111\u1ED1n \u0111ang t\u1EDBi d\u1ECDn \u0111\u1EA5t`);
+    guideMark("land");
     cam.goal = [zoneCentre(i)[0], zoneCentre(i)[1] + 4];
     closeSheet();
   }, "\u0110\u1EC3 sau");
@@ -11934,6 +12239,7 @@ ui.sheetBody.addEventListener("click", (e) => {
   } else if (a === "sunlist") unlist(+v);
   else if (a === "scollect") collectSlot(+v);
   else if (a === "stall") openSheet("stall");
+  else if ((a === "season" || a === "weather" || a === "jump") && !canPin()) return;
   else if (a === "season") {
     S.season = v;
     moodAt = -1;
@@ -11953,8 +12259,8 @@ ui.sheetBody.addEventListener("click", (e) => {
     } else setTrack(+v);
     refreshSheet(true);
   } else if (a === "jump") {
-    const p = S.clock / DAY % 1, to = v === "night" ? 0.72 : 1;
-    S.clock += ((to - p + 1) % 1 || 1) * DAY;
+    const p = S.clock / DAY2 % 1, to = v === "night" ? 0.72 : 1;
+    S.clock += ((to - p + 1) % 1 || 1) * DAY2;
     moodAt = -1;
     save();
     refreshSheet(true);
@@ -11985,7 +12291,7 @@ function refreshSheet(force = false) {
     else if (shopTab === "myhome") html += homeShopHTML();
     else if (shopTab === "land") html += W.LANDS.map((L, i) => {
       const own = !!S.land[i], tot = zoneTrees[i].length, left = zoneLeft(i), lock = LV < L.lv, [cx, cz] = zoneCentre(i);
-      const st = !own ? lock ? `m\u1EDF \u1EDF c\u1EA5p ${L.lv}` : `${tot} c\xE2y \xB7 mua xong, \u0111\xEAm xu\u1ED1ng m\xE8o s\u1EBD \u0111\u1ED1n gi\xFAp` : left ? `\u{1FA93} \u0111\xE3 \u0111\u1ED1n ${tot - left}/${tot} c\xE2y \xB7 m\xE8o l\xE0m vi\u1EC7c khi tr\u1EDDi t\u1ED1i` : "\u0110\xE3 khai hoang \u2713 \xB7 x\xE2y nh\xE0 \u0111\u01B0\u1EE3c r\u1ED3i";
+      const st = !own ? lock ? `m\u1EDF \u1EDF c\u1EA5p ${L.lv}` : `${tot} c\xE2y \xB7 mua xong, \u0111\u1ED9i m\xE8o t\u1EDBi \u0111\u1ED1n ngay` : left ? `\u{1FA93} \u0111\xE3 \u0111\u1ED1n ${tot - left}/${tot} c\xE2y \xB7 \u0111\u1ED9i m\xE8o \u0111ang d\u1ECDn \u0111\u1EA5t` : "\u0110\xE3 khai hoang \u2713 \xB7 x\xE2y nh\xE0 \u0111\u01B0\u1EE3c r\u1ED3i";
       return `<div class="row ${lock && !own ? "locked" : ""} ${own && !left ? "done" : ""}"><div class="ico">${own ? left ? "\u{1FA93}" : "\u{1F3E1}" : "\u{1F332}"}</div><div class="txt"><b>${L.n}</b><br><span>${st}</span></div>${own ? `<button data-act="go" data-v="${cx},${cz}">T\u1EDBi xem</button>` : `<button data-act="land" data-v="${i}" ${lock || S.coins < L.cost ? "disabled" : ""}>Mua \u0111\u1EA5t<br><small>${fmt(L.cost)} \u{1FA99}</small></button>`}</div>`;
     }).join("") + '<p class="empty">\u0110\u1EA5t m\u1EDBi m\u1EDF r\u1ED9ng ch\u1ED7 x\xE2y nh\xE0. G\u1ED7 \u{1FAB5} d\xF9ng \u0111\u1EC3 x\xE2y nh\xE0 l\u1EDBn.</p>';
     else html += BUILD.filter((b) => b.tab === shopTab).map((b) => {
@@ -12004,13 +12310,13 @@ function refreshSheet(force = false) {
     title = "\u{1F3E6} Ng\xE2n h\xE0ng M\xE8o Gi\u1EA5y";
     html = bank.html();
   } else if (kind === "world") {
-    const p = S.clock / DAY % 1, s = seasonNow(), w = weatherNow();
+    const p = S.clock / DAY2 % 1, s = seasonNow(), w = weatherNow();
     title = "Th\u1EDDi ti\u1EBFt & \xE2m nh\u1EA1c";
     const chip = (act2, v, label, on) => `<button data-act="${act2}" data-v="${v}" class="${on ? "on" : ""}">${label}</button>`;
-    html = `<p class="recipe">${SEASONS[s].i} M\xF9a ${SEASONS[s].n} \xB7 Ng\xE0y ${dayIdx() + 1} \xB7 ${clockStr(p)}<br><small>${w === "rain" ? "Tr\u1EDDi \u0111ang m\u01B0a \u{1F327}\uFE0F" : w === "snow" ? "Tuy\u1EBFt \u0111ang r\u01A1i \u{1F328}\uFE0F" : "Tr\u1EDDi quang \u2600\uFE0F"} \xB7 m\u1ED7i m\xF9a ${DAYS_PER_SEASON} ng\xE0y, m\u1ED9t ng\xE0y ${DAY / 60} ph\xFAt</small></p>
-      <h3>M\xF9a</h3><div class="chips">${chip("season", "auto", "\u{1F504} T\u1EF1 \u0111\u1ED9ng", S.season === "auto")}${SEASONS.map((x) => chip("season", x.id, `${x.i} ${x.n}`, S.season === x.id)).join("")}</div>
+    html = `<p class="recipe">${SEASONS[s].i} M\xF9a ${SEASONS[s].n} \xB7 Ng\xE0y ${dayIdx() + 1} \xB7 ${clockStr(p)}<br><small>${w === "rain" ? "Tr\u1EDDi \u0111ang m\u01B0a \u{1F327}\uFE0F" : w === "snow" ? "Tuy\u1EBFt \u0111ang r\u01A1i \u{1F328}\uFE0F" : "Tr\u1EDDi quang \u2600\uFE0F"} \xB7 m\u1ED7i m\xF9a ${DAYS_PER_SEASON2} ng\xE0y, m\u1ED9t ng\xE0y ${DAY2 / 60} ph\xFAt</small></p>
+      ${canPin() ? `<h3>M\xF9a <small>(t\xE0i kho\u1EA3n g\u1ED1c)</small></h3><div class="chips">${chip("season", "auto", "\u{1F504} T\u1EF1 \u0111\u1ED9ng", S.season === "auto")}${SEASONS.map((x) => chip("season", x.id, `${x.i} ${x.n}`, S.season === x.id)).join("")}</div>
       <h3>Th\u1EDDi ti\u1EBFt</h3><div class="chips">${Object.entries(WEATHER).map(([k, n]) => chip("weather", k, n, S.weather === k)).join("")}</div>
-      <h3>Th\u1EDDi gian</h3><div class="chips">${chip("jump", "night", "\u{1F319} T\u1EDBi t\u1ED1i", false)}${chip("jump", "day", "\u2600\uFE0F T\u1EDBi s\xE1ng", false)}</div>
+      <h3>Th\u1EDDi gian</h3><div class="chips">${chip("jump", "night", "\u{1F319} T\u1EDBi t\u1ED1i", false)}${chip("jump", "day", "\u2600\uFE0F T\u1EDBi s\xE1ng", false)}</div>` : `<p class="empty">Ng\xE0y \u0111\xEAm v\xE0 b\u1ED1n m\xF9a t\u1EF1 tr\xF4i: Xu\xE2n \u2192 H\u1EA1 \u2192 Thu \u2192 \u0110\xF4ng. M\u01B0a nhi\u1EC1u v\xE0o m\xF9a h\u1EA1 v\xE0 thu, \xEDt v\xE0o xu\xE2n v\xE0 \u0111\xF4ng; tuy\u1EBFt r\u01A1i nhi\u1EC1u v\xE0o m\xF9a \u0111\xF4ng, th\u1EC9nh tho\u1EA3ng c\xF3 v\xE0o \u0111\u1EA7u xu\xE2n.</p>`}
       <h3>Nh\u1EA1c n\u1EC1n (piano kh\xF4ng l\u1EDDi)</h3><div class="chips col">${TRACKS.map((tr, i) => chip("track", i, `${tr.i} ${tr.n}`, S.music && S.track === i)).join("")}${chip("track", "off", "\u{1F507} T\u1EAFt nh\u1EA1c", !S.music)}</div>`;
   } else if (kind === "cats") {
     title = `M\xE8o hoang \xB7 ${S.cats.length}/${STRAY.length} \u0111\xE3 v\u1EC1 l\xE0ng`;
@@ -12411,13 +12717,13 @@ acctBody.addEventListener("click", async (e) => {
     location.reload();
     return;
   }
-  const btns = acctBody.querySelectorAll("button"), busy = (on) => btns.forEach((x) => {
+  const btns = acctBody.querySelectorAll("button"), busy2 = (on) => btns.forEach((x) => {
     x.disabled = on;
   });
   if (a === "visit") {
     const who = $("#f-visit").value;
     err("");
-    busy(true);
+    busy2(true);
     try {
       const r = await visitFarm(who);
       sessionStorage.setItem("lmg-visit", JSON.stringify({ name: r.name || normUser(who), data: r.data }));
@@ -12428,20 +12734,20 @@ acctBody.addEventListener("click", async (e) => {
     } catch (x) {
       err(x.message);
     }
-    busy(false);
+    busy2(false);
     return;
   }
   if (a === "sync") {
-    busy(true);
+    busy2(true);
     await pushNow(false, true);
-    busy(false);
+    busy2(false);
     if (!syncErr) toast("\u2601\uFE0F \u0110\xE3 l\u01B0u ti\u1EBFn \u0111\u1ED9 l\xEAn m\xE2y");
     return;
   }
   if (a === "do-login" || a === "do-signup") {
     const user = $("#f-user").value, pass = $("#f-pass").value;
     err("");
-    busy(true);
+    busy2(true);
     try {
       if (a === "do-signup") {
         const n = cleanName($("#f-name")?.value);
@@ -12471,7 +12777,7 @@ acctBody.addEventListener("click", async (e) => {
     } catch (x) {
       err(x.message);
     }
-    busy(false);
+    busy2(false);
   }
 });
 $("#btn-acct").addEventListener("click", () => {
@@ -12584,7 +12890,7 @@ if (VISIT) {
   });
   document.body.appendChild(bar);
 }
-var interior = createInterior({ S, save, spend, spendGold, toast, bell: (n) => bell(n), fmt, night: () => nightness(S.clock / DAY % 1), tiers: T.HOME_TIERS });
+var interior = createInterior({ S, save, spend, spendGold, toast, bell: (n) => bell(n), fmt, night: () => nightness(S.clock / DAY2 % 1), tiers: T.HOME_TIERS });
 if (!VISIT) mountTravel({ here: "village", level: () => levelInfo().L, save });
 window.__game = { bank, setWork, collectWork, workRateAll, buyMore, capOf, longPress, pickAt, S, ITEMS, MK, W, H, T, cam, K, startPlacing, confirmPlacing, cancelPlacing, upgradeHome, moveHome, interior, gainGold, setChop, chopAt, whyNot, lotR, snapTo, moveMaker, moveField, placing: () => placing, buyLand, zoneLeft, zoneTrees, listItem, sellSlot, worldTick, seasonNow, weatherNow, give, addXP, startJob, collect, plantField, harvestField, deliver, adopt, levelInfo, plotState, built: () => W.ents.filter((e) => e.built).length, reset: () => {
   noSave = true;

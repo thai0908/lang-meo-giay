@@ -2442,7 +2442,7 @@ float papercraftPCSS( sampler2D sm, vec2 uv, float zr ) {
   THREE.ShaderChunk.shadowmap_pars_fragment = patched.replace("#ifdef USE_SHADOWMAP", "#ifdef USE_SHADOWMAP\n" + fn);
   return true;
 }
-function paperLights(scene, { key = "#ffdcb2", keyIntensity = 3, keyDir = [-0.8, 0.95, 0.55], fill = "#f2dcc2", fillIntensity = 0.95, fillDir = [0.45, 0.5, 1], sky = "#fff0da", ground = "#b39a78", skyIntensity = 0.42, target = new THREE.Vector3(), shadowExtent = 30, mapSize = 2048, distance = 60 } = {}) {
+function paperLights(scene, { key = "#ffdcb2", keyIntensity = 3, keyDir = [-0.8, 0.95, 0.55], fill = "#f2dcc2", fillIntensity = 0.95, fillDir = [0.45, 0.5, 1], sky: sky2 = "#fff0da", ground = "#b39a78", skyIntensity = 0.42, target = new THREE.Vector3(), shadowExtent = 30, mapSize = 2048, distance = 60 } = {}) {
   const k = new THREE.DirectionalLight(key, keyIntensity);
   k.position.copy(target).addScaledVector(new THREE.Vector3(...keyDir).normalize(), distance);
   k.target.position.copy(target);
@@ -2460,7 +2460,7 @@ function paperLights(scene, { key = "#ffdcb2", keyIntensity = 3, keyDir = [-0.8,
   const f = new THREE.DirectionalLight(fill, fillIntensity);
   f.position.copy(target).addScaledVector(new THREE.Vector3(...fillDir).normalize(), distance);
   f.target.position.copy(target);
-  const h = new THREE.HemisphereLight(sky, ground, skyIntensity);
+  const h = new THREE.HemisphereLight(sky2, ground, skyIntensity);
   scene.add(k, k.target, f, f.target, h);
   return { key: k, fill: f, sky: h };
 }
@@ -4094,7 +4094,7 @@ function createHarness({
       vignette: 0.03,
       ...lens
     });
-    const DAY2 = {
+    const DAY3 = {
       key: L.key,
       ki: L.keyIntensity,
       dir: L.keyDir,
@@ -4118,7 +4118,7 @@ function createHarness({
     };
     const moodOf = (m) => {
       if (typeof m === "string" && m !== "day" && !moods[m]) throw new Error(`papercraft harness: no mood "${m}" (have: day, ${Object.keys(moods).join(", ")})`);
-      const o = typeof m === "string" ? moods[m] : m, r = { ...DAY2 };
+      const o = typeof m === "string" ? moods[m] : m, r = { ...DAY3 };
       for (const key in o || {}) if (o[key] != null) r[key] = o[key];
       return r;
     };
@@ -5050,12 +5050,12 @@ function compose(st) {
   return out;
 }
 var AreaMusic = class {
-  constructor(ctx, style = "vpop") {
+  constructor(ctx, style2 = "vpop") {
     this.ctx = ctx;
-    this.style = style;
-    this.st = STYLES[style];
+    this.style = style2;
+    this.st = STYLES[style2];
     this.mel = compose(this.st);
-    this.vol = style === "fair" ? 0.46 : 0.32;
+    this.vol = style2 === "fair" ? 0.46 : 0.32;
     this.on = false;
     this.timer = 0;
     const out = this.out = ctx.createGain();
@@ -5068,14 +5068,14 @@ var AreaMusic = class {
     out.connect(comp);
     comp.connect(ctx.destination);
     const dl = ctx.createDelay(1);
-    dl.delayTime.value = 60 / this.st.bpm * (style === "fair" ? 0.5 : 0.75);
+    dl.delayTime.value = 60 / this.st.bpm * (style2 === "fair" ? 0.5 : 0.75);
     const fb = ctx.createGain();
     fb.gain.value = 0.22;
     const lp = ctx.createBiquadFilter();
     lp.type = "lowpass";
     lp.frequency.value = 2400;
     this.send = ctx.createGain();
-    this.send.gain.value = style === "vpop" ? 0.18 : 0.24;
+    this.send.gain.value = style2 === "vpop" ? 0.18 : 0.24;
     this.send.connect(dl);
     dl.connect(lp);
     lp.connect(fb);
@@ -7413,13 +7413,304 @@ function mountFair({ H: H2, ent: ent2, count }) {
       if (Math.abs(dx) > 0.02) h.group.scale.x = dx < 0 ? -Math.abs(h.group.scale.x) : Math.abs(h.group.scale.x);
     }
   });
-  return { booth: booth2, step: (t, dt) => steps.forEach((f) => f(t, dt)), clearZone: (x, z) => z > 25 && z < 57 && Math.abs(x) < 34 };
+  const axeCat = (seed) => () => {
+    const [pts, paint] = A2.person(seed, "walk")();
+    return [pts, (P) => {
+      paint(P);
+      const { g, box, px } = P, k = 1 / px;
+      g.save();
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.font = `${Math.round(0.9 * k)}px sans-serif`;
+      g.textAlign = "center";
+      g.fillText("\u{1FA93}", (0.75 - box.x0) * k, (box.y1 - 1.35) * k);
+      g.restore();
+    }];
+  };
+  function crew(x, z, secs) {
+    const hs = [0, 1, 2, 3, 4].map((k) => A2.pop("crew" + k, axeCat(900 + k), { x: x - 4 + k * 2, z: z + k % 2 * 1.5, yaw: 0, scale: 1 }));
+    hs.forEach((h) => H2.fold(h, true, Math.random() * 0.2));
+    const t0 = performance.now();
+    const hop = () => {
+      const t = (performance.now() - t0) / 1e3;
+      hs.forEach((h, k) => {
+        h.group.position.y = Math.abs(Math.sin(t * 9 + k)) * 0.25;
+        h.group.rotation.z = Math.sin(t * 13 + k) * 0.08;
+      });
+      if (t < secs) requestAnimationFrame(hop);
+      else hs.forEach((h) => {
+        H2.fold(h, false, 0);
+        setTimeout(() => h.group.parent?.remove(h.group), 1200);
+      });
+    };
+    hop();
+  }
+  return { crew, booth: booth2, step: (t, dt) => steps.forEach((f) => f(t, dt)), clearZone: (x, z) => z > 25 && z < 57 && Math.abs(x) < 34 };
+}
+
+// guide.js
+var CSS2 = `
+#guide { position: fixed; left: 50%; top: calc(64px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 30; width: min(460px, calc(100vw - 20px));
+  padding: 10px 14px 10px; pointer-events: auto; display: none; animation: gIn .35s ease; }
+#guide.on { display: block; }
+#guide .gh { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 800; color: var(--ink2, #7a5a44); letter-spacing: .02em; }
+#guide .gbar { height: 5px; border-radius: 4px; background: rgba(90,58,40,.15); margin: 4px 0 6px; overflow: hidden; }
+#guide .gbar i { display: block; height: 100%; background: #6fbf73; transition: width .4s; }
+#guide .gt { font-size: 15.5px; line-height: 1.35; font-weight: 700; }
+#guide .gt b { color: #b8502a; }
+#guide button { margin-top: 8px; float: right; font-size: 15px; font-weight: 800; padding: 6px 16px 4px; border-radius: 99px; border: 2px solid var(--edge, #5a3a28); background: #ffd66b; }
+#guide .gw { font-size: 12.5px; color: var(--ink2, #7a5a44); font-weight: 700; margin-top: 4px; }
+#guide::after { content: ''; display: block; clear: both; }
+#gpoint { position: fixed; z-index: 29; font-size: 38px; pointer-events: none; display: none; transform: translate(-50%, -100%); filter: drop-shadow(0 3px 2px rgba(0,0,0,.3)); animation: gBob .8s ease-in-out infinite; }
+#gpoint.on { display: block; }
+.g-ring { outline: 4px solid #ffcf3f !important; outline-offset: 2px; border-radius: 14px; animation: gGlow 1s ease-in-out infinite; position: relative; z-index: 31 !important; }
+body.guiding .dock button:not(.g-ok), body.guiding #travelbtn:not(.g-ok), body.guiding .g-lock:not(.g-ok) { opacity: .38; pointer-events: none !important; filter: grayscale(.5); }
+#gtips { position: fixed; inset: 0; z-index: 45; display: none; align-items: center; justify-content: center; background: rgba(40,24,14,.42); }
+#gtips.on { display: flex; }
+#gtips .card { width: min(420px, calc(100vw - 24px)); padding: 14px 16px 12px; animation: gIn .3s ease; }
+#gtips h2 { margin: 0 0 4px; font-size: 21px; } #gtips .gs { font-size: 12px; font-weight: 800; color: var(--ink2, #7a5a44); }
+#gtips .gx { font-size: 15.5px; line-height: 1.4; font-weight: 600; margin: 8px 0 10px; } #gtips .gx b { color: #b8502a; }
+#gtips .gi { font-size: 44px; text-align: center; margin: 2px 0; }
+#gtips button { width: 100%; font-size: 16px; font-weight: 800; padding: 9px 0 7px; border-radius: 12px; border: 2px solid var(--edge, #5a3a28); background: #ffd66b; }
+@keyframes gBob { 0%,100% { margin-top: 0 } 50% { margin-top: -10px } }
+@keyframes gGlow { 0%,100% { outline-color: #ffcf3f } 50% { outline-color: #ff8a3d } }
+@keyframes gIn { from { opacity: 0; transform: translate(-50%, -8px) } to { opacity: 1 } }
+`;
+var styled = false;
+var style = () => {
+  if (styled) return;
+  styled = true;
+  const s = document.createElement("style");
+  s.textContent = CSS2;
+  document.head.appendChild(s);
+};
+function mountGuide({ S: S2, save: save2, key, steps, project: project2, onDone = null }) {
+  style();
+  S2.guide ||= {};
+  if (S2.guide[key] === "done") return { active: () => false, mark: () => {
+  }, stop: () => {
+  } };
+  const card = document.createElement("div");
+  card.id = "guide";
+  card.className = "card";
+  document.body.appendChild(card);
+  const point = document.createElement("div");
+  point.id = "gpoint";
+  point.textContent = "\u{1F447}";
+  document.body.appendChild(point);
+  let i = Math.max(0, Math.min(steps.length - 1, +S2.guide[key] || 0)), ring = [], live = true, shownAt = 0;
+  const clearRing = () => {
+    ring.forEach((e) => e.classList.remove("g-ring", "g-ok"));
+    ring = [];
+  };
+  function show() {
+    const st = steps[i];
+    clearRing();
+    shownAt = performance.now();
+    st.enter?.();
+    card.innerHTML = `<div class="gh"><span>\u{1F4D6} H\u01AF\u1EDANG D\u1EAAN ${key === "village" ? "T\xC2N TH\u1EE6" : ""}</span><span>B\u01B0\u1EDBc ${i + 1}/${steps.length}</span></div><div class="gbar"><i style="width:${i / steps.length * 100}%"></i></div>
+      <div class="gt">${st.icon ? st.icon + " " : ""}${st.text}</div>${st.wait ? `<div class="gw">\u23F3 ${st.wait}</div>` : ""}${st.btn ? `<button>${st.btn}</button>` : ""}`;
+    card.classList.add("on");
+    document.body.classList.add("guiding");
+    card.querySelector("button")?.addEventListener("click", next);
+    for (const sel of [...st.allow || [], ...st.el ? [st.el] : []]) document.querySelectorAll(sel).forEach((e) => {
+      e.classList.add("g-ok");
+      ring.push(e);
+    });
+    if (st.el) document.querySelectorAll(st.el).forEach((e) => e.classList.add("g-ring"));
+  }
+  function next() {
+    i++;
+    S2.guide[key] = i;
+    save2();
+    if (i >= steps.length) return finish2();
+    show();
+  }
+  function finish2() {
+    live = false;
+    S2.guide[key] = "done";
+    save2();
+    clearRing();
+    card.remove();
+    point.remove();
+    document.body.classList.remove("guiding");
+    onDone?.();
+  }
+  function frame() {
+    if (!live) return;
+    requestAnimationFrame(frame);
+    const st = steps[i];
+    if (!st) return;
+    if (st.done && performance.now() - shownAt > 400 && st.done()) {
+      next();
+      return;
+    }
+    let xy = null;
+    const covered = !!document.querySelector("#sheet.on, .sheet.on, #modal.on, #gtips.on");
+    if (st.el && !covered) {
+      const e = document.querySelector(st.el);
+      if (e && e.offsetParent !== null) {
+        const r = e.getBoundingClientRect();
+        xy = [r.left + r.width / 2, r.top - 4];
+      }
+    }
+    if (!xy && st.at && !covered) {
+      const p = st.at();
+      if (p) xy = project2(...p);
+    }
+    if (xy && xy[0] > 0 && xy[0] < innerWidth && xy[1] > 0 && xy[1] < innerHeight) {
+      point.style.left = xy[0] + "px";
+      point.style.top = xy[1] + "px";
+      point.classList.add("on");
+    } else point.classList.remove("on");
+  }
+  show();
+  frame();
+  return { active: () => live, step: () => i, stop: finish2 };
+}
+
+// weather.js
+var SKY_MOODS = {
+  spring: { key: "#ffe2cc", post: { tint: [1.03, 0.98, 1] } },
+  autumn: { key: "#ffc890", ki: 3.1, leak: "#9a4a2a", post: { tint: [1.06, 0.98, 0.9], saturation: 1.04, haze: "#e0b070" } },
+  winter: { key: "#f4f6ff", ki: 2.7, fill: "#dfe6f6", fi: 1, sky: "#eef3ff", si: 0.6, leak: "#6a7aa0", post: { tint: [0.96, 1, 1.06], saturation: 0.85, exposure: 0.84, haze: "#dfe8f4", hazeAmount: 0.35 } },
+  rain: { key: "#d0d6e2", ki: 1.7, fill: "#c0c8d8", fi: 1, sky: "#c8d0dc", si: 0.7, leak: "#4a5a7a", post: { tint: [0.97, 0.99, 1.03], saturation: 0.8, exposure: 0.84, haze: "#a8b4c4", hazeAmount: 0.5, hazeStart: 20, hazeEnd: 70 } }
+};
+var dayMood = (season, weather) => weather === "rain" ? "rain" : weather === "snow" || season === 3 ? "winter" : season === 0 ? "spring" : season === 2 ? "autumn" : "day";
+var DAY = 420;
+var DAYS_PER_SEASON = 2;
+var SEASONS = [{ id: "spring", n: "Xu\xE2n", i: "\u{1F338}" }, { id: "summer", n: "H\u1EA1", i: "\u2600\uFE0F" }, { id: "autumn", n: "Thu", i: "\u{1F341}" }, { id: "winter", n: "\u0110\xF4ng", i: "\u2744\uFE0F" }];
+var hash01 = (n) => {
+  let x = Math.imul(n ^ 2654435769, 2246822507);
+  x ^= x >>> 13;
+  x = Math.imul(x, 3266489909);
+  x ^= x >>> 16;
+  return (x >>> 0) / 4294967296;
+};
+var dayOf = (clock) => Math.floor(clock / DAY);
+var seasonOf = (clock) => Math.floor(dayOf(clock) / DAYS_PER_SEASON) % 4;
+function weatherOf(clock, season = seasonOf(clock)) {
+  const slot = Math.floor(clock / (DAY / 3)), h = hash01(slot + 7), early = dayOf(clock) % DAYS_PER_SEASON === 0;
+  const P = [
+    { snow: early ? 0.12 : 0.03, rain: 0.14 },
+    // spring
+    { snow: 0, rain: 0.4 },
+    // summer
+    { snow: 0, rain: 0.45 },
+    // autumn
+    { snow: 0.6, rain: 0.08 }
+    // winter
+  ][season];
+  if (h < P.snow) return "snow";
+  if (h < P.snow + P.rain) return "rain";
+  return "clear";
+}
+var phaseOf = (clock) => clock / DAY % 1;
+var hourOf = (p) => {
+  const h = p < 0.6 ? 6 + p / 0.6 * 12 : 18 + (p - 0.6) / 0.4 * 12;
+  return h % 24;
+};
+var clockStr = (p) => {
+  const h = hourOf(p), hh = Math.floor(h), mm = Math.floor((h - hh) * 60 / 10) * 10;
+  return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+};
+function mountSky({ H: H2, S: S2, isAdmin: isAdmin2 = () => false, anchor = "#right .tools", follow, spread = 70, height = 40 }) {
+  const { THREE: THREE4 } = H2;
+  const pinned = () => isAdmin2() && S2.season && S2.season !== "auto";
+  const season = () => pinned() ? Math.max(0, SEASONS.findIndex((x) => x.id === S2.season)) : seasonOf(S2.clock || 0);
+  const weather = () => isAdmin2() && S2.weather && S2.weather !== "auto" ? S2.weather : weatherOf(S2.clock || 0, season());
+  const chip = document.createElement("div");
+  chip.className = "card lvchip skychip";
+  chip.style.cssText = "pointer-events:auto;font-weight:800;font-size:14px;padding:6px 10px 4px;white-space:nowrap";
+  document.querySelector(anchor)?.prepend(chip);
+  const paint = () => {
+    const s = SEASONS[season()], w = weather();
+    chip.textContent = `${s.i} ${s.n} \xB7 Ng\xE0y ${dayOf(S2.clock || 0) + 1} \xB7 ${clockStr(phaseOf(S2.clock || 0))} ${w === "rain" ? "\u{1F327}\uFE0F" : w === "snow" ? "\u{1F328}\uFE0F" : ""}`;
+  };
+  const N = 1400, pos = new Float32Array(N * 3), vel = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    pos[i * 3] = (Math.random() - 0.5) * spread * 2;
+    pos[i * 3 + 1] = Math.random() * height;
+    pos[i * 3 + 2] = (Math.random() - 0.5) * spread * 2;
+    vel[i] = 0.7 + Math.random() * 0.6;
+  }
+  const geo = new THREE4.BufferGeometry();
+  geo.setAttribute("position", new THREE4.BufferAttribute(pos, 3));
+  const dot = (() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 32;
+    const g = c.getContext("2d");
+    const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, "rgba(255,255,255,1)");
+    gr.addColorStop(0.5, "rgba(255,255,255,.8)");
+    gr.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 32, 32);
+    const t = new THREE4.CanvasTexture(c);
+    return t;
+  })();
+  const streak = (() => {
+    const c = document.createElement("canvas");
+    c.width = 8;
+    c.height = 64;
+    const g = c.getContext("2d");
+    const gr = g.createLinearGradient(0, 0, 0, 64);
+    gr.addColorStop(0, "rgba(230,240,250,0)");
+    gr.addColorStop(1, "rgba(230,240,250,.95)");
+    g.fillStyle = gr;
+    g.fillRect(3, 0, 2, 64);
+    return new THREE4.CanvasTexture(c);
+  })();
+  const mat = new THREE4.PointsMaterial({ size: 0.5, map: dot, transparent: true, depthWrite: false, opacity: 0, color: "#ffffff", sizeAttenuation: true });
+  const pts = new THREE4.Points(geo, mat);
+  pts.frustumCulled = false;
+  pts.renderOrder = 5;
+  H2.scene.add(pts);
+  let kind = "clear", k = 0, tick = 0, cx = 0, cz = 0;
+  function step(dt) {
+    if ((tick += dt) > 1) {
+      tick = 0;
+      paint();
+    }
+    const w = weather();
+    if (w !== "clear") kind = w;
+    k += ((w === "clear" ? 0 : 1) - k) * Math.min(1, dt * 0.8);
+    mat.opacity = k * (kind === "snow" ? 0.95 : 0.6);
+    pts.visible = k > 0.01;
+    if (!pts.visible) return;
+    const snow = kind === "snow";
+    mat.map = snow ? dot : streak;
+    mat.size = snow ? 0.55 : 0.9;
+    mat.color.set(snow ? "#ffffff" : "#dfe8f2");
+    const [fx, fz] = follow();
+    const dx = fx - cx, dz = fz - cz;
+    cx = fx;
+    cz = fz;
+    const sp = snow ? 2.4 : 22, t = performance.now() / 1e3;
+    for (let i = 0; i < N; i++) {
+      const j = i * 3;
+      pos[j] -= dx;
+      pos[j + 2] -= dz;
+      pos[j + 1] -= sp * vel[i] * dt;
+      if (snow) {
+        pos[j] += Math.sin(t * 0.9 + i) * 0.4 * dt;
+      } else pos[j] += 3 * dt;
+      if (pos[j + 1] < 0 || Math.abs(pos[j]) > spread || Math.abs(pos[j + 2]) > spread) {
+        pos[j] = (Math.random() - 0.5) * spread * 2;
+        pos[j + 1] = height * (0.6 + Math.random() * 0.4);
+        pos[j + 2] = (Math.random() - 0.5) * spread * 2;
+      }
+    }
+    pts.position.set(cx, 0, cz);
+    geo.attributes.position.needsUpdate = true;
+  }
+  paint();
+  return { step, weather, season, paint };
 }
 
 // zoo.js
 var D4 = draw2;
 var SAVE_KEY = "lang-meo-giay-v2";
-var DAY = 420;
+var DAY2 = 420;
 var $ = (s) => document.querySelector(s);
 var fmt = (n) => {
   if (n < 1e4) return Math.floor(n).toLocaleString("vi-VN");
@@ -7513,7 +7804,7 @@ try {
 } catch {
 }
 var H = createHarness({
-  moods: MOODS,
+  moods: { ...MOODS, ...SKY_MOODS },
   ground: "#cfd3a2",
   stock: "#f8f1e3",
   view: { pitch: 50, dist: BASE_DIST, target: [0, 1.5, 20] },
@@ -7966,11 +8257,12 @@ for (let gz = -66; gz <= 60; gz += 4.5) for (let gx = -78; gx <= 78; gx += 4.5) 
   const p = plotOf(x, z);
   if (p && owned(p)) continue;
   if (!p && r() < 0.35) continue;
-  const k = Math.floor(r() * TREE_KINDS.length), e = ent("tree", x, z, () => ({ hs: [pop("t" + k, TREE_KINDS[k], { x, z, yaw: (r() - 0.5) * 0.3, scale: 1 + r() * 0.3, sway: 0.5 })] }), { plot: p ? p.i : -1 });
+  const k = Math.floor(r() * TREE_KINDS.length), e = ent("tree", x, z, () => ({ hs: [pop("t" + k, TREE_KINDS[k], { x, z, cross: true, yaw: (r() - 0.5) * 0.3 + Math.PI / 4, scale: 1 + r() * 0.3, sway: 0.5 })] }), { plot: p ? p.i : -1 });
   if (p) plotTrees[p.i].push(e);
 }
 var plotSigns = PLOTS.map((p) => ent("plotsign", p.cx, p.cz + 2, () => ({ hs: [pop("plotsign", signPiece("MUA \u0110\u1EA4T"), { x: p.cx, z: p.cz + 2, yaw: 0, scale: 1.3 })] }), { plot: p.i, want: () => !owned(p) }));
 ent("gate", GATE[0], GATE[1], () => ({ hs: [pop("gate", gatePiece, { x: GATE[0], z: GATE[1], yaw: 0, scale: 1 })] }));
+var sky = mountSky({ H, S, isAdmin, follow: () => [cam.x, cam.z], spread: 60 });
 var fair = mountFair({ H, ent, count: () => Z.animals.filter((a) => a.here !== false).length });
 var booth = fair.booth;
 ent("backsign", -8, 30.4, () => ({ hs: [pop("backsign", signPiece("\u2B05 L\xC0NG \u27A1"), { x: -8, z: 30.4, yaw: 0, scale: 1.2 })] }));
@@ -8308,11 +8600,20 @@ function askPlot(p) {
   showModal("\u{1F332} Mua l\xF4 \u0111\u1EA5t", `Mua l\xF4 \u0111\u1EA5t n\xE0y (${PW / 2}\xD7${PW / 2} \xF4) v\u1EDBi <b>${fmt(cost)} \u{1FA99}</b>?<br><small>C\xE2y s\u1EBD \u0111\u01B0\u1EE3c d\u1ECDn s\u1EA1ch \u0111\u1EC3 b\u1EA1n l\xE0m \u0111\u01B0\u1EDDng, x\xE2y chu\u1ED3ng v\xE0 trang tr\xED.</small>`, "Mua \u0111\u1EA5t", () => {
     if (!spend(cost)) return;
     Z.land.push(p.i);
-    for (const e of plotTrees[p.i]) dropEnt(e);
     bell(74);
-    toast("\u{1F331} L\xF4 \u0111\u1EA5t \u0111\xE3 l\xE0 c\u1EE7a b\u1EA1n! M\u1EDF \u{1F3D7}\uFE0F \u0111\u1EC3 l\xE0m \u0111\u01B0\u1EDDng v\xE0 x\xE2y chu\u1ED3ng");
     save();
     refreshSheet();
+    const trees = plotTrees[p.i].slice().sort((a, b) => Math.hypot(a.x - p.cx, a.z - p.cz) - Math.hypot(b.x - p.cx, b.z - p.cz));
+    fair.crew(p.cx, p.cz + 2, trees.length * 0.35 + 2.5);
+    cam.goal = [p.cx, p.cz + 4];
+    toast("\u{1F431}\u{1FA93} \u0110\u1ED9i m\xE8o th\u1EE3 \u0111\u1ED1n \u0111ang d\u1ECDn l\xF4 \u0111\u1EA5t, ch\u1EDD ch\xFAt l\xE0 th\xE0nh \u0111\u1EA5t tr\u1ED1ng!");
+    trees.forEach((e, k) => setTimeout(() => {
+      float("\u{1FA93}", e.x, 3, e.z, "spark");
+      pluck(58 + k % 4, 0.05);
+      dropEnt(e);
+      if (k === trees.length - 1) toast("\u{1F331} \u0110\u1EA5t \u0111\xE3 d\u1ECDn s\u1EA1ch! M\u1EDF \u{1F3D7}\uFE0F \u0111\u1EC3 l\xE0m \u0111\u01B0\u1EDDng v\xE0 x\xE2y chu\u1ED3ng");
+    }, 900 + k * 350));
+    if (!trees.length) toast("\u{1F331} L\xF4 \u0111\u1EA5t \u0111\xE3 l\xE0 c\u1EE7a b\u1EA1n! M\u1EDF \u{1F3D7}\uFE0F \u0111\u1EC3 l\xE0m \u0111\u01B0\u1EDDng v\xE0 x\xE2y chu\u1ED3ng");
   });
 }
 function collectTill() {
@@ -8323,6 +8624,7 @@ function collectTill() {
   }
   S.coins += n;
   Z.till -= n;
+  Z.gcol = (Z.gcol || 0) + 1;
   float(`+${fmt(n)} \u{1FA99}`, 8, 5, 30.4, "coin");
   bell(76);
   if (n >= 300 && Math.random() < 0.12) {
@@ -8609,9 +8911,10 @@ var saveAt = 0;
 H.onStep((t, dt) => {
   manage();
   S.clock = (S.clock || 0) + Math.min(dt, 0.5);
+  sky.step(dt);
   if (t - moodAt > 0.25) {
     moodAt = t;
-    const p = S.clock / DAY % 1, [a, b, k] = moodFor(p);
+    const p = S.clock / DAY2 % 1, dm = dayMood(sky.season(), sky.weather()), [a, b, k] = moodFor(p).map((x) => x === "day" ? dm : x);
     H.mixMood(a, b, k);
     document.body.dataset.night = nightness(p) > 0.5 ? "1" : "0";
   }
@@ -8740,10 +9043,46 @@ $("#tillbtn").addEventListener("click", () => {
   unlockAudio();
   openSheet("till");
 });
-if (!Z.seen) {
-  Z.seen = true;
-  save();
-  showModal("\u{1F981} S\u1EDF Th\xFA Gi\u1EA5y", "Ch\xE0o m\u1EEBng t\u1EDBi khu \u0111\u1EA5t s\u1EDF th\xFA! Ban \u0111\u1EA7u \u1EDF \u0111\xE2y ch\u1EC9 c\xF3 \u0111\u1EA5t tr\u1ED1ng v\xE0 c\xE2y.<br><br>\u2022 Ch\u1EA1m bi\u1EC3n <b>MUA \u0110\u1EA4T</b> \u0111\u1EC3 mua l\xF4 \u0111\u1EA7u ti\xEAn (r\u1EA5t r\u1EBB), c\xE2y s\u1EBD \u0111\u01B0\u1EE3c d\u1ECDn s\u1EA1ch.<br>\u2022 M\u1EDF <b>\u{1F3D7}\uFE0F X\xE2y</b> \u0111\u1EC3 l\xE1t \u0111\u01B0\u1EDDng, x\xE2y chu\u1ED3ng theo \xF4 vu\xF4ng.<br>\u2022 M\u1EDF <b>\u{1F981} Th\xFA</b> \u0111\u1EC3 mua " + ANIMALS.length + " lo\xE0i; m\u1ED7i con \u0111\u01B0\u1EE3c xe t\u1EA3i ch\u1EDF t\u1EDBi t\u1EADn chu\u1ED3ng.<br>\u2022 Kh\xE1ch mua v\xE9, ti\u1EC1n d\u1ED3n \u1EDF <b>qu\u1EA7y v\xE9 \u{1F39F}\uFE0F</b>.", "B\u1EAFt \u0111\u1EA7u", null);
+{
+  const gift = (need) => {
+    if (S.coins < need) {
+      const g = need - S.coins;
+      S.coins = need;
+      float(`\u{1F381} +${fmt(g)} \u{1FA99}`, cam.x, 5, cam.z, "coin");
+      toast(`\u{1F381} Qu\xE0 khai tr\u01B0\u01A1ng s\u1EDF th\xFA: +${fmt(g)} \u{1FA99}`);
+      save();
+    }
+  };
+  const firstPlot = () => PLOTS.filter((p) => !owned(p)).sort((a, b) => plotCost(a) - plotCost(b) || Math.hypot(a.cx, a.cz - 33) - Math.hypot(b.cx, b.cz - 33))[0];
+  if (!VISIT && S.guide?.zoo === void 0 && (Z.animals.length > 0 || isAdmin())) (S.guide ||= {}).zoo = "done";
+  if (!VISIT) mountGuide({
+    S,
+    save,
+    key: "zoo",
+    project: (x, y, z) => {
+      const v = ndc(x, z, y);
+      if (v.z > 1) return null;
+      const r = canvas.getBoundingClientRect();
+      return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height];
+    },
+    steps: [
+      { icon: "\u{1F981}", text: "Ch\xE0o m\u1EEBng t\u1EDBi <b>S\u1EDF Th\xFA Gi\u1EA5y</b>! \u1EDE \u0111\xE2y b\u1EA1n ki\u1EBFm xu b\u1EB1ng <b>v\xE9 v\xE0o c\u1ED5ng</b>: c\xE0ng nhi\u1EC1u th\xFA, c\xE0ng \u0111\xF4ng kh\xE1ch. C\xF9ng m\u1EDF s\u1EDF th\xFA \u0111\u1EA7u ti\xEAn nh\xE9.", btn: "B\u1EAFt \u0111\u1EA7u \u279C" },
+      { icon: "\u{1F332}", text: "Ch\u1EA1m bi\u1EC3n <b>MUA \u0110\u1EA4T</b> tr\xEAn l\xF4 r\u1EEBng g\u1EA7n c\u1ED5ng. Mua xong, <b>\u0111\u1ED9i m\xE8o th\u1EE3 \u0111\u1ED1n</b> s\u1EBD t\u1EDBi ch\u1EB7t h\u1EBFt c\xE2y cho b\u1EA1n.", at: () => {
+        const p = firstPlot();
+        return p && [p.cx, 2, p.cz + 2];
+      }, done: () => Z.land.length > 0, enter: () => {
+        const p = firstPlot();
+        if (p) {
+          cam.goal = [p.cx, p.cz + 6];
+          gift(plotCost(p));
+        }
+      } },
+      { icon: "\u{1F3D7}\uFE0F", text: "M\u1EDF <b>\u{1F3D7}\uFE0F X\xE2y</b>, ch\u1ECDn chu\u1ED3ng <b>\u{1F33E} \u0110\u1ED3ng c\u1ECF</b>, k\xE9o m\xE0n h\xECnh \u0111\u1EC3 \u0111\u1EB7t l\xEAn l\xF4 \u0111\u1EA5t v\u1EEBa mua r\u1ED3i b\u1EA5m <b>\u2713</b>.", el: '.dock [data-k="build"]', allow: ["#place-ok", "#place-no"], done: () => Z.items.some((it) => it.t === "pen"), enter: () => gift(LOOKS.meadow.cost) },
+      { icon: "\u{1F407}", text: "M\u1EDF <b>\u{1F981} Th\xFA</b> v\xE0 mua m\u1ED9t b\xE9 <b>Th\u1ECF</b>. Xe t\u1EA3i s\u1EBD ch\u1EDF th\u1ECF t\u1EDBi t\u1EADn chu\u1ED3ng.", el: '.dock [data-k="shop"]', done: () => Z.animals.length > 0, enter: () => gift(ANIMAL.rabbit.cost) },
+      { icon: "\u{1F39F}\uFE0F", text: "Kh\xE1ch \u0111\xE3 k\xE9o t\u1EDBi mua v\xE9! Ti\u1EC1n v\xE9 d\u1ED3n \u1EDF <b>\u{1F39F}\uFE0F Qu\u1EA7y v\xE9</b>. Khi c\xF3 ti\u1EC1n, m\u1EDF Qu\u1EA7y v\xE9 (ho\u1EB7c ch\u1EA1m nh\xE0 v\xE9 \u0111\u1ECF) \u0111\u1EC3 <b>thu ti\u1EC1n</b>.", wait: "Ti\u1EC1n v\xE9 t\u0103ng theo t\u1EEBng gi\xE2y, \u0111\u1EE3i m\u1ED9t ch\xFAt", el: '.dock [data-k="till"]', done: () => (Z.gcol || 0) > 0 },
+      { icon: "\u{1F4A1}", text: "B\u1EA1n \u0111\xE3 c\xF3 s\u1EDF th\xFA ri\xEAng! M\u1EB9o nh\u1ECF:<br>\u2022 Th\xEAm th\xFA qu\xFD (s\u01B0 t\u1EED, voi\u2026) \u0111\u1EC3 t\u0103ng kh\xE1ch, qu\u1EA7y gi\u1EEF ti\u1EC1n t\u1ED1i \u0111a 5 gi\u1EDD.<br>\u2022 <b>\u0110\u01B0\u1EDDng l\xE1t \u0111\xE1</b> v\xE0 \u0111\u1ED3 trang tr\xED (\u0111\xE0i phun n\u01B0\u1EDBc, gh\u1EBF, kem\u2026) k\xE9o th\xEAm kh\xE1ch.<br>\u2022 Mua l\xF4 \u0111\u1EA5t m\u1EDBi \u0111\u1EC3 m\u1EDF r\u1ED9ng: \u0111\u1ED9i m\xE8o lu\xF4n t\u1EDBi d\u1ECDn c\xE2y gi\xFAp.", btn: "Ho\xE0n th\xE0nh \u{1F389}" }
+    ]
+  });
 }
 if (!VISIT) mountTravel({ here: "zoo", level: () => levelOf(S.xp || 0), save });
 window.__zoo = { animalDraw, animalH, S, Z, ANIMALS, LOOKS, cam, startPlacing, confirmPlacing, buyAnimal, askPlot, PLOTS, collectTill, ents, reset: () => {

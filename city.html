@@ -2441,7 +2441,7 @@ float papercraftPCSS( sampler2D sm, vec2 uv, float zr ) {
   THREE.ShaderChunk.shadowmap_pars_fragment = patched.replace("#ifdef USE_SHADOWMAP", "#ifdef USE_SHADOWMAP\n" + fn);
   return true;
 }
-function paperLights(scene, { key = "#ffdcb2", keyIntensity = 3, keyDir = [-0.8, 0.95, 0.55], fill = "#f2dcc2", fillIntensity = 0.95, fillDir = [0.45, 0.5, 1], sky = "#fff0da", ground = "#b39a78", skyIntensity = 0.42, target = new THREE.Vector3(), shadowExtent = 30, mapSize = 2048, distance = 60 } = {}) {
+function paperLights(scene, { key = "#ffdcb2", keyIntensity = 3, keyDir = [-0.8, 0.95, 0.55], fill = "#f2dcc2", fillIntensity = 0.95, fillDir = [0.45, 0.5, 1], sky: sky2 = "#fff0da", ground = "#b39a78", skyIntensity = 0.42, target = new THREE.Vector3(), shadowExtent = 30, mapSize = 2048, distance = 60 } = {}) {
   const k = new THREE.DirectionalLight(key, keyIntensity);
   k.position.copy(target).addScaledVector(new THREE.Vector3(...keyDir).normalize(), distance);
   k.target.position.copy(target);
@@ -2459,7 +2459,7 @@ function paperLights(scene, { key = "#ffdcb2", keyIntensity = 3, keyDir = [-0.8,
   const f = new THREE.DirectionalLight(fill, fillIntensity);
   f.position.copy(target).addScaledVector(new THREE.Vector3(...fillDir).normalize(), distance);
   f.target.position.copy(target);
-  const h = new THREE.HemisphereLight(sky, ground, skyIntensity);
+  const h = new THREE.HemisphereLight(sky2, ground, skyIntensity);
   scene.add(k, k.target, f, f.target, h);
   return { key: k, fill: f, sky: h };
 }
@@ -4093,7 +4093,7 @@ function createHarness({
       vignette: 0.03,
       ...lens
     });
-    const DAY2 = {
+    const DAY3 = {
       key: L.key,
       ki: L.keyIntensity,
       dir: L.keyDir,
@@ -4117,7 +4117,7 @@ function createHarness({
     };
     const moodOf = (m) => {
       if (typeof m === "string" && m !== "day" && !moods[m]) throw new Error(`papercraft harness: no mood "${m}" (have: day, ${Object.keys(moods).join(", ")})`);
-      const o = typeof m === "string" ? moods[m] : m, r = { ...DAY2 };
+      const o = typeof m === "string" ? moods[m] : m, r = { ...DAY3 };
       for (const key in o || {}) if (o[key] != null) r[key] = o[key];
       return r;
     };
@@ -5049,12 +5049,12 @@ function compose(st) {
   return out2;
 }
 var AreaMusic = class {
-  constructor(ctx, style = "vpop") {
+  constructor(ctx, style2 = "vpop") {
     this.ctx = ctx;
-    this.style = style;
-    this.st = STYLES[style];
+    this.style = style2;
+    this.st = STYLES[style2];
     this.mel = compose(this.st);
-    this.vol = style === "fair" ? 0.46 : 0.32;
+    this.vol = style2 === "fair" ? 0.46 : 0.32;
     this.on = false;
     this.timer = 0;
     const out2 = this.out = ctx.createGain();
@@ -5067,14 +5067,14 @@ var AreaMusic = class {
     out2.connect(comp);
     comp.connect(ctx.destination);
     const dl = ctx.createDelay(1);
-    dl.delayTime.value = 60 / this.st.bpm * (style === "fair" ? 0.5 : 0.75);
+    dl.delayTime.value = 60 / this.st.bpm * (style2 === "fair" ? 0.5 : 0.75);
     const fb = ctx.createGain();
     fb.gain.value = 0.22;
     const lp = ctx.createBiquadFilter();
     lp.type = "lowpass";
     lp.frequency.value = 2400;
     this.send = ctx.createGain();
-    this.send.gain.value = style === "vpop" ? 0.18 : 0.24;
+    this.send.gain.value = style2 === "vpop" ? 0.18 : 0.24;
     this.send.connect(dl);
     dl.connect(lp);
     lp.connect(fb);
@@ -6568,6 +6568,258 @@ function mountTravel({ here, level, save: save2 }) {
   return { open };
 }
 
+// facades.js
+var SIDES = ["front", "back", "left", "right"];
+var sheets = /* @__PURE__ */ new Map();
+function loadImage(url) {
+  return new Promise((ok, no) => {
+    const im = new Image();
+    im.onload = () => ok(im);
+    im.onerror = () => no(new Error("art " + url));
+    im.src = url;
+  });
+}
+function cutSheet(im) {
+  const W2 = im.naturalWidth, H2 = im.naturalHeight, cv = document.createElement("canvas");
+  cv.width = W2;
+  cv.height = H2;
+  const g = cv.getContext("2d", { willReadFrequently: true });
+  g.drawImage(im, 0, 0);
+  const px = g.getImageData(0, 0, W2, H2).data;
+  const samp = [];
+  for (let k = 0; k < 60; k++) for (const [x, y] of [[k * W2 / 60, 4], [k * W2 / 60, H2 - 5], [4, k * H2 / 60], [W2 - 5, k * H2 / 60]]) {
+    const i = ((y | 0) * W2 + (x | 0)) * 4;
+    samp.push([px[i], px[i + 1], px[i + 2]]);
+  }
+  const med = (j) => samp.map((s) => s[j]).sort((a, b) => a - b)[samp.length >> 1], bg = [med(0), med(1), med(2)];
+  const C2 = 3, gw = Math.ceil(W2 / C2), gh = Math.ceil(H2 / C2), cell = new Uint8Array(gw * gh);
+  for (let cy = 0; cy < gh; cy++) for (let cx = 0; cx < gw; cx++) {
+    let n = 0, m = 0;
+    for (let y = cy * C2; y < Math.min(H2, cy * C2 + C2); y++) for (let x = cx * C2; x < Math.min(W2, cx * C2 + C2); x++) {
+      const i = (y * W2 + x) * 4, d = Math.abs(px[i] - bg[0]) + Math.abs(px[i + 1] - bg[1]) + Math.abs(px[i + 2] - bg[2]);
+      n++;
+      if (d > 42) m++;
+    }
+    cell[cy * gw + cx] = m / n > 0.45 ? 1 : 0;
+  }
+  const at = (x, y) => x >= 0 && y >= 0 && x < gw && y < gh ? cell[y * gw + x] : 0;
+  const keep = new Uint8Array(cell.length);
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) if (cell[y * gw + x]) {
+    let nb = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) nb += at(x + dx, y + dy);
+    keep[y * gw + x] = nb >= 3 ? 1 : 0;
+  }
+  cell.set(keep);
+  for (let y = 0; y < gh; y++) {
+    let n = 0;
+    for (let x = 0; x < gw; x++) n += cell[y * gw + x];
+    const rowN = (yy) => {
+      let k = 0;
+      for (let x = 0; x < gw; x++) k += at(x, yy);
+      return k;
+    };
+    if (n > gw * 0.3 && rowN(y - 2) < n * 0.4 && rowN(y + 2) < n * 0.4) for (let x = 0; x < gw; x++) cell[y * gw + x] = 0;
+  }
+  for (let x = 0; x < gw; x++) {
+    let n = 0;
+    for (let y = 0; y < gh; y++) n += cell[y * gw + x];
+    const colN = (xx) => {
+      let k = 0;
+      for (let y = 0; y < gh; y++) k += at(xx, y);
+      return k;
+    };
+    if (n > gh * 0.3 && colN(x - 2) < n * 0.4 && colN(x + 2) < n * 0.4) for (let y = 0; y < gh; y++) cell[y * gw + x] = 0;
+  }
+  let split = gh >> 1, least = 1e9;
+  for (let y = Math.floor(gh * 0.4); y < Math.floor(gh * 0.66); y++) {
+    let n = 0;
+    for (let x = 0; x < gw; x++) n += cell[y * gw + x];
+    if (n < least) {
+      least = n;
+      split = y;
+    }
+  }
+  const quads = { front: [0, 0, gw >> 1, split], back: [gw >> 1, 0, gw, split], left: [0, split, gw >> 1, gh], right: [gw >> 1, split, gw, gh] };
+  const out2 = {};
+  for (const side of SIDES) {
+    const [qx0, qy0, qx1, qy1] = quads[side], ix0 = qx0 + 3, ix1 = qx1 - 3;
+    const rowInk = [];
+    for (let y = qy0; y < qy1; y++) {
+      let n = 0;
+      for (let x = ix0; x < ix1; x++) n += cell[y * gw + x];
+      rowInk.push(n);
+    }
+    let best = null, cur = null;
+    rowInk.forEach((n, k) => {
+      if (n > 1) {
+        if (!cur) cur = { a: k, b: k, s: 0 };
+        cur.b = k;
+        cur.s += n;
+      } else if (cur) {
+        if (!best || cur.s > best.s) best = cur;
+        cur = null;
+      }
+    });
+    if (cur && (!best || cur.s > best.s)) best = cur;
+    if (!best) continue;
+    let y0 = qy0 + best.a, y1 = qy0 + best.b + 1;
+    {
+      const wOf = (y) => {
+        let a = -1, b = -1;
+        for (let x = ix0; x < ix1; x++) if (cell[y * gw + x]) {
+          if (a < 0) a = x;
+          b = x;
+        }
+        return a < 0 ? 0 : b - a + 1;
+      };
+      let wm = 0;
+      for (let y = y0; y < y1; y++) wm = Math.max(wm, wOf(y));
+      let yb = y1 - 1;
+      while (yb > y0 + (y1 - y0) * 0.5 && wOf(yb) < wm * 0.62) yb--;
+      if (yb < y1 - 1) y1 = yb + 1;
+    }
+    let x0 = 1e9, x1 = -1;
+    const span = [];
+    for (let y = y0; y < y1; y++) {
+      let a = -1, b = -1;
+      for (let x = ix0; x < ix1; x++) if (cell[y * gw + x]) {
+        if (a < 0) a = x;
+        b = x;
+      }
+      span.push([a, b]);
+      if (a >= 0) {
+        x0 = Math.min(x0, a);
+        x1 = Math.max(x1, b);
+      }
+    }
+    const cw = x1 - x0 + 1, ch = y1 - y0, pw = cw * C2, ph = ch * C2;
+    const c = document.createElement("canvas");
+    c.width = pw;
+    c.height = ph;
+    const cg = c.getContext("2d");
+    cg.drawImage(cv, x0 * C2, y0 * C2, pw, ph, 0, 0, pw, ph);
+    const mk = document.createElement("canvas");
+    mk.width = cw;
+    mk.height = ch;
+    const mg = mk.getContext("2d"), md = mg.createImageData(cw, ch);
+    span.forEach(([a, b], r) => {
+      if (a < 0) return;
+      for (let x = a; x <= b; x++) md.data[(r * cw + (x - x0)) * 4 + 3] = 255;
+    });
+    mg.putImageData(md, 0, 0);
+    cg.globalCompositeOperation = "destination-in";
+    cg.imageSmoothingEnabled = true;
+    cg.drawImage(mk, 0, 0, cw, ch, 0, 0, pw, ph);
+    cg.globalCompositeOperation = "source-over";
+    const widths = span.map(([a, b]) => a < 0 ? 0 : b - a + 1), wmax = Math.max(...widths);
+    let eave = 0;
+    for (let r = 0; r < widths.length; r++) if (widths[r] >= wmax * 0.9) {
+      eave = r / ch;
+      break;
+    }
+    const prof = [];
+    for (let k = 0; k <= 24; k++) {
+      const x = x0 + Math.round(k / 24 * (cw - 1));
+      let top = ch;
+      for (let r = 0; r < ch; r++) {
+        const [a, b] = span[r];
+        if (a >= 0 && x >= a && x <= b) {
+          top = r;
+          break;
+        }
+      }
+      prof.push(1 - top / ch);
+    }
+    let roof = null;
+    {
+      const d = cg.getImageData(0, 0, pw, Math.max(1, Math.round(ph * Math.max(0.08, eave)))).data, bins = /* @__PURE__ */ new Map();
+      for (let i = 0; i < d.length; i += 16) {
+        if (d[i + 3] < 200) continue;
+        const k = d[i] >> 4 << 8 | d[i + 1] >> 4 << 4 | d[i + 2] >> 4;
+        bins.set(k, (bins.get(k) || 0) + 1);
+      }
+      let bk = -1, bn = 0;
+      for (const [k, n] of bins) if (n > bn) {
+        bn = n;
+        bk = k;
+      }
+      if (bk >= 0) roof = `rgb(${(bk >> 8 & 15) * 16 + 8},${(bk >> 4 & 15) * 16 + 8},${(bk & 15) * 16 + 8})`;
+    }
+    out2[side] = { canvas: c, aspect: ph / pw, eave, profile: prof, roof };
+  }
+  return out2;
+}
+async function loadSheets(keys2, base = "art/") {
+  await Promise.all(keys2.filter((k) => !sheets.has(k)).map(async (k) => {
+    let im = null;
+    for (const b of [base, "../" + base]) {
+      try {
+        im = await loadImage(b + k + ".jpg");
+        break;
+      } catch {
+      }
+    }
+    if (im) sheets.set(k, cutSheet(im));
+  }));
+}
+var hasSheet = (k) => sheets.has(k) && !!sheets.get(k).front;
+function sheetModel(THREE4, key, W2, D2, { height = null, swap = false, maxStretch = 1.6 } = {}) {
+  const S2 = sheets.get(key);
+  if (!S2 || !S2.front) return null;
+  const sides = swap ? { ...S2, left: S2.right, right: S2.left } : S2;
+  const nat = W2 * S2.front.aspect;
+  let Ht = height ? Math.max(nat / maxStretch, Math.min(nat * maxStretch, height)) : nat;
+  const g = new THREE4.Group(), texOf = /* @__PURE__ */ new Map();
+  const tex = (c) => {
+    if (texOf.has(c)) return texOf.get(c);
+    const t = new THREE4.CanvasTexture(c);
+    t.colorSpace = THREE4.SRGBColorSpace;
+    t.anisotropy = 8;
+    texOf.set(c, t);
+    return t;
+  };
+  const card2 = (side, w, x, z, ry) => {
+    const sd = sides[side] || sides.front, t = tex(sd.canvas);
+    const m = new THREE4.MeshStandardMaterial({ map: t, alphaTest: 0.5, side: THREE4.DoubleSide, roughness: 0.95 });
+    const mesh = new THREE4.Mesh(new THREE4.PlaneGeometry(w, Ht), m);
+    mesh.position.set(x, Ht / 2, z);
+    mesh.rotation.y = ry;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.customDepthMaterial = new THREE4.MeshDepthMaterial({ depthPacking: THREE4.RGBADepthPacking, map: t, alphaTest: 0.5 });
+    g.add(mesh);
+    return mesh;
+  };
+  card2("front", W2, 0, D2 / 2, 0);
+  card2("back", W2, 0, -D2 / 2, Math.PI);
+  card2("left", D2, -W2 / 2, 0, -Math.PI / 2);
+  card2("right", D2, W2 / 2, 0, Math.PI / 2);
+  const L = sides.left || S2.front, eaveY = Ht * (1 - Math.max(S2.front.eave, 0.02)), roofC = new THREE4.Color(S2.front.roof || "#b8503a");
+  const prof = L.profile.map((p, k) => [-D2 / 2 + k / (L.profile.length - 1) * D2, Math.max(eaveY, Math.min(Ht, p * Ht))]);
+  const P = [], I = [], inset = 0.985;
+  prof.forEach(([z, y]) => {
+    P.push(-W2 / 2 * inset, y - 0.05, z * inset, W2 / 2 * inset, y - 0.05, z * inset);
+  });
+  for (let k = 0; k + 1 < prof.length; k++) {
+    const a = k * 2;
+    I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+  }
+  const rg = new THREE4.BufferGeometry();
+  rg.setAttribute("position", new THREE4.Float32BufferAttribute(P, 3));
+  rg.setIndex(I);
+  rg.computeVertexNormals();
+  const roof = new THREE4.Mesh(rg, new THREE4.MeshStandardMaterial({ color: roofC, roughness: 0.9, side: THREE4.DoubleSide, flatShading: true }));
+  roof.castShadow = true;
+  roof.receiveShadow = true;
+  g.add(roof);
+  const lid = new THREE4.Mesh(new THREE4.PlaneGeometry(W2 * 0.99, D2 * 0.99), new THREE4.MeshStandardMaterial({ color: roofC.clone().multiplyScalar(0.8), roughness: 0.95 }));
+  lid.rotation.x = -Math.PI / 2;
+  lid.position.y = eaveY - 0.08;
+  g.add(lid);
+  g.userData.height = Ht;
+  return g;
+}
+
 // landmarks.js
 var cache = /* @__PURE__ */ new Map();
 function createLandmarks(THREE4) {
@@ -7143,6 +7395,7 @@ var CAR = /* @__PURE__ */ new Set(["primary", "secondary", "tertiary", "trunk", 
 var WALL = ["#f4e9d4", "#f2dcbc", "#e9dfcc", "#f6e4c8", "#e2e6e0", "#f1d8c6", "#ebe4d4", "#f7efdc", "#efe0c0", "#e6d8c8"];
 var TUBE = ["#f6d36b", "#9fd3c6", "#f2a68a", "#bcd4ee", "#f8f3e6", "#eab4c4", "#c6dc9c", "#f4c48a", "#d8c4ec", "#fbe9a8", "#f7f1e3", "#e8e0d0"];
 var LM_C = {
+  baotang: "#f2d070",
   nhatho: "#c46a4e",
   buudien: "#efc56a",
   benthanh: "#eadcb6",
@@ -7440,7 +7693,9 @@ function buildCity(H2, map, { onRise } = {}) {
     hl.mesh = hm;
   }
   const LMK = createLandmarks(THREE4);
-  const PREF = { nhatho: /Đồng Khởi/, buudien: /Công xã Paris/, benthanh: /Quách Thị Trang|Lê Lợi/, nhahat: /Lê Lợi/, uy: /Nguyễn Huệ/, dinh: /Lê Duẩn/, rex: /Nguyễn Huệ/, continental: /Đồng Khởi/, majestic: /Tôn Đức Thắng/, caravelle: /Lam Sơn|Đồng Khởi/, cc42: /Nguyễn Huệ/, bitexco: /Hải Triều|Hồ Tùng Mậu/, bachdinh: /Trần Phú/, imperial: /Thùy Vân/, pullman: /Thi Sách|Thùy Vân/ };
+  const SHEET_LM = { benthanh: { swap: true }, dinh: {}, buudien: {}, baotang: {}, continental: {}, nhahat: {}, majestic: {}, caravelle: {}, rex: {} };
+  const fromSheet = (k) => !!SHEET_LM[k] && hasSheet(k);
+  const PREF = { nhatho: /Đồng Khởi/, baotang: /Phó Đức Chính/, buudien: /Công xã Paris/, benthanh: /Quách Thị Trang|Lê Lợi/, nhahat: /Lê Lợi/, uy: /Nguyễn Huệ/, dinh: /Lê Duẩn/, rex: /Nguyễn Huệ/, continental: /Đồng Khởi/, majestic: /Tôn Đức Thắng/, caravelle: /Lam Sơn|Đồng Khởi/, cc42: /Nguyễn Huệ/, bitexco: /Hải Triều|Hồ Tùng Mậu/, bachdinh: /Trần Phú/, imperial: /Thùy Vân/, pullman: /Thi Sách|Thùy Vân/ };
   const segs = [];
   for (const r of map.roads) if (CAR.has(r.c) || r.c === "pedestrian") {
     const p = unflat(r.p);
@@ -7448,7 +7703,7 @@ function buildCity(H2, map, { onRise } = {}) {
   }
   const modelled = /* @__PURE__ */ new Set(), models = [], lamps = [], topOf = {};
   for (const l of map.lms) {
-    if (l.b === void 0 || !LMK.has(l.k)) continue;
+    if (l.b === void 0 || !(LMK.has(l.k) || fromSheet(l.k))) continue;
     const vx = -l.uz, vz = l.ux, cand = [[vx, vz, l.hu, l.hv], [-vx, -vz, l.hu, l.hv], [l.ux, l.uz, l.hv, l.hu], [-l.ux, -l.uz, l.hv, l.hu]];
     let best = null;
     for (const [dx, dz, half, deep] of cand) {
@@ -7462,7 +7717,7 @@ function buildCity(H2, map, { onRise } = {}) {
       const sc = l.k === "chuakito" ? -dx : l.k === "benthanh" ? -dz * 100 + Math.min(dPref, 400) * 0.01 : Math.min(dPref, 1e6) * 1 + dAny * 0.05;
       if (!best || sc < best.sc) best = { sc, dx, dz, half, deep };
     }
-    const W2 = best.half * 2 * M, D2 = best.deep * 2 * M, Hm = map.bld[l.b].h * M, g2 = LMK.model(l.k, W2, D2, Hm);
+    const W2 = best.half * 2 * M, D2 = best.deep * 2 * M, Hm = map.bld[l.b].h * M, g2 = fromSheet(l.k) ? sheetModel(THREE4, l.k, W2, D2, { height: Math.max(Hm, 12), swap: SHEET_LM[l.k].swap, maxStretch: 1.3 }) : LMK.model(l.k, W2, D2, Hm);
     if (!g2) continue;
     const y0 = heightAt(l.x, l.z);
     g2.scale.setScalar(1 / M);
@@ -7475,12 +7730,13 @@ function buildCity(H2, map, { onRise } = {}) {
       }
     });
     H2.scene.add(g2);
+    g2.userData.c = [l.x, l.z];
     models.push(g2);
     modelled.add(l.b);
     const box = new THREE4.Box3().setFromObject(g2);
     topOf[l.k] = box.max.y;
   }
-  const pos = [], nor = [], uv = [], col = [], delay = [], owner = [], ranges = [];
+  const pos = [], nor = [], uv = [], col = [], delay = [], owner = [], ranges = [], fold = [], cen = [];
   const c3 = new THREE4.Color(), lmOf = new Map(map.lms.filter((l) => l.b !== void 0).map((l) => [l.b, l.k]));
   const [sx, sz] = map.start;
   map.bld.forEach((b, bi) => {
@@ -7507,6 +7763,13 @@ function buildCity(H2, map, { onRise } = {}) {
     const wall = lm ? LM_C[lm] : b.k === "office" && h > 8 ? hash(bi) < 0.5 ? "#b9cbd6" : "#c9d4d6" : b.k === "hotel" ? "#f6f1e6" : b.f ? TUBE[Math.floor(hash(bi) * TUBE.length)] : WALL[Math.floor(hash(bi) * WALL.length)];
     const roof = lm === "nhatho" ? "#7a7a82" : lm ? shade(LM_C[lm], -0.12) : h < 4.5 && hash(bi + 7) < 0.45 ? "#c8735a" : hash(bi + 3) < 0.5 ? "#d6cfc2" : "#cbc4b6";
     const start = pos.length / 3, dl = Math.hypot(ring[0][0] - sx, ring[0][1] - sz) * 4e-3 + hash(bi) * 0.25;
+    let ccx = 0, ccz = 0;
+    for (const [x, z] of ring) {
+      ccx += x;
+      ccz += z;
+    }
+    ccx /= ring.length;
+    ccz /= ring.length;
     let s = 0;
     c3.set(wall);
     for (let i = 0; i < ring.length; i++) {
@@ -7522,6 +7785,8 @@ function buildCity(H2, map, { onRise } = {}) {
         col.push(c3.r * sh, c3.g * sh, c3.b * sh);
         delay.push(dl);
         owner.push(bi);
+        fold.push(nx, nz, yb);
+        cen.push(ccx, ccz);
       }
       s += L;
     }
@@ -7535,6 +7800,8 @@ function buildCity(H2, map, { onRise } = {}) {
       col.push(c3.r, c3.g, c3.b);
       delay.push(dl);
       owner.push(bi);
+      fold.push(0, 0, yb);
+      cen.push(ccx, ccz);
     }
     ranges.push([start, pos.length / 3 - start, h]);
   });
@@ -7544,13 +7811,26 @@ function buildCity(H2, map, { onRise } = {}) {
   geo.setAttribute("uv", new THREE4.Float32BufferAttribute(uv, 2));
   geo.setAttribute("color", new THREE4.Float32BufferAttribute(col, 3));
   geo.setAttribute("aDelay", new THREE4.Float32BufferAttribute(delay, 1));
+  geo.setAttribute("aFold", new THREE4.Float32BufferAttribute(fold, 3));
+  geo.setAttribute("aC", new THREE4.Float32BufferAttribute(cen, 2));
+  const hideA = new THREE4.Float32BufferAttribute(new Float32Array(pos.length / 3), 1);
+  geo.setAttribute("aHide", hideA);
   geo.computeBoundingSphere();
   const base = col.slice();
   const mat = new THREE4.MeshStandardMaterial({ map: map0, vertexColors: true, roughness: 0.92, metalness: 0, emissive: new THREE4.Color("#ffc878"), emissiveMap: emap, emissiveIntensity: 0 });
-  const rise = { value: 0 };
+  const rise = { value: 0 }, foldU = { value: new THREE4.Vector3(0, 0, 1e5) };
   const hook = (shader) => {
     shader.uniforms.uRise = rise;
-    shader.vertexShader = "uniform float uRise;\nattribute float aDelay;\n" + shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n{ float k = clamp((uRise - aDelay) / 0.7, 0.0, 1.0); float e = 1.0 + 2.2 * pow(k - 1.0, 3.0) + 1.2 * pow(k - 1.0, 2.0); transformed.y *= max(0.002, e); }");
+    shader.uniforms.uFold = foldU;
+    shader.vertexShader = "uniform float uRise;\nuniform vec3 uFold;\nattribute float aDelay;\nattribute vec3 aFold;\nattribute vec2 aC;\nattribute float aHide;\n" + shader.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+{ float kr = clamp((uRise - aDelay) / 0.7, 0.0, 1.0);
+  float d = distance(aC, uFold.xy), band = max(6.0, uFold.z * 0.28);
+  float kd = clamp((uFold.z - d) / band + fract(aDelay * 7.13) * 0.25, 0.0, 1.0);
+  float k = min(kr, kd); float e = k * k * (3.0 - 2.0 * k); float ang = (1.0 - e) * 1.5707963;
+  float hh = transformed.y - aFold.z;
+  transformed.y = aFold.z + 0.04 + hh * cos(ang);
+  transformed.xz += aFold.xy * hh * sin(ang);
+  if (aHide > 0.5) transformed.y = -8.0; }`);
   };
   mat.onBeforeCompile = hook;
   const mesh = new THREE4.Mesh(geo, mat);
@@ -7565,6 +7845,8 @@ function buildCity(H2, map, { onRise } = {}) {
   const extras = new THREE4.Group();
   for (const g2 of models) extras.add(g2);
   H2.scene.add(extras);
+  const placed = /* @__PURE__ */ new Map();
+  let riseK = 0;
   const xmat = (c) => new THREE4.MeshStandardMaterial({ color: c, roughness: 0.9 });
   const trees = map.trees, kinds = [[], [], []];
   trees.forEach((t) => kinds[t[2] || 0].push(t));
@@ -7598,6 +7880,7 @@ function buildCity(H2, map, { onRise } = {}) {
   addTrees(kinds[2], new THREE4.CylinderGeometry(0.18 * TU, 0.3 * TU, 9 * TU, 5), new THREE4.ConeGeometry(3.4 * TU, 1.6 * TU, 7), 4.5 * TU, 9.2 * TU, (r) => 0.75 + r * 0.5, ["#5f9a58", "#6fae62", "#7fb86a"]);
   const labels = [];
   const NAMES = {
+    baotang: "B\u1EA3o t\xE0ng M\u1EF9 thu\u1EADt",
     nhatho: "Nh\xE0 th\u1EDD \u0110\u1EE9c B\xE0",
     buudien: "B\u01B0u \u0111i\u1EC7n Th\xE0nh ph\u1ED1",
     benthanh: "Ch\u1EE3 B\u1EBFn Th\xE0nh",
@@ -7662,13 +7945,73 @@ function buildCity(H2, map, { onRise } = {}) {
     /** rise: 0 → everything flat on the page; grows with time */
     setRise(t) {
       rise.value = t;
+      riseK = t;
       for (const m of risers) m.visible = t > 0.15;
       extras.visible = t > 0.6;
-      for (const g2 of models) {
-        const k = Math.min(1, Math.max(0.01, (t - 0.6) / 0.8));
-        g2.scale.y = 1 / M * (k < 1 ? 1 - Math.pow(1 - k, 3) : 1);
-      }
       for (const s of labels) s.visible = t > 1.4;
+    },
+    /** where the paper stands up: around (x, z) out to radius r; models fold up and down with it */
+    fold(x, z, r) {
+      foldU.value.set(x, z, r);
+      for (const g2 of [...models, ...placed.values()]) {
+        const [gx, gz] = g2.userData.c, band = Math.max(6, r * 0.28), kd = Math.min(1, Math.max(0, (r - Math.hypot(gx - x, gz - z)) / band + 0.1)), kr = Math.min(1, Math.max(0, (riseK - 0.6) / 0.8));
+        const k = Math.min(kd, kr), e = k * k * (3 - 2 * k);
+        g2.scale.y = 1 / M * Math.max(0.01, e);
+        g2.visible = k > 2e-3;
+        g2.rotation.x = 0;
+      }
+    },
+    /** put a paper model (a sheet key) in place of building bi, its front facing yaw; size from the footprint */
+    placeModel(bi, key, yaw, { height = null, minW = 0, depth: depth2 = null } = {}) {
+      this.clearModel(bi);
+      const ring = unflat(map.bld[bi].p), fx = Math.sin(yaw), fz = Math.cos(yaw), px = fz, pz = -fx;
+      let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9, cx = 0, cz = 0;
+      for (const [x, z] of ring) {
+        cx += x;
+        cz += z;
+      }
+      cx /= ring.length;
+      cz /= ring.length;
+      for (const [x, z] of ring) {
+        const u = (x - cx) * px + (z - cz) * pz, v = (x - cx) * fx + (z - cz) * fz;
+        u0 = Math.min(u0, u);
+        u1 = Math.max(u1, u);
+        v0 = Math.min(v0, v);
+        v1 = Math.max(v1, v);
+      }
+      const W2 = Math.max(minW / M, u1 - u0) * M, D2 = (depth2 ?? Math.max(6 / M, Math.min(v1 - v0, (u1 - u0) * 1.4))) * M;
+      const g2 = sheetModel(THREE4, key, W2, D2, { height, maxStretch: 1.5 });
+      if (!g2) return null;
+      const mx = cx + px * (u0 + u1) / 2 + fx * (v1 - D2 / M / 2), mz = cz + pz * (u0 + u1) / 2 + fz * (v1 - D2 / M / 2);
+      g2.scale.setScalar(1 / M);
+      g2.rotation.y = yaw;
+      g2.position.set(mx, heightAt(mx, mz), mz);
+      g2.userData.c = [mx, mz];
+      g2.traverse((o) => {
+        if (o.isMesh) o.userData.lmBi = bi;
+      });
+      extras.add(g2);
+      placed.set(bi, g2);
+      this.hide(bi, true);
+      return g2;
+    },
+    clearModel(bi) {
+      const g2 = placed.get(bi);
+      if (!g2) return;
+      extras.remove(g2);
+      g2.traverse((o) => {
+        if (o.isMesh) {
+          o.geometry.dispose();
+          o.material.dispose();
+        }
+      });
+      placed.delete(bi);
+      this.hide(bi, false);
+    },
+    hide(bi, on) {
+      const [s0, n] = ranges[bi];
+      for (let i = s0; i < s0 + n; i++) hideA.setX(i, on ? 1 : 0);
+      hideA.needsUpdate = true;
     },
     setNight(v) {
       mat.emissiveIntensity = v * 1.15;
@@ -7756,10 +8099,270 @@ function topUp(S2) {
   return true;
 }
 
+// weather.js
+var SKY_MOODS = {
+  spring: { key: "#ffe2cc", post: { tint: [1.03, 0.98, 1] } },
+  autumn: { key: "#ffc890", ki: 3.1, leak: "#9a4a2a", post: { tint: [1.06, 0.98, 0.9], saturation: 1.04, haze: "#e0b070" } },
+  winter: { key: "#f4f6ff", ki: 2.7, fill: "#dfe6f6", fi: 1, sky: "#eef3ff", si: 0.6, leak: "#6a7aa0", post: { tint: [0.96, 1, 1.06], saturation: 0.85, exposure: 0.84, haze: "#dfe8f4", hazeAmount: 0.35 } },
+  rain: { key: "#d0d6e2", ki: 1.7, fill: "#c0c8d8", fi: 1, sky: "#c8d0dc", si: 0.7, leak: "#4a5a7a", post: { tint: [0.97, 0.99, 1.03], saturation: 0.8, exposure: 0.84, haze: "#a8b4c4", hazeAmount: 0.5, hazeStart: 20, hazeEnd: 70 } }
+};
+var dayMood = (season, weather) => weather === "rain" ? "rain" : weather === "snow" || season === 3 ? "winter" : season === 0 ? "spring" : season === 2 ? "autumn" : "day";
+var DAY = 420;
+var DAYS_PER_SEASON = 2;
+var SEASONS = [{ id: "spring", n: "Xu\xE2n", i: "\u{1F338}" }, { id: "summer", n: "H\u1EA1", i: "\u2600\uFE0F" }, { id: "autumn", n: "Thu", i: "\u{1F341}" }, { id: "winter", n: "\u0110\xF4ng", i: "\u2744\uFE0F" }];
+var hash01 = (n) => {
+  let x = Math.imul(n ^ 2654435769, 2246822507);
+  x ^= x >>> 13;
+  x = Math.imul(x, 3266489909);
+  x ^= x >>> 16;
+  return (x >>> 0) / 4294967296;
+};
+var dayOf = (clock) => Math.floor(clock / DAY);
+var seasonOf = (clock) => Math.floor(dayOf(clock) / DAYS_PER_SEASON) % 4;
+function weatherOf(clock, season = seasonOf(clock)) {
+  const slot = Math.floor(clock / (DAY / 3)), h = hash01(slot + 7), early = dayOf(clock) % DAYS_PER_SEASON === 0;
+  const P = [
+    { snow: early ? 0.12 : 0.03, rain: 0.14 },
+    // spring
+    { snow: 0, rain: 0.4 },
+    // summer
+    { snow: 0, rain: 0.45 },
+    // autumn
+    { snow: 0.6, rain: 0.08 }
+    // winter
+  ][season];
+  if (h < P.snow) return "snow";
+  if (h < P.snow + P.rain) return "rain";
+  return "clear";
+}
+var phaseOf = (clock) => clock / DAY % 1;
+var hourOf = (p) => {
+  const h = p < 0.6 ? 6 + p / 0.6 * 12 : 18 + (p - 0.6) / 0.4 * 12;
+  return h % 24;
+};
+var clockStr = (p) => {
+  const h = hourOf(p), hh = Math.floor(h), mm = Math.floor((h - hh) * 60 / 10) * 10;
+  return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+};
+function mountSky({ H: H2, S: S2, isAdmin: isAdmin2 = () => false, anchor = "#right .tools", follow, spread = 70, height = 40 }) {
+  const { THREE: THREE4 } = H2;
+  const pinned = () => isAdmin2() && S2.season && S2.season !== "auto";
+  const season = () => pinned() ? Math.max(0, SEASONS.findIndex((x) => x.id === S2.season)) : seasonOf(S2.clock || 0);
+  const weather = () => isAdmin2() && S2.weather && S2.weather !== "auto" ? S2.weather : weatherOf(S2.clock || 0, season());
+  const chip = document.createElement("div");
+  chip.className = "card lvchip skychip";
+  chip.style.cssText = "pointer-events:auto;font-weight:800;font-size:14px;padding:6px 10px 4px;white-space:nowrap";
+  document.querySelector(anchor)?.prepend(chip);
+  const paint = () => {
+    const s = SEASONS[season()], w = weather();
+    chip.textContent = `${s.i} ${s.n} \xB7 Ng\xE0y ${dayOf(S2.clock || 0) + 1} \xB7 ${clockStr(phaseOf(S2.clock || 0))} ${w === "rain" ? "\u{1F327}\uFE0F" : w === "snow" ? "\u{1F328}\uFE0F" : ""}`;
+  };
+  const N = 1400, pos = new Float32Array(N * 3), vel = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    pos[i * 3] = (Math.random() - 0.5) * spread * 2;
+    pos[i * 3 + 1] = Math.random() * height;
+    pos[i * 3 + 2] = (Math.random() - 0.5) * spread * 2;
+    vel[i] = 0.7 + Math.random() * 0.6;
+  }
+  const geo = new THREE4.BufferGeometry();
+  geo.setAttribute("position", new THREE4.BufferAttribute(pos, 3));
+  const dot = (() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 32;
+    const g = c.getContext("2d");
+    const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, "rgba(255,255,255,1)");
+    gr.addColorStop(0.5, "rgba(255,255,255,.8)");
+    gr.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 32, 32);
+    const t = new THREE4.CanvasTexture(c);
+    return t;
+  })();
+  const streak = (() => {
+    const c = document.createElement("canvas");
+    c.width = 8;
+    c.height = 64;
+    const g = c.getContext("2d");
+    const gr = g.createLinearGradient(0, 0, 0, 64);
+    gr.addColorStop(0, "rgba(230,240,250,0)");
+    gr.addColorStop(1, "rgba(230,240,250,.95)");
+    g.fillStyle = gr;
+    g.fillRect(3, 0, 2, 64);
+    return new THREE4.CanvasTexture(c);
+  })();
+  const mat = new THREE4.PointsMaterial({ size: 0.5, map: dot, transparent: true, depthWrite: false, opacity: 0, color: "#ffffff", sizeAttenuation: true });
+  const pts = new THREE4.Points(geo, mat);
+  pts.frustumCulled = false;
+  pts.renderOrder = 5;
+  H2.scene.add(pts);
+  let kind = "clear", k = 0, tick = 0, cx = 0, cz = 0;
+  function step(dt) {
+    if ((tick += dt) > 1) {
+      tick = 0;
+      paint();
+    }
+    const w = weather();
+    if (w !== "clear") kind = w;
+    k += ((w === "clear" ? 0 : 1) - k) * Math.min(1, dt * 0.8);
+    mat.opacity = k * (kind === "snow" ? 0.95 : 0.6);
+    pts.visible = k > 0.01;
+    if (!pts.visible) return;
+    const snow = kind === "snow";
+    mat.map = snow ? dot : streak;
+    mat.size = snow ? 0.55 : 0.9;
+    mat.color.set(snow ? "#ffffff" : "#dfe8f2");
+    const [fx, fz] = follow();
+    const dx = fx - cx, dz = fz - cz;
+    cx = fx;
+    cz = fz;
+    const sp = snow ? 2.4 : 22, t = performance.now() / 1e3;
+    for (let i = 0; i < N; i++) {
+      const j = i * 3;
+      pos[j] -= dx;
+      pos[j + 2] -= dz;
+      pos[j + 1] -= sp * vel[i] * dt;
+      if (snow) {
+        pos[j] += Math.sin(t * 0.9 + i) * 0.4 * dt;
+      } else pos[j] += 3 * dt;
+      if (pos[j + 1] < 0 || Math.abs(pos[j]) > spread || Math.abs(pos[j + 2]) > spread) {
+        pos[j] = (Math.random() - 0.5) * spread * 2;
+        pos[j + 1] = height * (0.6 + Math.random() * 0.4);
+        pos[j + 2] = (Math.random() - 0.5) * spread * 2;
+      }
+    }
+    pts.position.set(cx, 0, cz);
+    geo.attributes.position.needsUpdate = true;
+  }
+  paint();
+  return { step, weather, season, paint };
+}
+
+// guide.js
+var CSS2 = `
+#guide { position: fixed; left: 50%; top: calc(64px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 30; width: min(460px, calc(100vw - 20px));
+  padding: 10px 14px 10px; pointer-events: auto; display: none; animation: gIn .35s ease; }
+#guide.on { display: block; }
+#guide .gh { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 800; color: var(--ink2, #7a5a44); letter-spacing: .02em; }
+#guide .gbar { height: 5px; border-radius: 4px; background: rgba(90,58,40,.15); margin: 4px 0 6px; overflow: hidden; }
+#guide .gbar i { display: block; height: 100%; background: #6fbf73; transition: width .4s; }
+#guide .gt { font-size: 15.5px; line-height: 1.35; font-weight: 700; }
+#guide .gt b { color: #b8502a; }
+#guide button { margin-top: 8px; float: right; font-size: 15px; font-weight: 800; padding: 6px 16px 4px; border-radius: 99px; border: 2px solid var(--edge, #5a3a28); background: #ffd66b; }
+#guide .gw { font-size: 12.5px; color: var(--ink2, #7a5a44); font-weight: 700; margin-top: 4px; }
+#guide::after { content: ''; display: block; clear: both; }
+#gpoint { position: fixed; z-index: 29; font-size: 38px; pointer-events: none; display: none; transform: translate(-50%, -100%); filter: drop-shadow(0 3px 2px rgba(0,0,0,.3)); animation: gBob .8s ease-in-out infinite; }
+#gpoint.on { display: block; }
+.g-ring { outline: 4px solid #ffcf3f !important; outline-offset: 2px; border-radius: 14px; animation: gGlow 1s ease-in-out infinite; position: relative; z-index: 31 !important; }
+body.guiding .dock button:not(.g-ok), body.guiding #travelbtn:not(.g-ok), body.guiding .g-lock:not(.g-ok) { opacity: .38; pointer-events: none !important; filter: grayscale(.5); }
+#gtips { position: fixed; inset: 0; z-index: 45; display: none; align-items: center; justify-content: center; background: rgba(40,24,14,.42); }
+#gtips.on { display: flex; }
+#gtips .card { width: min(420px, calc(100vw - 24px)); padding: 14px 16px 12px; animation: gIn .3s ease; }
+#gtips h2 { margin: 0 0 4px; font-size: 21px; } #gtips .gs { font-size: 12px; font-weight: 800; color: var(--ink2, #7a5a44); }
+#gtips .gx { font-size: 15.5px; line-height: 1.4; font-weight: 600; margin: 8px 0 10px; } #gtips .gx b { color: #b8502a; }
+#gtips .gi { font-size: 44px; text-align: center; margin: 2px 0; }
+#gtips button { width: 100%; font-size: 16px; font-weight: 800; padding: 9px 0 7px; border-radius: 12px; border: 2px solid var(--edge, #5a3a28); background: #ffd66b; }
+@keyframes gBob { 0%,100% { margin-top: 0 } 50% { margin-top: -10px } }
+@keyframes gGlow { 0%,100% { outline-color: #ffcf3f } 50% { outline-color: #ff8a3d } }
+@keyframes gIn { from { opacity: 0; transform: translate(-50%, -8px) } to { opacity: 1 } }
+`;
+var styled = false;
+var style = () => {
+  if (styled) return;
+  styled = true;
+  const s = document.createElement("style");
+  s.textContent = CSS2;
+  document.head.appendChild(s);
+};
+function mountGuide({ S: S2, save: save2, key, steps, project: project2, onDone = null }) {
+  style();
+  S2.guide ||= {};
+  if (S2.guide[key] === "done") return { active: () => false, mark: () => {
+  }, stop: () => {
+  } };
+  const card2 = document.createElement("div");
+  card2.id = "guide";
+  card2.className = "card";
+  document.body.appendChild(card2);
+  const point = document.createElement("div");
+  point.id = "gpoint";
+  point.textContent = "\u{1F447}";
+  document.body.appendChild(point);
+  let i = Math.max(0, Math.min(steps.length - 1, +S2.guide[key] || 0)), ring = [], live = true, shownAt = 0;
+  const clearRing = () => {
+    ring.forEach((e) => e.classList.remove("g-ring", "g-ok"));
+    ring = [];
+  };
+  function show() {
+    const st = steps[i];
+    clearRing();
+    shownAt = performance.now();
+    st.enter?.();
+    card2.innerHTML = `<div class="gh"><span>\u{1F4D6} H\u01AF\u1EDANG D\u1EAAN ${key === "village" ? "T\xC2N TH\u1EE6" : ""}</span><span>B\u01B0\u1EDBc ${i + 1}/${steps.length}</span></div><div class="gbar"><i style="width:${i / steps.length * 100}%"></i></div>
+      <div class="gt">${st.icon ? st.icon + " " : ""}${st.text}</div>${st.wait ? `<div class="gw">\u23F3 ${st.wait}</div>` : ""}${st.btn ? `<button>${st.btn}</button>` : ""}`;
+    card2.classList.add("on");
+    document.body.classList.add("guiding");
+    card2.querySelector("button")?.addEventListener("click", next);
+    for (const sel of [...st.allow || [], ...st.el ? [st.el] : []]) document.querySelectorAll(sel).forEach((e) => {
+      e.classList.add("g-ok");
+      ring.push(e);
+    });
+    if (st.el) document.querySelectorAll(st.el).forEach((e) => e.classList.add("g-ring"));
+  }
+  function next() {
+    i++;
+    S2.guide[key] = i;
+    save2();
+    if (i >= steps.length) return finish2();
+    show();
+  }
+  function finish2() {
+    live = false;
+    S2.guide[key] = "done";
+    save2();
+    clearRing();
+    card2.remove();
+    point.remove();
+    document.body.classList.remove("guiding");
+    onDone?.();
+  }
+  function frame() {
+    if (!live) return;
+    requestAnimationFrame(frame);
+    const st = steps[i];
+    if (!st) return;
+    if (st.done && performance.now() - shownAt > 400 && st.done()) {
+      next();
+      return;
+    }
+    let xy = null;
+    const covered = !!document.querySelector("#sheet.on, .sheet.on, #modal.on, #gtips.on");
+    if (st.el && !covered) {
+      const e = document.querySelector(st.el);
+      if (e && e.offsetParent !== null) {
+        const r = e.getBoundingClientRect();
+        xy = [r.left + r.width / 2, r.top - 4];
+      }
+    }
+    if (!xy && st.at && !covered) {
+      const p = st.at();
+      if (p) xy = project2(...p);
+    }
+    if (xy && xy[0] > 0 && xy[0] < innerWidth && xy[1] > 0 && xy[1] < innerHeight) {
+      point.style.left = xy[0] + "px";
+      point.style.top = xy[1] + "px";
+      point.classList.add("on");
+    } else point.classList.remove("on");
+  }
+  show();
+  frame();
+  return { active: () => live, step: () => i, stop: finish2 };
+}
+
 // city.js
 var MODE = /[?&]c=sea\b/.test(location.search) ? "sea" : "q1";
 var SAVE_KEY = "lang-meo-giay-v2";
-var DAY = 420;
+var DAY2 = 420;
 var $ = (s) => document.querySelector(s);
 var fmt = (n) => {
   if (n < 1e4) return Math.floor(n).toLocaleString("vi-VN");
@@ -7827,9 +8430,9 @@ var STALL = {
   luuniem: { n: "L\u01B0u ni\u1EC7m v\u1ECF s\xF2", i: "\u{1F41A}", cost: 25500, r: 90, c: "#3f7fa8", sign: "L\u01AFU NI\u1EC6M", lv: 57 }
 };
 var HOTEL = [
-  { n: "Nh\xE0 ngh\u1EC9", i: "\u{1F3E8}", cost: 36e3, r: 120, lv: 52 },
-  { n: "Kh\xE1ch s\u1EA1n 3 sao", i: "\u{1F3E8}", cost: 105e3, r: 285, lv: 56 },
-  { n: "Kh\xE1ch s\u1EA1n 5 sao", i: "\u{1F31F}", cost: 21e4, gold: 8, r: 600, lv: 62 }
+  { n: "Kh\xE1ch s\u1EA1n 1 sao", i: "\u{1F3E8}", cost: 36e3, r: 120, lv: 52 },
+  { n: "Kh\xE1ch s\u1EA1n 2 sao", i: "\u{1F3E8}", cost: 105e3, r: 285, lv: 56 },
+  { n: "Kh\xE1ch s\u1EA1n 3 sao", i: "\u{1F31F}", cost: 21e4, gold: 8, r: 600, lv: 62 }
 ];
 var BOAT = {
   thung: { n: "Th\xFAng chai", i: "\u{1F9FA}", lv: 50, cost: 1800, min: 3, n0: 2, fish: { so: 5, tom: 4 }, d: "Chi\u1EBFc th\xFAng tr\xF2n \u0111an tre, ra g\u1EA7n b\u1EDD b\u1EAFt s\xF2, t\xF4m." },
@@ -7885,7 +8488,7 @@ try {
 } catch {
 }
 var H = createHarness({
-  moods: MOODS,
+  moods: { ...MOODS, ...SKY_MOODS },
   ground: LAY.ground,
   stock: "#f8f1e3",
   view: { pitch: 50, dist: BASE_DIST, target: [LAY.start[0], 1.5, LAY.start[1]] },
@@ -7903,6 +8506,10 @@ H.camera.updateProjectionMatrix();
 var A = createArt(H);
 var { pop, flat, building } = A;
 printMap(H, MAP, MODE === "q1" ? { ppu: PHONE ? 4 : 6, maxPx: PHONE ? 24e6 : 6e7 } : { ppu: PHONE ? 2.4 : 4, maxPx: PHONE ? 24e6 : 5e7 });
+try {
+  await loadSheets(MODE === "q1" ? ["nh1", "nh2", "nh3", "benthanh", "dinh", "buudien", "baotang", "continental", "nhahat", "majestic", "caravelle", "rex"] : ["ks1", "ks2", "ks3"]);
+} catch {
+}
 var CITY = buildCity(H, MAP);
 var lotByB = /* @__PURE__ */ new Map();
 var hotelByB = /* @__PURE__ */ new Map();
@@ -7985,6 +8592,8 @@ function lotEnt(i) {
   if (MODE === "q1") {
     const b = st && BIZ[st.t];
     CITY.tint(L.b, b ? shade(b.c, 0.5) : null);
+    if (b) CITY.placeModel(L.b, "nh" + st.lv, L.yaw || 0, { height: [5, 8, 11][st.lv - 1], minW: [8, 10, 13][st.lv - 1] });
+    else CITY.clearModel(L.b);
     const [x, z] = out(L, 1.2);
     if (!b) return ent("lot", x, z, () => ({ hs: [pop("rent", A.sign("CHO THU\xCA M\u1EB6T B\u1EB0NG", "#fbf1dc", "#c9483a", 4.2), { x, z, yaw: 0, scale: FS * 3.2 })] }), { lot: i, big: true });
     return ent("lot", x, z, () => ({ hs: [pop("sg-" + st.t, A.sign(b.sign, b.c, b.ink || "#3b2618", 3.8), { x, z, yaw: 0, scale: FS * (2.8 + st.lv * 0.4) }), pop(`p-shop${i % 14}`, A.person(i % 14, "shop"), { x: x + 1.6, z: z + 0.6, yaw: 0, scale: FS })] }), { lot: i, big: true, neon: b.neon, lit: true });
@@ -7999,8 +8608,10 @@ var HOTEL_C = ["#f6dcc0", "#e8f0f6", "#fbf3dc"];
 function hotelEnt(i) {
   const L = LAY.hotels[i], st = C.lots["h" + i], [x, z] = out(L, 1.4);
   CITY.tint(L.b, st ? HOTEL_C[st.lv - 1] : null);
+  if (st) CITY.placeModel(L.b, "ks" + st.lv, L.yaw || 0, { height: [9, 13, 18][st.lv - 1], minW: [12, 14, 18][st.lv - 1] });
+  else CITY.clearModel(L.b);
   if (!st) return ent("hotel", x, z, () => ({ hs: [pop("hotelsign", A.sign("\u0110\u1EA4T X\xC2Y KH\xC1CH S\u1EA0N", "#fbf1dc", "#3f7fa8", 4.4), { x, z, yaw: 0, scale: FS * 3.4 })] }), { hotel: i, big: true });
-  const txt = ["NH\xC0 NGH\u1EC8", "KH\xC1CH S\u1EA0N \u2605\u2605\u2605", "RESORT \u2605\u2605\u2605\u2605\u2605"][st.lv - 1];
+  const txt = ["KH\xC1CH S\u1EA0N \u2605", "KH\xC1CH S\u1EA0N \u2605\u2605", "KH\xC1CH S\u1EA0N \u2605\u2605\u2605"][st.lv - 1];
   return ent("hotel", x, z, () => ({ hs: [pop("hsg" + st.lv, A.sign(txt, ["#fbf1dc", "#3f7fa8", "#c9a85a"][st.lv - 1], st.lv === 1 ? "#3f7fa8" : "#fbf6ea", 4.4), { x, z, yaw: 0, scale: FS * (3.2 + st.lv * 0.4) })] }), { hotel: i, big: true, neon: st.lv === 3, lit: true });
 }
 LAY.hotels.forEach((_, i) => hotelEnts.push(hotelEnt(i)));
@@ -8389,6 +9000,7 @@ addEventListener("keyup", (e) => keys.delete(e.code));
 var ray = new THREE3.Raycaster();
 var ndcV = new THREE3.Vector2();
 var INFO = {
+  baotang: "\u{1F5BC}\uFE0F B\u1EA3o t\xE0ng M\u1EF9 thu\u1EADt TP.HCM: dinh th\u1EF1 c\u1EE7a gia \u0111\xECnh Hui Bon Hoa, x\xE2y xong n\u0103m 1934, pha ki\u1EBFn tr\xFAc Ph\xE1p v\xE0 Hoa.",
   nhatho: "\u26EA Nh\xE0 th\u1EDD \u0110\u1EE9c B\xE0 S\xE0i G\xF2n: x\xE2y 1863\u20131880 b\u1EB1ng g\u1EA1ch \u0111\u1ECF mang t\u1EEB Ph\xE1p sang, hai th\xE1p chu\xF4ng cao 57 m.",
   buudien: "\u{1F4EE} B\u01B0u \u0111i\u1EC7n Trung t\xE2m S\xE0i G\xF2n: x\xE2y 1886\u20131891, m\xE1i v\xF2m khung th\xE9p, chi\u1EBFc \u0111\u1ED3ng h\u1ED3 l\u1EDBn tr\xEAn m\u1EB7t ti\u1EC1n.",
   uy: "\u{1F3DB}\uFE0F Tr\u1EE5 s\u1EDF UBND Th\xE0nh ph\u1ED1 (H\xF4tel de Ville c\u0169), x\xE2y 1898\u20131909, \u0111\u1EB9p nh\u1EA5t v\u1EC1 \u0111\xEAm khi l\xEAn \u0111\xE8n.",
@@ -8643,6 +9255,7 @@ function collectTill() {
   }
   S.coins += n;
   C.till -= n;
+  C.gcol = (C.gcol || 0) + 1;
   float(`+${fmt(n)} \u{1FA99}`, cam.x, 4, cam.z, "coin");
   bell(76);
   if (n >= 400 && Math.random() < 0.15) {
@@ -8850,7 +9463,7 @@ function refreshSheet(force = false) {
   } else if (kind === "hotel") {
     const i = +arg, st = C.lots["h" + i], next = HOTEL[st ? st.lv : 0];
     title = st ? `\u{1F3E8} ${HOTEL[st.lv - 1].n}` : "\u{1F3D7}\uFE0F \u0110\u1EA5t x\xE2y kh\xE1ch s\u1EA1n";
-    html = `<p class="empty">Kh\xE1ch s\u1EA1n \u0111em du kh\xE1ch t\u1EDBi: m\u1ED7i c\u1EA5p kh\xE1ch s\u1EA1n l\xE0m m\u1ECDi qu\u1EA7y h\xE0ng ven bi\u1EC3n thu th\xEAm 8%, v\xE0 b\xE3i t\u1EAFm \u0111\xF4ng vui h\u01A1n.</p>` + (st ? `<div class="bank"><div class="big">${"\u2B50".repeat(st.lv)}</div><p><b>${fmt(HOTEL[st.lv - 1].r)} \u{1FA99} m\u1ED7i ph\xFAt</b></p></div>` : "") + (next ? row(next.i, (st ? "N\xE2ng l\xEAn " : "X\xE2y ") + next.n, LV() < next.lv ? `\u{1F512} c\u1EA5p ${next.lv}` : `+${next.r} \u{1FA99}/ph\xFAt`, btn("hotel", i, st ? "N\xE2ng c\u1EA5p" : "X\xE2y", priceStr(next), LV() >= next.lv && canPay(next))) : '<p class="empty">\u0110\xE3 l\xE0 kh\xE1ch s\u1EA1n 5 sao \u2728</p>');
+    html = `<p class="empty">Kh\xE1ch s\u1EA1n \u0111em du kh\xE1ch t\u1EDBi: m\u1ED7i c\u1EA5p kh\xE1ch s\u1EA1n l\xE0m m\u1ECDi qu\u1EA7y h\xE0ng ven bi\u1EC3n thu th\xEAm 8%, v\xE0 b\xE3i t\u1EAFm \u0111\xF4ng vui h\u01A1n.</p>` + (st ? `<div class="bank"><div class="big">${"\u2B50".repeat(st.lv)}</div><p><b>${fmt(HOTEL[st.lv - 1].r)} \u{1FA99} m\u1ED7i ph\xFAt</b></p></div>` : "") + (next ? row(next.i, (st ? "N\xE2ng l\xEAn " : "X\xE2y ") + next.n, LV() < next.lv ? `\u{1F512} c\u1EA5p ${next.lv}` : `+${next.r} \u{1FA99}/ph\xFAt`, btn("hotel", i, st ? "N\xE2ng c\u1EA5p" : "X\xE2y", priceStr(next), LV() >= next.lv && canPay(next))) : '<p class="empty">\u0110\xE3 l\xE0 kh\xE1ch s\u1EA1n 3 sao, h\u1EA1ng cao nh\u1EA5t \u2728</p>');
   } else if (kind === "lots") {
     title = MODE === "q1" ? "\u{1F3EA} M\u1EB7t b\u1EB1ng Qu\u1EADn 1" : "\u{1F3D6}\uFE0F Qu\u1EA7y h\xE0ng & kh\xE1ch s\u1EA1n";
     const owned = Object.entries(C.lots);
@@ -9001,6 +9614,7 @@ var popAt = 0;
 var night = 0;
 var riseT = 0;
 CITY.setRise(0);
+var sky = mountSky({ H, S, isAdmin, follow: () => [cam.x, cam.z], spread: 90, height: 60 });
 {
   const away = Math.max(0, (Date.now() - (C.last || Date.now())) / 6e4);
   C.till = Math.min(rate() * TILL_MIN, (C.till || 0) + rate() * away);
@@ -9008,9 +9622,10 @@ CITY.setRise(0);
 H.onStep((t, dt) => {
   manage();
   S.clock = (S.clock || 0) + Math.min(dt, 0.5);
+  sky.step(dt);
   if (t - moodAt > 0.4) {
     moodAt = t;
-    const p = S.clock / DAY % 1, [a, b, k] = moodFor(p);
+    const p = S.clock / DAY2 % 1, dm = dayMood(sky.season(), sky.weather()), [a0, b0, k] = moodFor(p), a = a0 === "day" ? dm : a0, b = b0 === "day" ? dm : b0;
     H.mixMood(a, b, k);
     night = nightness(p);
     document.body.dataset.night = night > 0.5 ? "1" : "0";
@@ -9123,6 +9738,7 @@ H.onStep((t, dt) => {
   }
   riseT += dt;
   if (riseT < 8) CITY.setRise(riseT);
+  CITY.fold(cam.x, cam.z, cam.dist * 1.3 + 14);
   CITY.labelScale(cam.dist);
   stepWater(t, dt);
   if (t - saveAt > 10) {
@@ -9172,11 +9788,87 @@ function frameUI() {
 }
 requestAnimationFrame(frameUI);
 if (LV() < NEED) gate();
-else if (!C.seen) {
-  C.seen = true;
-  save();
-  if (MODE === "q1") showModal("\u{1F3D9}\uFE0F Qu\u1EADn 1 \xB7 Ph\u01B0\u1EDDng B\u1EBFn Ngh\xE9", '\u0110\xE2y l\xE0 trung t\xE2m S\xE0i G\xF2n d\u1EF1ng l\u1EA1i theo <b>b\u1EA3n \u0111\u1ED3 th\u1EADt</b> (OpenStreetMap): t\u1EEBng con \u0111\u01B0\u1EDDng, t\u1EEBng to\xE0 nh\xE0 \u0111\xFAng v\u1ECB tr\xED v\xE0 chi\u1EC1u cao, c\xF3 Nh\xE0 th\u1EDD \u0110\u1EE9c B\xE0, B\u01B0u \u0111i\u1EC7n, Ch\u1EE3 B\u1EBFn Th\xE0nh, Nh\xE0 h\xE1t, ph\u1ED1 \u0111i b\u1ED9 Nguy\u1EC5n Hu\u1EC7, Bitexco, s\xF4ng S\xE0i G\xF2n.<br><br>\u2022 Ch\u1EA1m c\xE1c <b>to\xE0 nh\xE0 c\xF3 bi\u1EC3n "CHO THU\xCA M\u1EB6T B\u1EB0NG"</b> \u0111\u1EC3 m\u1EDF qu\xE1n, ti\u1EC1n v\u1EC1 <b>k\xE9t \u{1F4B0}</b> t\u1EEBng gi\xE2y.<br>\u2022 Ch\u1EA1m c\xF4ng tr\xECnh n\u1ED5i ti\u1EBFng \u0111\u1EC3 xem gi\u1EDBi thi\u1EC7u \xB7 <b>\u{1F389} \u0102n ch\u01A1i</b> \u0111\u1EC3 l\u1EA5y \u2B50.<br>\u2022 <b>\u{1F41F} Ch\u1EE3</b>: ch\u1EE3 c\xE1 B\u1EBFn B\u1EA1ch \u0110\u1EB1ng, ch\u1EE3 B\u1EBFn Th\xE0nh.<br>\u2022 K\xE9o \u0111\u1EC3 \u0111i, ch\u1EE5m/cu\u1ED9n \u0111\u1EC3 thu ph\xF3ng c\u1EA3 ph\u01B0\u1EDDng.', "\u0110i d\u1EA1o th\xF4i", null, false);
-  else showModal("\u{1F3D6}\uFE0F V\u0169ng T\xE0u", "Th\xE0nh ph\u1ED1 bi\u1EC3n d\u1EF1ng l\u1EA1i theo <b>b\u1EA3n \u0111\u1ED3 th\u1EADt</b> (OpenStreetMap): B\xE3i Sau, B\xE3i Tr\u01B0\u1EDBc, N\xFAi Nh\u1ECF v\u1EDBi h\u1EA3i \u0111\u0103ng v\xE0 t\u01B0\u1EE3ng Ch\xFAa Kit\xF4 Vua, B\u1EA1ch Dinh, \u0111\u01B0\u1EDDng Th\xF9y V\xE2n, H\u1EA1 Long, Quang Trung.<br><br>\u2022 M\u1EDF <b>qu\u1EA7y h\xE0ng tr\xEAn B\xE3i Sau</b> v\xE0 <b>x\xE2y kh\xE1ch s\u1EA1n</b> \u0111\u1EC3 du kh\xE1ch k\xE9o t\u1EDBi.<br>\u2022 <b>\u26F5 B\u1EBFn t\xE0u</b> \u1EDF c\u1EA7u t\xE0u B\xE3i Tr\u01B0\u1EDBc: mua th\xFAng chai, ghe, t\xE0u c\xE1 r\u1ED3i <b>ra kh\u01A1i c\xE2u c\xE1 bi\u1EC3n</b>.<br>\u2022 C\xE1 bi\u1EC3n b\xE1n \u1EDF ch\u1EE3 h\u1EA3i s\u1EA3n c\u1EA3ng, ho\u1EB7c mang l\xEAn ch\u1EE3 c\xE1 Qu\u1EADn 1 gi\xE1 cao h\u01A1n.", "Ra bi\u1EC3n th\xF4i", null, false);
+else {
+  const gk = "city_" + MODE;
+  S.guide ||= {};
+  if (Object.keys(C.lots).length || S.admin) {
+    if (S.guide[gk] !== "done") {
+      S.guide[gk] = "done";
+      save();
+    }
+  }
+  const n0 = () => Object.keys(C.lots).length, col0 = C.gcol || 0;
+  const nearFree = () => {
+    let best = null, bd = 1e9;
+    LAY.lots.forEach((L, i) => {
+      if (C.lots[i]) return;
+      const d = Math.hypot(L.x - cam.x, L.z - cam.z);
+      if (d < bd) {
+        bd = d;
+        best = L;
+      }
+    });
+    return best;
+  };
+  const cheapest = () => {
+    const T = MODE === "q1" ? BIZ : STALL;
+    return Math.min(...Object.keys(T).filter((t) => LV() >= (T[t].lv || 1)).map((t) => lotCost(t, T)));
+  };
+  const Q1 = MODE === "q1";
+  mountGuide({
+    S,
+    save,
+    key: gk,
+    project: (x, y, z) => {
+      const p = project(x, y, z);
+      return p ? [p.x, p.y] : null;
+    },
+    onDone: () => {
+      S.coins += 300;
+      save();
+      toast("\u{1F381} Xong h\u01B0\u1EDBng d\u1EABn \xB7 t\u1EB7ng 300 \u{1FA99}");
+    },
+    steps: [
+      { icon: Q1 ? "\u{1F3D9}\uFE0F" : "\u{1F3D6}\uFE0F", text: Q1 ? "Ch\xE0o m\u1EEBng t\u1EDBi <b>Qu\u1EADn 1</b>, d\u1EF1ng theo b\u1EA3n \u0111\u1ED3 th\u1EADt! \u1EDE \u0111\xE2y b\u1EA1n ki\u1EBFm ti\u1EC1n b\u1EB1ng c\xE1ch <b>thu\xEA m\u1EB7t b\u1EB1ng m\u1EDF qu\xE1n</b>: kh\xE1ch d\u1EA1o ph\u1ED1 mua h\xE0ng, ti\u1EC1n ch\u1EA1y v\u1EC1 <b>k\xE9t \u{1F4B0}</b> t\u1EEBng gi\xE2y, k\u1EC3 c\u1EA3 khi b\u1EA1n \u0111i ch\u1ED7 kh\xE1c." : "Ch\xE0o m\u1EEBng t\u1EDBi <b>V\u0169ng T\xE0u</b>! \u1EDE \u0111\xE2y b\u1EA1n <b>m\u1EDF qu\u1EA7y tr\xEAn b\xE3i bi\u1EC3n</b>, <b>x\xE2y kh\xE1ch s\u1EA1n</b> \u0111\u1EC3 du kh\xE1ch k\xE9o t\u1EDBi, v\xE0 <b>ra kh\u01A1i c\xE2u c\xE1</b> \u1EDF B\u1EBFn t\xE0u.", btn: "B\u1EAFt \u0111\u1EA7u \u279C" },
+      {
+        icon: "\u{1F511}",
+        text: `To\xE0 nh\xE0 c\xF3 bi\u1EC3n \u0111\u1ECF <b>"${Q1 ? "CHO THU\xCA M\u1EB6T B\u1EB0NG" : "CHO THU\xCA QU\u1EA6Y"}"</b> l\xE0 ch\u1ED7 c\xF2n tr\u1ED1ng. Ch\u1EA1m v\xE0o bi\u1EC3n \u0111\xF3 (\u{1F447}), ch\u1ECDn m\u1ED9t lo\u1EA1i ${Q1 ? "qu\xE1n" : "qu\u1EA7y"} r\u1ED3i b\u1EA5m <b>M\u1EDF</b>.`,
+        wait: "\u0110ang ch\u1EDD b\u1EA1n khai tr\u01B0\u01A1ng\u2026",
+        enter: () => {
+          const L = nearFree();
+          if (L) {
+            cam.goal = [L.x, L.z];
+            cam.tdist = Math.max(cam.tdist, BASE_DIST * 1.8);
+          }
+          const c = cheapest();
+          if (isFinite(c) && S.coins < c) {
+            S.coins = c;
+            save();
+            toast("\u{1F381} T\u1EB7ng \u0111\u1EE7 xu \u0111\u1EC3 m\u1EDF qu\xE1n \u0111\u1EA7u ti\xEAn");
+          }
+        },
+        at: () => {
+          const L = nearFree();
+          if (!L) return null;
+          const [x, z] = Q1 ? out(L, 1.2) : [L.x, L.z];
+          return [x, 4.5, z];
+        },
+        done: () => n0() > 0
+      },
+      {
+        icon: "\u{1F4B0}",
+        text: "Khai tr\u01B0\u01A1ng r\u1ED3i! Ti\u1EC1n \u0111ang d\u1ED3n v\xE0o k\xE9t. B\u1EA5m <b>\u{1F4B0} K\xE9t</b> r\u1ED3i b\u1EA5m <b>Thu ti\u1EC1n</b> \u0111\u1EC3 chuy\u1EC3n v\xE0o t\xFAi.",
+        el: '.dock button[data-k="till"]',
+        allow: ["#sheet button"],
+        wait: "Ch\u1EDD k\xE9t c\xF3 \xEDt nh\u1EA5t 1 xu r\u1ED3i thu\u2026",
+        enter: () => {
+          C.till = Math.max(C.till || 0, 25);
+        },
+        done: () => (C.gcol || 0) > col0
+      },
+      { icon: "\u2B50", text: Q1 ? "Gi\u1ECFi l\u1EAFm! C\xF2n n\u1EEFa: <b>\u{1F3EA} M\u1EB7t b\u1EB1ng</b> \u0111\u1EC3 n\xE2ng c\u1EA5p qu\xE1n l\xEAn 2\u2605, 3\u2605 (nh\xE0 h\xE0ng to \u0111\u1EB9p h\u01A1n, thu nhi\u1EC1u h\u01A1n) \xB7 <b>\u{1F389} \u0102n ch\u01A1i</b> \u0111\u1EC3 l\u1EA5y \u2B50 \xB7 <b>\u{1F41F} Ch\u1EE3</b> b\xE1n c\xE1 gi\xE1 cao \xB7 ch\u1EA1m c\xF4ng tr\xECnh n\u1ED5i ti\u1EBFng \u0111\u1EC3 xem gi\u1EDBi thi\u1EC7u." : 'Gi\u1ECFi l\u1EAFm! C\xF2n n\u1EEFa: <b>\u0111\u1EA5t "X\xC2Y KH\xC1CH S\u1EA0N"</b> \u0111\u1EC3 x\xE2y kh\xE1ch s\u1EA1n 1\u2605\u21923\u2605 \xB7 <b>\u26F5 B\u1EBFn t\xE0u</b> mua thuy\u1EC1n, ra kh\u01A1i c\xE2u c\xE1 \xB7 <b>\u{1F41F} Ch\u1EE3</b> b\xE1n h\u1EA3i s\u1EA3n \xB7 <b>\u{1F389} Vui ch\u01A1i</b> l\u1EA5y \u2B50.', btn: "\u0110\xE3 hi\u1EC3u! \u{1F381}" }
+    ]
+  });
 }
 window.__city = { MODE, S, C, cam, ents, rate, openLot, upgradeLot, buildHotel, buyBoat, sail, landCatch, sell, doFun, tourists, boatPos, collectTill, openSheet, LV };
 
