@@ -26,6 +26,16 @@
   #hud { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 10; gap: 8px; }
   #wallet { pointer-events: auto; padding: 6px 16px 4px 10px; display: flex; align-items: center; gap: 8px; transform: rotate(-1deg); }
   #wallet .fish { font-size: 28px; line-height: 1; }
+  #wallet { border-width: 2px; cursor: pointer; }
+  #wallet .goldc { display: flex; align-items: center; gap: 3px; margin-left: 4px; padding: 2px 8px 1px 5px; border-radius: 99px; background: #fff3c4; border: 1.5px solid #d9a93a; font-size: 18px; font-weight: 800; line-height: 1; }
+  #wallet .goldc span { font-size: 15px; }
+  #axebtn { position: fixed; right: 14px; bottom: 104px; z-index: 6; pointer-events: auto; display: none; font-size: 17px; font-weight: 800; padding: 8px 14px 6px; border-radius: 99px; }
+  #axebtn.show { display: block; }
+  body.chop #axebtn { background: #e8823e; color: #fff; box-shadow: 0 0 0 4px rgba(232,130,62,.35), var(--shadow); }
+  body.chop canvas { cursor: crosshair; }
+  #zoogo { position: fixed; left: 14px; top: 50%; z-index: 6; pointer-events: auto; display: none; font-size: 16px; font-weight: 800; padding: 10px 14px 8px; transform: translateY(-50%) rotate(-2deg); }
+  #zoogo.show { display: block; }
+  .bank { text-align: center; } .bank .big { font-size: 34px; font-weight: 800; } .bank p { margin: 6px 0 10px; color: var(--ink2); }
   #coins { font-size: 28px; font-weight: 800; line-height: 1; letter-spacing: .01em; min-width: 2ch; }
   #level { pointer-events: auto; display: flex; align-items: center; gap: 6px; padding: 4px 10px 3px 6px; transform: rotate(.8deg); margin-top: 6px; }
   #level .star { width: 30px; height: 30px; border-radius: 50%; background: #f6c64a; border: 2px solid var(--edge); display: grid; place-items: center; font-weight: 800; font-size: 15px; line-height: 1; }
@@ -186,7 +196,7 @@
 <div id="loading"><div><span class="paw">🐾</span> Đang gấp giấy…</div></div>
 <div id="hud">
   <div id="left">
-    <div id="wallet" class="card"><div class="fish">🪙</div><div id="coins">0</div></div>
+    <button id="wallet" class="card" title="Ví tiền: chạm để đổi vàng"><div class="fish">🪙</div><div id="coins">0</div><div class="goldc"><span>🟡</span><b id="gold">0</b></div></button>
     <div id="level" class="card"><div class="star" id="lvl">1</div><div><div id="pname" title="Tài khoản">Khách</div><div id="xpbar"><i></i></div></div></div>
     <button id="clock" class="card" title="Mùa, thời tiết và nhạc">🌸 Xuân · 06:00</button>
   </div>
@@ -217,7 +227,9 @@
   <button data-k="cats"><span>🐱</span>Mèo</button>
   <button id="btn-home"><span>🏡</span>Về làng</button>
 </div>
-<div id="ring"></div>
+
+<button id="axebtn" class="card">🪓 <span id="axe-n">0</span></button>
+<button id="zoogo" class="card">⬅ 🦁 Sở thú</button>
 <div id="place" class="card"><b id="place-name"></b><div id="place-msg">Kéo bản đồ để chọn chỗ</div><div class="acts"><button id="place-ok">✓ Đặt ở đây</button><button id="place-no">✕ Huỷ</button></div></div>
 <div id="acct"><div id="acct-body" class="card"></div></div>
 <div id="modal"><div class="card"><h2 id="modal-title"></h2><div id="modal-body"></div><button id="modal-btn">OK</button><button id="modal-cancel">Để sau</button></div></div>
@@ -1754,10 +1766,10 @@ var WalkField = class {
   }
   _height(it, x, z) {
     if (!it.isObject3D) return it.heightAt(x, z);
-    const w = it.userData.walk, o = w.frame || it, V = it.position.constructor;
+    const w = it.userData.walk, o = w.frame || it, V2 = it.position.constructor;
     o.updateWorldMatrix(true, false);
-    const v = o.worldToLocal(new V(x, 0, z)), hh = w.heightAt(v.x, v.z);
-    return hh == null ? null : o.localToWorld(new V(v.x, hh, v.z)).y;
+    const v = o.worldToLocal(new V2(x, 0, z)), hh = w.heightAt(v.x, v.z);
+    return hh == null ? null : o.localToWorld(new V2(v.x, hh, v.z)).y;
   }
   _top(x, z) {
     let best = null;
@@ -3048,9 +3060,9 @@ var SURFACES = {
   wood: { bedHz: 800, bedQ: 0.7, bedGain: 0.55, resHz: [420, 950], resQ: [1.8, 1.5], grain: 0.2, scuffs: 2, lpHz: 1600, knock: 0.5, gain: 1 },
   water: { bedHz: 900, bedQ: 0.6, bedGain: 1, resHz: [650, 1300], resQ: [1, 1.1], grain: 0.1, scuffs: 3, lpHz: 1700, knock: 0, gain: 0.6 }
 };
-function synthStep({ surface = "grass", foot = 0, seed = 1, sr = 48e3 } = {}) {
-  const V = SURFACES[surface] || SURFACES.grass, r = mulberry32(seed);
-  const st = (r() * 2 - 1) * 1.6 + (foot ? 0.5 : -0.5), fs = Math.pow(2, st / 12);
+function synthStep({ surface = "grass", foot: foot2 = 0, seed = 1, sr = 48e3 } = {}) {
+  const V2 = SURFACES[surface] || SURFACES.grass, r = mulberry32(seed);
+  const st = (r() * 2 - 1) * 1.6 + (foot2 ? 0.5 : -0.5), fs = Math.pow(2, st / 12);
   const T2 = 0.07 * (0.92 + r() * 0.16) * Math.pow(fs, -0.3), n = Math.ceil((T2 + 0.01) * sr);
   const noise = noiseGen(r() * 4294967296 | 0);
   const bed = new Float32Array(n), gr = new Float32Array(n), kn = new Float32Array(n), out = new Float32Array(n);
@@ -3061,19 +3073,19 @@ function synthStep({ surface = "grass", foot = 0, seed = 1, sr = 48e3 } = {}) {
   }
   grain(gr, sr, noise, 6e-4 + r() * 8e-4, 1, (5e-4 + r() * 6e-4) / fs);
   grain(gr, sr, noise, 18e-4 + r() * 16e-4, 0.5 + r() * 0.3, (4e-4 + r() * 6e-4) / fs);
-  for (let k = 0; k < V.scuffs; k++) {
+  for (let k = 0; k < V2.scuffs; k++) {
     const t = 3e-3 + r() * T2 * 0.6;
     grain(gr, sr, noise, t, (0.12 + 0.3 * r()) * Math.exp(-t / T2 * 3), (2e-4 + r() * 6e-4) / fs);
   }
-  if (V.knock > 0) grain(kn, sr, noise, 8e-4, V.knock, 3e-3);
-  const bp = new Biquad("bp", V.bedHz * fs, V.bedQ, sr), m = V.resHz.map((h, k) => new Biquad("bp", h * fs * (0.92 + r() * 0.16), V.resQ[k], sr));
-  const lp1 = new Biquad("lp", V.lpHz * fs, 0.62, sr), lp2 = new Biquad("lp", V.lpHz * fs, 0.62, sr), hp = new Biquad("hp", 300, 0.7, sr), kb = new Biquad("bp", 560 * fs, 2.6, sr);
+  if (V2.knock > 0) grain(kn, sr, noise, 8e-4, V2.knock, 3e-3);
+  const bp = new Biquad("bp", V2.bedHz * fs, V2.bedQ, sr), m = V2.resHz.map((h, k) => new Biquad("bp", h * fs * (0.92 + r() * 0.16), V2.resQ[k], sr));
+  const lp1 = new Biquad("lp", V2.lpHz * fs, 0.62, sr), lp2 = new Biquad("lp", V2.lpHz * fs, 0.62, sr), hp = new Biquad("hp", 300, 0.7, sr), kb = new Biquad("bp", 560 * fs, 2.6, sr);
   for (let i = 0; i < n; i++) {
-    const x = V.bedGain * bp.run(bed[i]) + V.grain * (m[0].run(gr[i]) + m[1].run(gr[i])) + 0.25 * V.grain * gr[i];
+    const x = V2.bedGain * bp.run(bed[i]) + V2.grain * (m[0].run(gr[i]) + m[1].run(gr[i])) + 0.25 * V2.grain * gr[i];
     out[i] = hp.run(lp2.run(lp1.run(x))) + 5 * kb.run(kn[i]);
   }
   finish(out, sr, { attack: 16e-4, tailFrom: 0.7 });
-  return { buf: out, level: 0.02 * V.gain * (0.85 + r() * 0.3) };
+  return { buf: out, level: 0.02 * V2.gain * (0.85 + r() * 0.3) };
 }
 function roomIR(ctx, seed = 7) {
   const sr = ctx.sampleRate, n = Math.ceil(0.05 * sr), ir = ctx.createBuffer(2, n, sr), r = mulberry32(seed);
@@ -3199,10 +3211,10 @@ var PaperSound = class {
     return this._play(buf, P.level * dist, pan, when);
   }
   /** A footstep (very quiet by design: repeated sounds must sit far below single events). */
-  step({ surface = "grass", foot = 0, pan = 0, seed = null } = {}) {
+  step({ surface = "grass", foot: foot2 = 0, pan = 0, seed = null } = {}) {
     if (!this.ctx || this.muted || this.ctx.state !== "running") return false;
-    const { buf, level } = synthStep({ surface, foot, seed: seed ?? hashSeed("step", this.count++), sr: this.ctx.sampleRate });
-    return this._play(buf, level, pan + (foot ? 0.07 : -0.07), this.ctx.currentTime + 4e-3);
+    const { buf, level } = synthStep({ surface, foot: foot2, seed: seed ?? hashSeed("step", this.count++), sr: this.ctx.sampleRate });
+    return this._play(buf, level, pan + (foot2 ? 0.07 : -0.07), this.ctx.currentTime + 4e-3);
   }
 };
 async function renderOffline(events, duration, { sampleRate = 48e3, spacing = 0.55, spacingJitter = 0.2, falloff = 9, groupWindow = 0.5, volume = 1, flap = FLAP } = {}) {
@@ -3338,6 +3350,7 @@ function createHarness({
   heroHeight = 3.6,
   light = {},
   lens = {},
+  maxPixelRatio = 2,
   walk: walkOpts = { step: 0.75, radius: 0.6 },
   moods = MOODS,
   play = false,
@@ -3413,7 +3426,7 @@ function createHarness({
       const k = Math.min(1, innerWidth / SIZE[0], innerHeight / SIZE[1]);
       return { w: SIZE[0], h: SIZE[1], cw: SIZE[0] * k, ch: SIZE[1] * k, pr: SS };
     }
-    const pr = Math.min(3, Math.min(devicePixelRatio, 2) * SS);
+    const pr = Math.min(3, Math.min(devicePixelRatio, maxPixelRatio) * SS);
     if (ASPECT2) {
       const cw = Math.min(innerWidth, innerHeight * ASPECT2), ch = cw / ASPECT2;
       return { w: Math.round(cw), h: Math.round(ch), cw, ch, pr };
@@ -4809,7 +4822,7 @@ var withText = ([pts, paint], text, x, y, size, color = C.ink) => [pts, (P) => {
   paint(P);
   printText(P, text, x, y, size, color);
 }];
-function createWorld(H2) {
+function createWorld(H2, layout = null) {
   const { THREE: THREE5 } = H2;
   let seedN = 9e3;
   const memo = /* @__PURE__ */ new Map();
@@ -5784,51 +5797,51 @@ function createWorld(H2) {
     for (const y of [0.3, 0.62]) D.rect(gg, -0.8, y, 1.6, 0.05);
     D.rect(gg, 0.3, 0.35, 1.1, 0.04);
   }, { w: 2.4, h: 1.1, name: "hay" });
-  const PLAZA2 = { x: 0, z: -9, rx: 8, rz: 5.2 };
-  const STATIONS_AT = [[-11.5, -3.5, 0.45], [-14, -12.5, 0.3], [-5.2, -17.5, 0.1], [5.2, -17.5, -0.1], [14, -12.5, -0.3], [11.5, -3.5, -0.45]];
+  const GRID2 = 2;
+  const PLAZA2 = { x: 0, z: -10, w: 24, d: 12 };
+  const STATIONS_AT = [[-16, -8, 0], [-15, -22, 0], [-5, -22, 0], [5, -22, 0], [15, -22, 0], [16, -8, 0]];
   const STALL_IDS = ["tea", "bun", "grill", "cookie", "berry", "hotpot"];
-  const BOARD = [-6.5, 4.4];
+  const BOARD = [-9, -6];
   const DECOR_AT = {
-    lantern: [[-5.5, -1.6], [5.5, -1.6], [-9.2, -8.2], [9.2, -8.2]],
-    bench: [[6.2, -11.6]],
-    well: [[18, -20.5]],
-    sakura: [[-18, -20.5]],
-    tower: [[-5.2, -11.2]],
-    windmill: [[-6.8, -26]],
-    hydrangea: [[-10, -22.5], [9.5, -22.5], [-17, 1.5], [17.5, 2]]
+    lantern: [[-11.5, -3.6], [11.5, -3.6], [-11.5, -16.4], [11.5, -16.4]],
+    bench: [[6, -13]],
+    well: [[23, -14]],
+    sakura: [[-23, -14]],
+    tower: [[-5, -13]],
+    windmill: [[-10, -32]],
+    hydrangea: [[-8, -29], [8, -29], [-22, -4], [22, -4]]
   };
-  const LAKE = { x: -29, z: 25, rx: 12, rz: 6.5 };
+  const LAKE = { x: -66, z: 25, rx: 12, rz: 6.5 };
   const riverX = (z) => 62 + 4 * Math.sin(z * 0.05) + 2 * Math.sin(z * 0.13), RIVER_W = 3.2;
-  const FIELDS = [{ cx: 27, cz: -3 }, { cx: 34, cz: -27 }, { cx: -48, cz: 6 }, { cx: 86, cz: -12 }];
+  const L0 = layout || {};
+  const FIELDS = [[46, -10], [46, -26], [-44, 12], [86, -14]].map(([cx, cz], i) => {
+    const p = L0["f" + i];
+    return p ? { cx: p[0], cz: p[1] } : { cx, cz };
+  });
   const PLOT = { w: 3.4, d: 2.8, sx: 4, sz: 3.8 };
   const plotsOf = (f) => Array.from({ length: 8 }, (_, i) => [f.cx + (i % 4 - 1.5) * PLOT.sx, f.cz + (Math.floor(i / 4) - 0.5) * PLOT.sz]);
-  const MAKER_AT = { feed: [36, 9], coop: [-24, -25], pond: [-22, 17.2], cow: [-44, -21] };
+  const MAKER_AT = { feed: [44, 12], coop: [-32, -16], pond: [-62, 17.2], cow: [-52, -16] };
+  for (const id of ["feed", "coop", "cow"]) if (L0[id]) MAKER_AT[id] = L0[id];
   const SHROOMS = [[-12, -48], [8, -52], [24, -46], [-30, -62], [0, -66], [30, -70], [-44, -50], [16, -86], [-20, -82], [44, -58]];
-  const STRAYS = [[-8, 22], [-45, 26], [-26, -55], [-62, -28], [52, -42], [-84, 14], [96, 18], [12, -82], [-88, -66], [90, -66]];
+  const STRAYS = [[-12, 28], [-45, 27], [-26, -55], [-66, -30], [52, -42], [-86, 14], [96, 18], [12, -82], [-88, -66], [90, -66]];
+  const line = (pts, step = 0.5) => pathLine(pts, { step });
   const roads = {
-    main: pathLine([[46, 50], [34, 30], [20, 14], [10, 4], [3, -1.5], [0, -5]], { step: 0.4 }),
-    east: pathLine([[8, -9], [16, -11], [26, -12.5], [38, -14], [50, -12], [62, -10.5], [74, -12], [80, -8]], { step: 0.5 }),
-    north: pathLine([[0, -14], [-1, -22], [2, -32], [-3, -44], [4, -56], [-2, -70], [6, -92]], { step: 0.5 }),
-    west: pathLine([[-8, -9], [-16, -14], [-26, -18], [-36, -14], [-46, -10], [-54, -4], [-66, -4], [-82, -2], [-98, -8]], { step: 0.5 }),
-    lake: pathLine([[-5, -3], [-11, 5], [-17, 11], [-21, 14.5]], { step: 0.4 }),
-    feed: pathLine([[22, 13], [30, 11], [34, 10]], { step: 0.4 }),
-    f1: pathLine([[31, -13], [33, -21]], { step: 0.4 }),
-    highway: pathLine([[-124, 40], [-80, 38.4], [-40, 39.6], [0, 38.6], [40, 38], [64, 38.6], [92, 37.6], [124, 38.4]], { step: 0.5 })
+    main: line([[-104, 0], [86, 0]]),
+    // Đường Làng, east-west through the town
+    avenue: line([[0, 0], [0, 38]]),
+    // down to the big road
+    trail: line([[0, -16], [0, -34], [1.5, -52], [-1.5, -70], [0, -92]]),
+    // north into the wood
+    streetA: line([[-30, 0], [-30, 38]]),
+    streetB: line([[30, -38], [30, 38]]),
+    streetC: line([[-30, 20], [30, 20]]),
+    lane: line([[-42, 0], [-42, -30]]),
+    highway: line([[-124, 38], [124, 38]])
   };
   const HW = roads.highway, HWP = HW.pts;
-  const highwayZ = (x) => {
-    let lo = 0, hi = HWP.length - 1;
-    if (x <= HWP[0][0]) return HWP[0][1];
-    if (x >= HWP[hi][0]) return HWP[hi][1];
-    while (hi - lo > 1) {
-      const m = lo + hi >> 1;
-      if (HWP[m][0] < x) lo = m;
-      else hi = m;
-    }
-    const a = HWP[lo], b = HWP[hi];
-    return a[1] + (b[1] - a[1]) * (x - a[0]) / Math.max(1e-6, b[0] - a[0]);
-  };
-  const STALL_AT = [18, 34.2];
+  const highwayZ = () => 38;
+  const STALL_AT = [-15, 33.4];
+  const visitPath = line([[0, 46], [0, 1.2], [-6, 1.2]], 0.4);
   const LANDS = [
     { n: "R\u1EEBng Th\xF4ng B\u1EAFc", lv: 3, cost: 600, x0: -34, x1: -8, z0: -66, z1: -45 },
     { n: "\u0110\u1ED3i Phong \u0110\u1ECF", lv: 4, cost: 1200, x0: 10, x1: 40, z0: -66, z1: -48 },
@@ -5838,39 +5851,61 @@ function createWorld(H2) {
   ];
   const isWood = (x, z) => z < -41 - 6 * Math.sin(x * 0.07) || Math.abs(x) > 106 || z > 48;
   const ROADS = Object.values(roads);
-  const plazaD = (x, z) => Math.hypot((x - PLAZA2.x) / PLAZA2.rx, (z - PLAZA2.z) / PLAZA2.rz);
+  const roadHalf = (p) => p === HW ? 3.4 : 1.7;
   const lakeD = (x, z) => Math.hypot((x - LAKE.x) / LAKE.rx, (z - LAKE.z) / LAKE.rz);
-  const keep2 = [];
-  const mark = (x, z, r) => keep2.push([x, z, r]);
-  const inField = (x, z, m) => FIELDS.some((f) => Math.abs(x - f.cx) < 8.4 + m && z - f.cz < 6.5 + m && f.cz - z < 4.4 + m);
-  const free = (x, z, m = 0) => plazaD(x, z) > 1.12 + m * 0.05 && lakeD(x, z) > 1.12 + m * 0.06 && Math.abs(x - riverX(z)) > RIVER_W + 1.2 + m && ROADS.every((p) => p.dist(x, z) > 2.2 + m) && HW.dist(x, z) > 3.6 + m && !inField(x, z, m) && keep2.every(([kx, kz, r]) => Math.hypot(x - kx, z - kz) > r + m);
-  mark(...MAKER_AT.feed, 5.5);
-  mark(MAKER_AT.coop[0], MAKER_AT.coop[1] + 1, 6.8);
-  mark(MAKER_AT.cow[0], MAKER_AT.cow[1] + 1.5, 7.8);
-  mark(...MAKER_AT.pond, 3.2);
-  mark(LAKE.x + 7, LAKE.z - 7, 2);
-  mark(...BOARD, 3.2);
-  for (const p of SHROOMS) mark(...p, 2.2);
-  for (const p of STRAYS) mark(...p, 2.6);
-  for (const f of FIELDS) mark(f.cx + 10, f.cz - 1, 2.2);
-  mark(riverX(-10.5), -10.5, 6);
-  mark(riverX(highwayZ(64)), highwayZ(64), 6);
-  mark(STALL_AT[0], STALL_AT[1] - 0.5, 4.2);
+  const obs = /* @__PURE__ */ new Map();
+  const R4 = (x0, z0, x1, z1) => ({ x0, z0, x1, z1 });
+  const fieldRect = (cx, cz) => R4(cx - 11.2, cz - 4.6, cx + 11.6, cz + 6.6);
+  const MAKER_RECT = { feed: (x, z) => R4(x - 3.6, z - 1.6, x + 6.2, z + 3.6), coop: (x, z) => R4(x - 6.2, z - 3.2, x + 6.2, z + 7), cow: (x, z) => R4(x - 7.6, z - 3.6, x + 7.6, z + 7.8) };
+  const setObs = (key, r) => obs.set(key, r), delObs = (key) => obs.delete(key);
+  setObs("plaza", R4(PLAZA2.x - PLAZA2.w / 2, PLAZA2.z - PLAZA2.d / 2, PLAZA2.x + PLAZA2.w / 2, PLAZA2.z + PLAZA2.d / 2));
+  STATIONS_AT.forEach(([x, z], i) => setObs("st" + i, R4(x - 3.6, z - 0.6, x + 3.6, z + 3.6)));
+  setObs("board", R4(BOARD[0] - 2.6, BOARD[1] - 1, BOARD[0] + 2.6, BOARD[1] + 1.2));
+  setObs("pond", R4(MAKER_AT.pond[0] - 4, MAKER_AT.pond[1] - 2.4, MAKER_AT.pond[0] + 4.2, MAKER_AT.pond[1] + 2));
+  setObs("stall", R4(STALL_AT[0] - 4.2, STALL_AT[1] - 2.2, STALL_AT[0] + 4.2, STALL_AT[1] + 2.4));
+  for (const id of ["feed", "coop", "cow"]) setObs(id, MAKER_RECT[id](...MAKER_AT[id]));
+  FIELDS.forEach((f, i) => setObs("f" + i, fieldRect(f.cx, f.cz)));
+  for (const [k, spots] of Object.entries(DECOR_AT)) spots.forEach(([x, z], i) => {
+    const r = k === "sakura" ? 2.6 : k === "lantern" ? 0.8 : 1.8;
+    setObs("d" + k + i, R4(x - r, z - r, x + r, z + r));
+  });
+  STRAYS.forEach(([x, z], i) => setObs("s" + i, R4(x - 2, z - 2, x + 2, z + 2)));
+  SHROOMS.forEach(([x, z], i) => setObs("m" + i, R4(x - 1.6, z - 1.6, x + 1.6, z + 1.6)));
+  const inRect = (x, z, r, m = 0) => x > r.x0 - m && x < r.x1 + m && z > r.z0 - m && z < r.z1 + m;
+  const hit = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.z0 < b.z1 && a.z1 > b.z0;
+  const onWater = (x, z, m = 0) => lakeD(x, z) < 1.1 + m * 0.08 || Math.abs(x - riverX(z)) < RIVER_W + 1 + m;
+  const onRoad = (x, z, m = 0) => ROADS.some((p) => p.dist(x, z) < roadHalf(p) + m);
+  function blocked(r, skip = null) {
+    for (const [k, o] of obs) if (k !== skip && hit(r, o)) return k;
+    const xs = [], zs = [];
+    for (let x = r.x0; x <= r.x1 + 1e-6; x += Math.max(0.5, (r.x1 - r.x0) / Math.ceil((r.x1 - r.x0) / 1.4))) xs.push(x);
+    for (let z = r.z0; z <= r.z1 + 1e-6; z += Math.max(0.5, (r.z1 - r.z0) / Math.ceil((r.z1 - r.z0) / 1.4))) zs.push(z);
+    for (const x of xs) for (const z of zs) {
+      if (onRoad(x, z, 0.1)) return "road";
+      if (onWater(x, z)) return "water";
+    }
+    return "";
+  }
+  const free = (x, z, m = 0) => !onRoad(x, z, 0.5 + m) && !onWater(x, z, m) && ![...obs.values()].some((o) => inRect(x, z, o, m));
+  const TOWN = R4(-104, -38, 60, 36);
+  const inTown = (x, z) => inRect(x, z, TOWN) && !isWood(x, z);
   H2.printGround(({ g, ppu, X, Z, rnd, washes, torn, band, drifts }) => {
     washes([C.wash, C.wash, C.washWarm, C.washWarm, C.wash]);
     const wood = [];
     for (let x = -160; x <= 160; x += 2.5) wood.push([x, -41 - 6 * Math.sin(x * 0.07) + 1.5 * Math.sin(x * 0.31)]);
     wood.push([160, -160], [-160, -160]);
     torn(wood, rgba(C.forest, 0.85), "rgba(255,248,230,0.35)");
-    const strip = (line, half) => {
-      const L = line.pts, left = [], right = [];
+    const strip = (ln, half) => {
+      const L = ln.pts, left = [], right = [];
       for (let i = 0; i < L.length; i++) {
-        const a = L[Math.max(0, i - 1)], b = L[Math.min(L.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], n = Math.hypot(dx, dz) || 1, w = half * (1 + 0.08 * Math.sin(i * 0.7));
+        const a = L[Math.max(0, i - 1)], b = L[Math.min(L.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], n = Math.hypot(dx, dz) || 1, w = half * (1 + 0.03 * Math.sin(i * 0.7));
         left.push([L[i][0] - dz / n * w, L[i][1] + dx / n * w]);
         right.push([L[i][0] + dz / n * w, L[i][1] - dx / n * w]);
       }
       return left.concat(right.reverse());
     };
+    const rect = (r) => [[r.x0, r.z0], [r.x1, r.z0], [r.x1, r.z1], [r.x0, r.z1]];
+    for (const b of [R4(2.5, 2.5, 27.5, 17.5), R4(-27.5, 2.5, -2.5, 17.5), R4(-27.5, 22.5, -2.5, 34.5), R4(2.5, 22.5, 27.5, 34.5), R4(32.5, 2.5, 58, 34.5)]) torn(rect(b), rgba("#cfd3a0", 0.75), "rgba(255,250,230,0.35)");
     torn(band(riverX, () => RIVER_W + 0.7, -160, 90), rgba(C.waterDeep, 0.9));
     torn(band(riverX, () => RIVER_W, -160, 90), C.water);
     const ell = (o, k, n = 70) => Array.from({ length: n }, (_, i) => {
@@ -5904,66 +5939,43 @@ function createWorld(H2) {
       g.lineTo(X(x), Z(z));
       g.fill();
     }
-    for (const p of ROADS) torn(strip(p, 2), rgba(shade(C.path, -0.08), 0.9));
-    for (const p of ROADS) torn(strip(p, 1.5), C.path);
-    torn(strip(HW, 3.3), rgba("#b9a98c", 0.95));
-    torn(strip(HW, 2.8), "#e6d8bd");
+    for (const p of ROADS) if (p !== HW) torn(strip(p, 2.1), rgba(shade(C.path, -0.12), 0.9));
+    for (const p of ROADS) if (p !== HW) torn(strip(p, 1.6), C.path);
+    torn(strip(HW, 3.5), rgba("#b9a98c", 0.95));
+    torn(strip(HW, 2.9), "#e6d8bd");
     g.strokeStyle = "rgba(255,250,236,0.95)";
     g.lineWidth = 0.22 * ppu;
     g.lineCap = "butt";
-    for (let i = 0; i < HWP.length - 1; i += 8) {
-      const a = HWP[i], b = HWP[Math.min(HWP.length - 1, i + 4)];
+    for (let x = -124; x < 124; x += 6) {
       g.beginPath();
-      g.moveTo(X(a[0]), Z(a[1]));
-      g.lineTo(X(b[0]), Z(b[1]));
+      g.moveTo(X(x), Z(38));
+      g.lineTo(X(x + 3), Z(38));
       g.stroke();
     }
-    torn(ell({ x: STALL_AT[0], z: STALL_AT[1] + 0.4, rx: 5.2, rz: 2.6 }, 1), rgba("#e2cfa8", 0.95));
-    const ring = (k) => ell(PLAZA2, k, 60);
-    torn(ring(1.08), rgba(shade(C.plaza, -0.1), 0.9));
-    torn(ring(1), C.plaza);
-    for (let k = 0; k < 140; k++) {
-      const a = rnd() * Math.PI * 2, rr = 0.15 + Math.sqrt(rnd()) * 0.8, x = PLAZA2.x + Math.cos(a) * PLAZA2.rx * rr, z = PLAZA2.z + Math.sin(a) * PLAZA2.rz * rr, s = (0.35 + rnd() * 0.4) * ppu;
-      g.fillStyle = rgba(rnd() < 0.5 ? C.stone : shade(C.stone, 0.12), 0.75);
-      g.beginPath();
-      g.ellipse(X(x), Z(z), s, s * 0.7, rnd() * 3, 0, 7);
-      g.fill();
+    g.fillStyle = "rgba(255,250,236,0.85)";
+    for (const [cx, cz, along] of [[0, 3.2, "x"], [0, 34.2, "x"], [-30, 3.2, "x"], [30, 3.2, "x"], [0, 16.8, "x"], [0, 23.2, "x"]]) for (let k = -2; k <= 2; k++) {
+      const x = cx + k * 0.7;
+      g.fillRect(X(x - 0.22), Z(cz - 0.9), 0.44 * ppu, 1.8 * ppu);
+    }
+    const P = PLAZA2, sq = R4(P.x - P.w / 2, P.z - P.d / 2, P.x + P.w / 2, P.z + P.d / 2);
+    torn(rect(R4(sq.x0 - 0.6, sq.z0 - 0.6, sq.x1 + 0.6, sq.z1 + 0.6)), rgba(shade(C.plaza, -0.12), 0.95));
+    torn(rect(sq), C.plaza);
+    for (let x = sq.x0 + 0.2; x < sq.x1 - 0.5; x += 1.5) for (let z = sq.z0 + 0.2; z < sq.z1 - 0.5; z += 1.5) {
+      g.fillStyle = rgba(rnd() < 0.5 ? C.stone : shade(C.stone, 0.1), 0.55);
+      g.fillRect(X(x), Z(z), 1.3 * ppu, 1.3 * ppu);
     }
     g.fillStyle = rgba(C.blossomDeep, 0.55);
-    for (let i = 0; i < 8; i++) {
-      const a = i / 8 * Math.PI * 2;
-      g.beginPath();
-      g.ellipse(X(PLAZA2.x + Math.cos(a) * 1.3), Z(PLAZA2.z + Math.sin(a) * 1), 0.9 * ppu, 0.42 * ppu, a, 0, 7);
-      g.fill();
-    }
+    g.fillRect(X(P.x - 2), Z(P.z - 1.2), 4 * ppu, 2.4 * ppu);
     g.fillStyle = rgba("#f2c46a", 0.8);
-    g.beginPath();
-    g.ellipse(X(PLAZA2.x), Z(PLAZA2.z), 0.7 * ppu, 0.55 * ppu, 0, 0, 7);
-    g.fill();
-    torn(ell({ x: MAKER_AT.coop[0], z: MAKER_AT.coop[1] + 2.5, rx: 6, rz: 3.6 }, 1), rgba("#d9c39a", 0.9));
-    torn(ell({ x: MAKER_AT.cow[0], z: MAKER_AT.cow[1] + 3, rx: 7, rz: 4.2 }, 1), rgba("#cdbb8a", 0.9));
-    for (const f of FIELDS) {
-      torn([[f.cx - 8.6, f.cz - 4.3], [f.cx + 8.6, f.cz - 4.3], [f.cx + 8.6, f.cz + 4.3], [f.cx - 8.6, f.cz + 4.3]], rgba("#b9b47e", 0.75));
-      for (const [px, pz] of plotsOf(f)) {
-        torn([[px - PLOT.w / 2, pz - PLOT.d / 2], [px + PLOT.w / 2, pz - PLOT.d / 2], [px + PLOT.w / 2, pz + PLOT.d / 2], [px - PLOT.w / 2, pz + PLOT.d / 2]], C.soil, "rgba(255,240,215,0.5)");
-        g.strokeStyle = rgba(C.soilDark, 0.8);
-        g.lineWidth = 0.12 * ppu;
-        for (let k = 1; k < 5; k++) {
-          const zz = pz - PLOT.d / 2 + k * PLOT.d / 5;
-          g.beginPath();
-          g.moveTo(X(px - PLOT.w / 2 + 0.2), Z(zz));
-          g.lineTo(X(px + PLOT.w / 2 - 0.2), Z(zz + (rnd() - 0.5) * 0.1));
-          g.stroke();
-        }
-      }
-    }
-    for (const line of ROADS) for (let k = 0; k < line.pts.length * 3; k++) {
-      const p = line.pts[Math.floor(rnd() * line.pts.length)], x = p[0] + (rnd() - 0.5) * 2.4, z = p[1] + (rnd() - 0.5) * 2.4, r = (0.05 + rnd() * 0.06) * ppu;
-      g.fillStyle = rnd() < 0.6 ? rgba(shade(C.path, -0.3), 0.5) : rgba("#fff6e2", 0.7);
+    g.fillRect(X(P.x - 1.2), Z(P.z - 0.6), 2.4 * ppu, 1.2 * ppu);
+    for (const line2 of ROADS) for (let k = 0; k < line2.pts.length * 2; k++) {
+      const p = line2.pts[Math.floor(rnd() * line2.pts.length)], x = p[0] + (rnd() - 0.5) * 2.4, z = p[1] + (rnd() - 0.5) * 2.4, r = (0.05 + rnd() * 0.06) * ppu;
+      g.fillStyle = rnd() < 0.6 ? rgba(shade(C.path, -0.3), 0.45) : rgba("#fff6e2", 0.7);
       g.beginPath();
       g.ellipse(X(x), Z(z), r * 1.3, r, rnd() * 3, 0, 7);
       g.fill();
     }
+    torn(rect(R4(STALL_AT[0] - 4.6, STALL_AT[1] - 2, STALL_AT[0] + 4.6, STALL_AT[1] + 2.4)), rgba("#e2cfa8", 0.95));
     drifts((x, y) => {
       const r = rnd();
       if (r < 0.7) {
@@ -6020,10 +6032,27 @@ function createWorld(H2) {
     H2.scene.add(d);
     return d;
   };
+  const flatPrints = /* @__PURE__ */ new Map();
+  function flat(w, d, color, x, z, { key = null, edge = null, stripes = 0 } = {}) {
+    const k = key || `${w}x${d}${color}${stripes}`;
+    let mats = flatPrints.get(k);
+    const paint = (P) => {
+      P.gradient(shade(color, 0.06), shade(color, -0.06), 0.4);
+      if (stripes) P.marks("stripe", { color: shade(color, -0.3), alpha: 0.45, size: 0.06, angle: 0 });
+      P.innerShade(edge || shade(color, -0.5), { alpha: 0.35, blurPx: 6 });
+      P.rim();
+    };
+    const m = mats ? makeCard(shape.rect(w, d), { materials: mats, thickness: 0.04 }) : makeCard(shape.rect(w, d), { paint, paper: H2.paper, thickness: 0.04, edgeWidth: 0.04, pxPerUnit: 14, seed: seedN++, back: "kraft", folds: [] });
+    if (!mats) flatPrints.set(k, m.material);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, 0.03, z + d / 2);
+    m.castShadow = false;
+    m.receiveShadow = true;
+    H2.scene.add(m);
+    return m;
+  }
   const stations = STATIONS_AT.map(([x, z, yaw], i) => {
     const look = STATION_LOOK[i], c = Math.cos(yaw), s = Math.sin(yaw), at = (dz) => [x + s * dz, z + c * dz];
-    mark(x, z, 4.2);
-    mark(...at(2.2), 3.4);
     const [px, pz] = at(2.5);
     return ent("maker", x, z, () => {
       const backPiece = stallBack(look), backNode = new THREE5.Group();
@@ -6059,35 +6088,32 @@ function createWorld(H2) {
     }, { id: STALL_IDS[i], station: i, yaw, steamAt: [px, 2.4, pz], labelAt: [x, 6.4, z] });
   });
   const makers = { tea: stations[0], bun: stations[1], grill: stations[2], cookie: stations[3], berry: stations[4], hotpot: stations[5] };
-  {
-    const [x, z] = MAKER_AT.feed;
-    makers.feed = ent("maker", x, z, () => {
-      const mill = role(H2.popup(...feedMill(), { x, z, yaw: -0.12, scale: 1.1 }), "own");
-      const bale = role(pop("hay", hay, { x: x + 4.2, z: z + 1.2, yaw: -0.2, scale: 1.1 }), "own");
+  const MAKER_BUILD = {
+    feed: (x, z) => ent("maker", x, z, () => {
+      const yard = flat(9.4, 4.6, "#dccaa0", x + 1.3, z - 1.2);
+      const mill = role(H2.popup(...feedMill(), { x, z, yaw: 0, scale: 1.1 }), "own");
+      const bale = role(pop("hay", hay, { x: x + 4.2, z: z + 1.2, yaw: 0, scale: 1.1 }), "own");
       const sign = role(pop("sale", saleSign, { x, z: z + 2.5, yaw: 0, scale: 1.2 }), "sale");
-      return { hs: [mill, bale, sign] };
-    }, { id: "feed", labelAt: [x - 0.5, 5.8, z] });
-  }
-  {
-    const [x, z] = MAKER_AT.coop;
-    makers.coop = ent("maker", x, z, () => {
-      const house = role(H2.popup(...coopHouse(), { x, z: z - 1.5, yaw: 0.08, scale: 1.1 }), "own");
+      return { hs: [mill, bale, sign], flats: [yard] };
+    }, { id: "feed", labelAt: [x - 0.5, 5.8, z] }),
+    coop: (x, z) => ent("maker", x, z, () => {
+      const yard = flat(12, 9.4, "#d9c39a", x, z - 2.6, { key: "yard-coop" });
+      const house = role(H2.popup(...coopHouse(), { x, z: z - 1.5, yaw: 0, scale: 1.1 }), "own");
       const fn = role(pop("fence", fence, { x, z: z + 5.4, yaw: 0, scale: 0.95 }), "own");
-      const hens = [[-2.6, 1.6], [0.4, 2.6], [2.8, 1.4]].map(([dx, dz], k) => role(pop("hen" + k, hen(k), { x: x + dx, z: z + dz, yaw: jy(R(k + 3)), scale: 1.05 }), "own"));
+      const hens = [[-2.6, 1.6], [0.4, 2.6], [2.8, 1.4]].map(([dx, dz], k) => role(pop("hen" + k, hen(k), { x: x + dx, z: z + dz, yaw: 0, scale: 1.05 }), "own"));
       const sign = role(pop("sale", saleSign, { x, z: z + 3.2, yaw: 0, scale: 1.2 }), "sale");
-      return { hs: [house, fn, ...hens, sign], critters: hens };
-    }, { id: "coop", labelAt: [x, 6, z - 1.5] });
-  }
-  {
-    const [x, z] = MAKER_AT.cow;
-    makers.cow = ent("maker", x, z, () => {
-      const shed = role(H2.popup(...cowShed(), { x, z: z - 2, yaw: -0.06, scale: 1.1 }), "own");
-      const fn = role(pop("fence", fence, { x: x - 1, z: z + 6.2, yaw: 0.04, scale: 1.15 }), "own");
-      const cows = [[-3.2, 2.4], [2.6, 3]].map(([dx, dz], k) => role(pop("cow" + k, cow(k), { x: x + dx, z: z + dz, yaw: k ? -0.15 : 0.12, scale: 1.1 }), "own"));
+      return { hs: [house, fn, ...hens, sign], critters: hens, flats: [yard] };
+    }, { id: "coop", labelAt: [x, 6, z - 1.5] }),
+    cow: (x, z) => ent("maker", x, z, () => {
+      const yard = flat(14.4, 10.6, "#cdbb8a", x, z - 2.8, { key: "yard-cow" });
+      const shed = role(H2.popup(...cowShed(), { x, z: z - 2, yaw: 0, scale: 1.1 }), "own");
+      const fn = role(pop("fence", fence, { x: x - 1, z: z + 6.2, yaw: 0, scale: 1.15 }), "own");
+      const cows = [[-3.2, 2.4], [2.6, 3]].map(([dx, dz], k) => role(pop("cow" + k, cow(k), { x: x + dx, z: z + dz, yaw: 0, scale: 1.1 }), "own"));
       const sign = role(pop("sale", saleSign, { x, z: z + 4, yaw: 0, scale: 1.2 }), "sale");
-      return { hs: [shed, fn, ...cows, sign], critters: cows };
-    }, { id: "cow", labelAt: [x, 6.4, z - 2] });
-  }
+      return { hs: [shed, fn, ...cows, sign], critters: cows, flats: [yard] };
+    }, { id: "cow", labelAt: [x, 6.4, z - 2] })
+  };
+  for (const id of ["feed", "coop", "cow"]) makers[id] = MAKER_BUILD[id](...MAKER_AT[id]);
   {
     const [x, z] = MAKER_AT.pond;
     makers.pond = ent("maker", x, z, () => {
@@ -6103,6 +6129,12 @@ function createWorld(H2) {
       return { hs: [dk, fisher, bk, sign], worker: doll, rod: rd };
     }, { id: "pond", labelAt: [x, 5.6, z] });
   }
+  function moveMaker2(id, x, z) {
+    MAKER_AT[id] = [x, z];
+    setObs(id, MAKER_RECT[id](x, z));
+    makers[id] = MAKER_BUILD[id](x, z);
+    return makers[id];
+  }
   const CROP_KEYS = Object.keys(CROP_PIECES);
   const cropNode = (pre) => {
     const node = new THREE5.Group(), meshes = {};
@@ -6116,28 +6148,41 @@ function createWorld(H2) {
     return { node, meshes };
   };
   const plots = [];
-  FIELDS.forEach((f, fi) => {
+  function makeField(fi) {
+    const f = FIELDS[fi], made = [];
     plotsOf(f).forEach(([x, z], pi) => {
-      plots.push(ent("plot", x, z, () => {
+      const e = ent("plot", x, z, () => {
+        const soil = flat(PLOT.w, PLOT.d, C.soil, x, z - PLOT.d / 2, { key: "soil", stripes: 1 });
         const sp = cropNode("sprout"), rp = cropNode("ripe");
         const sprout = role(H2.popup(null, null, { node: sp.node, height: 1, x, z: z - 0.25, yaw: 0, scale: 0.95 }), "sprout");
         const ripe = role(H2.popup(null, null, { node: rp.node, height: 2, x, z: z + 0.35, yaw: 0, scale: 0.95 }), "ripe");
-        return { hs: [sprout, ripe], sprouts: sp.meshes, ripes: rp.meshes };
-      }, { field: fi, plot: fi * 8 + pi }));
+        return { hs: [sprout, ripe], sprouts: sp.meshes, ripes: rp.meshes, flats: [soil] };
+      }, { field: fi, plot: fi * 8 + pi });
+      plots.push(e);
+      made.push(e);
     });
-    const r = R(fi + 40);
-    ent("deco", f.cx + 10, f.cz - 1, () => ({ hs: [pop("scarecrow", scarecrow, { x: f.cx + 10, z: f.cz - 1, yaw: jy(r), scale: 1.15, sway: 0.2 })] }));
-    ent("fieldSign", f.cx, f.cz + 5.6, () => ({ hs: [role(pop("sale", saleSign, { x: f.cx, z: f.cz + 5.6, yaw: 0, scale: 1.3 }), "sale")] }), { field: fi });
-  });
-  const boardEnt = ent("board", ...BOARD, () => ({ hs: [H2.popup(...board(), { x: BOARD[0], z: BOARD[1], yaw: 0.12, scale: 1.15 })] }), { labelAt: [BOARD[0], 5.6, BOARD[1]] });
-  const shrooms = SHROOMS.map(([x, z], k) => ent("shroom", x, z, () => ({ hs: [role(pop("shroom", shroomPick, { x, z, yaw: jy(R(k + 60)), scale: 1.35 }), "shroom")] }), { k }));
-  {
-    const z = -10.4, x = riverX(z);
-    ent("fill", x, z, () => ({ hs: [H2.popup(...bridge(), { x, z, yaw: 0, scale: 1 })] }), { keepTree: true });
+    made.push(ent("deco", f.cx + 10, f.cz - 1, () => ({ hs: [pop("scarecrow", scarecrow, { x: f.cx + 10, z: f.cz - 1, yaw: 0, scale: 1.15, sway: 0.2 })], flats: [flat(17.6, 9.2, "#b9b47e", f.cx, f.cz - 4.4, { key: "fieldbed" })] }), { field: fi }));
+    made.push(ent("fieldSign", f.cx, f.cz + 5.6, () => ({ hs: [role(pop("sale", saleSign, { x: f.cx, z: f.cz + 5.6, yaw: 0, scale: 1.3 }), "sale")] }), { field: fi }));
+    for (const [dx, dz] of [[-10, -2.5], [-10.5, 1.5]]) {
+      const x = f.cx + dx, z = f.cz + dz;
+      made.push(ent("deco", x, z, () => ({ hs: [pop("hay", hay, { x, z, yaw: 0, scale: 1.1 })] }), { field: fi }));
+    }
+    return made;
   }
-  {
-    const z = highwayZ(64) + 2.6, x = riverX(z - 2.6);
-    ent("fill", x, z, () => ({ hs: [H2.popup(...bridge(), { x, z, yaw: 0, scale: 1.25 })] }), { keepTree: true });
+  const fieldEnts = FIELDS.map((_, fi) => makeField(fi));
+  function moveField2(fi, cx, cz) {
+    FIELDS[fi].cx = cx;
+    FIELDS[fi].cz = cz;
+    setObs("f" + fi, fieldRect(cx, cz));
+    for (let i = plots.length - 1; i >= 0; i--) if (plots[i].field === fi) plots.splice(i, 1);
+    fieldEnts[fi] = makeField(fi);
+    return fieldEnts[fi];
+  }
+  const boardEnt = ent("board", ...BOARD, () => ({ hs: [H2.popup(...board(), { x: BOARD[0], z: BOARD[1], yaw: 0, scale: 1.15 })] }), { labelAt: [BOARD[0], 5.6, BOARD[1]] });
+  const shrooms = SHROOMS.map(([x, z], k) => ent("shroom", x, z, () => ({ hs: [role(pop("shroom", shroomPick, { x, z, yaw: jy(R(k + 60)), scale: 1.35 }), "shroom")] }), { k }));
+  for (const zr of [0, 38]) {
+    const z = zr + 2.6, x = riverX(zr);
+    ent("fill", x, z, () => ({ hs: [H2.popup(...bridge(), { x, z, yaw: 0, scale: zr ? 1.25 : 1 })] }), { keepTree: true });
   }
   const STRAY_LOOK = [[0, "bow"], [1, null], [2, "leaf"], [3, null], [4, "beret"], [5, "bandana"], [7, "bow"], [6, "chef"], [3, "nonla"], [2, null]];
   const strays = STRAYS.map(([x, z], k) => ent("stray", x, z, () => {
@@ -6145,7 +6190,7 @@ function createWorld(H2) {
     return { hs: [role(H2.popup(null, null, { node: doll, height: 3, x, z, yaw: 0, scale: 0.9 }), "stray")], doll };
   }, { k }));
   const wanderers = STRAYS.map((_, k) => {
-    const a = k / STRAYS.length * Math.PI * 2, x = PLAZA2.x + Math.cos(a) * PLAZA2.rx * 0.55, z = PLAZA2.z + Math.sin(a) * PLAZA2.rz * 0.55;
+    const x = PLAZA2.x + (k % 5 - 2) * 3.6, z = PLAZA2.z + (k < 5 ? -2.5 : 2.5);
     return ent("wander", x, z, () => {
       const doll = catDoll(STRAY_LOOK[k][0], STRAY_LOOK[k][1], null, 100 + k);
       return { hs: [role(H2.popup(null, null, { node: doll, height: 3, x, z, yaw: 0, scale: 0.8 }), "wander")], doll };
@@ -6154,13 +6199,12 @@ function createWorld(H2) {
   const decor = {};
   for (const [kind, spots] of Object.entries(DECOR_AT)) {
     decor[kind] = spots.map(([x, z], idx) => {
-      mark(x, z, kind === "sakura" ? 3.2 : kind === "lantern" ? 1 : 2.4);
       if (kind === "lantern") H2.lamp(x + 0.5, 2.2, z, 0.8, 9);
       return ent("decor", x, z, () => {
         const r1 = R(4242 + idx * 7 + kind.length);
         let h, extra = null;
         if (kind === "sakura") h = H2.popup(...DECOR_PIECES.sakura(), { x, z, cross: true, scale: 1.5, sway: 0.6, yaw: 0.42 });
-        else if (kind === "hydrangea") h = H2.popup(...NATURE.hydrangea(r1), { x, z, yaw: (r1() - 0.5) * 0.4, sway: 0.4 });
+        else if (kind === "hydrangea") h = H2.popup(...NATURE.hydrangea(r1), { x, z, yaw: 0, sway: 0.4 });
         else if (kind === "windmill") {
           const node = new THREE5.Group();
           card(DECOR_PIECES.windmill(), { parent: node, T: 0.08, ppu: 40 });
@@ -6169,20 +6213,20 @@ function createWorld(H2) {
           node.add(hub);
           card(DECOR_PIECES.blades(), { parent: hub, y: -1.5, T: 0.05, ppu: 40 });
           node.scale.setScalar(1.4);
-          h = H2.popup(null, null, { node, height: 5.4, x, z, yaw: -0.2 });
+          h = H2.popup(null, null, { node, height: 5.4, x, z, yaw: 0 });
           extra = hub;
-        } else h = H2.popup(...DECOR_PIECES[kind](), { x, z, yaw: kind === "bench" ? 0 : (r1() - 0.5) * 0.4, scale: kind === "tower" ? 1.25 : kind === "well" ? 1.3 : 1.15 });
+        } else h = H2.popup(...DECOR_PIECES[kind](), { x, z, yaw: 0, scale: kind === "tower" ? 1.25 : kind === "well" ? 1.3 : 1.15 });
         if (kind === "lantern") H2.glowing(h.group);
         return { hs: [role(h, "decor")], extra };
       }, { id: kind, idx });
     });
   }
-  const visitors = VISITORS.map((mk, k) => ent("visitor", 46, 50, () => {
+  const visitors = VISITORS.map((mk, k) => ent("visitor", 0, 46, () => {
     const node = new THREE5.Group(), inner = new THREE5.Group();
     node.add(inner);
     card(mk(), { parent: inner, T: 0.05, ppu: 56 });
     inner.scale.setScalar(1.25);
-    return { hs: [H2.popup(null, null, { node, height: 2.2, x: 46, z: 50, yaw: 0 })], inner };
+    return { hs: [H2.popup(null, null, { node, height: 2.2, x: 0, z: 46, yaw: 0 })], inner };
   }, { state: "away", t: k * 9 + 3, k, s: 0 }));
   const TREE_MK = { blossom: TREES[0], maple: TREES[1], elder: TREES[2], cypress: TREES[3], pineA: pine("#5f7d4c"), pineB: pine("#6f8a52") };
   const SMALL = {
@@ -6198,20 +6242,30 @@ function createWorld(H2) {
   const SMALL_KEYS = Object.keys(SMALL);
   const lush = (x, z) => 0.55 + 0.25 * Math.sin(x * 0.13 + 1.3) * Math.sin(z * 0.17 + 0.4) + 0.15 * Math.sin(x * 0.22 + z * 0.12 + 2.2);
   const flowerSpots = [];
+  const uidOf = (x, z) => `${Math.round(x * 10)}:${Math.round(z * 10)}`;
+  const fillTree = (x, z, key, cross, seed, scale0 = 1.15, spread = 0.45) => ent("fill", x, z, () => {
+    const q = R(seed);
+    return { hs: [pop(key, TREE_MK[key], { x, z, cross, yaw: cross ? cy(q) : jy(q), scale: scale0 + q() * spread, sway: 0.6 })] };
+  }, { tree: true, uid: uidOf(x, z) });
+  for (const p of [roads.main, roads.avenue, roads.streetA, roads.streetB, roads.streetC]) {
+    const P = p.pts, a = P[0], b = P[P.length - 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len;
+    for (let s = 5; s < len - 2; s += 10) for (const side of [-1, 1]) {
+      const x = a[0] + ux * s - uz * side * 3, z = a[1] + uz * s + ux * side * 3;
+      if (!inTown(x, z) || !free(x, z, 0.6)) continue;
+      fillTree(x, z, (Math.round(s / 10) + (side > 0 ? 1 : 0)) % 3 ? "blossom" : "elder", true, cellSeed(x, z, 7), 0.95, 0.15);
+    }
+  }
   const STEP = 5;
   for (let gz = -130; gz <= 66; gz += STEP) for (let gx = -136; gx <= 136; gx += STEP) {
     const r = R(cellSeed(gx, gz, 19)), x = gx + (r() - 0.5) * 3.4, z = gz + (r() - 0.5) * 3.4, l = lush(x, z);
     if (!free(x, z, 1.2)) continue;
-    const wood = z < -41 - 6 * Math.sin(x * 0.07) || Math.abs(x) > 106 || z > 48;
-    if (wood ? r() < 0.8 : l > 0.5 && r() < 0.32) {
+    const wood = isWood(x, z), town = inTown(x, z);
+    if (!town && (wood ? r() < 0.8 : l > 0.5 && r() < 0.32)) {
       const keys2 = wood ? ["pineA", "pineB", "pineA", "elder", "maple", "cypress"] : ["blossom", "maple", "elder", "cypress", "blossom"];
-      const key = keys2[Math.floor(r() * keys2.length)], cross = !key.startsWith("pine") || r() < 0.25, seed = cellSeed(gx, gz, 23);
-      ent("fill", x, z, () => {
-        const q = R(seed);
-        return { hs: [pop(key, TREE_MK[key], { x, z, cross, yaw: cross ? cy(q) : jy(q), scale: 1.15 + q() * 0.45, sway: 0.6 })] };
-      });
-    } else if (l > 0.28 && r() < 0.65) {
-      const n = 1 + Math.floor(r() * 3), seed = cellSeed(gx, gz, 29);
+      const key = keys2[Math.floor(r() * keys2.length)], cross = !key.startsWith("pine") || r() < 0.25;
+      fillTree(x, z, key, cross, cellSeed(gx, gz, 23));
+    } else if (l > 0.28 && r() < (town ? 0.22 : 0.65)) {
+      const n = town ? 1 : 1 + Math.floor(r() * 3), seed = cellSeed(gx, gz, 29);
       for (let j = 0; j < n; j++) {
         const a = r() * 6.283, d = j ? 1.3 + r() * 0.8 : 0, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d * 0.7;
         if (!free(px, pz, 0.3)) continue;
@@ -6220,17 +6274,10 @@ function createWorld(H2) {
         ent("fill", px, pz, () => {
           const q = R(seed + j);
           return { hs: [pop(key, SMALL[key], { x: px, z: pz, yaw: jy(q), scale: 0.85 + q() * 0.3, sway: key.startsWith("rock") ? 0 : 0.45 })] };
-        });
+        }, { tree: false, uid: uidOf(px, pz) });
       }
     }
   }
-  for (const f of FIELDS) for (const [dx, dz] of [[-10, -2.5], [-10.5, 1.5]]) {
-    const x = f.cx + dx, z = f.cz + dz;
-    if (free(x, z, -1)) ent("fill", x, z, () => ({ hs: [pop("hay", hay, { x, z, yaw: jy(R(x * 7 | 0)), scale: 1.1 })] }), { keepTree: true });
-  }
-  ents.forEach((e, i) => {
-    e.uid = i;
-  });
   return {
     ents,
     stations,
@@ -6257,15 +6304,25 @@ function createWorld(H2) {
     CROP_KEYS,
     STRAYS,
     SHROOMS,
-    // for the town (houses, the stall, lorries, the wood-cutters): the same plumbing the valley is built with
-    kit: { catDoll, card, pop, stamp, role, ent, R, jy, P2: paperkit_2d_exports, D, makeCard, printText, withText, NATURE, TREE_MK, DECOR_PIECES, hatPiece, fence, hay, saleSign },
+    visitPath,
+    GRID: GRID2,
+    kit: { catDoll, card, pop, stamp, role, ent, R, jy, P2: paperkit_2d_exports, D, makeCard, printText, withText, NATURE, TREE_MK, DECOR_PIECES, hatPiece, fence, hay, saleSign, flat },
     free,
-    mark,
     isWood,
     LANDS,
     highwayZ,
     STALL_AT,
-    HW
+    HW,
+    blocked,
+    setObs,
+    delObs,
+    obs,
+    fieldRect,
+    MAKER_RECT,
+    moveMaker: moveMaker2,
+    moveField: moveField2,
+    fieldEnts,
+    inRect
   };
 }
 
@@ -6274,59 +6331,117 @@ function createTown(H2, W2) {
   const { THREE: THREE5 } = H2;
   const { catDoll, card, pop, role, ent, R, P2, D: D2, printText: printText2, NATURE, TREE_MK } = W2.kit;
   const HOUSE = {
-    cottage: { w: 4.6, wh: 3, rh: 2, wall: "#c99a62", roof: "#7a4a30", trim: "#fbf1dc", door: [-1.1, 1, 1.9], wins: [[0.9, 1.7, 1.1, 0.95]], roofKind: "gable", chimney: false, plank: true },
-    redroof: { w: 5.2, wh: 3.2, rh: 2.3, wall: "#f0dcc0", roof: "#c9483a", trim: "#fbf6ea", door: [0, 1.1, 2], wins: [[-1.6, 1.8, 1, 1], [1.6, 1.8, 1, 1], [0, 3.9, 0.7, 0.7, 1]], roofKind: "gable", chimney: true },
-    bluehouse: { w: 5.4, wh: 3.3, rh: 2.2, wall: "#ecd6b2", roof: "#3f7f8a", trim: "#fbf1dc", door: [1.4, 1.1, 2], wins: [[-1.5, 1.9, 1.5, 1.1], [0, 4, 0.8, 0.8, 1]], roofKind: "gable", chimney: true },
-    thatch: { w: 5.6, wh: 2.9, rh: 2.4, wall: "#e4d2b4", roof: "#d9b56a", trim: "#8a5a3a", door: [0, 1.1, 1.9], wins: [[-1.8, 1.6, 0.9, 0.9, 1], [1.8, 1.6, 0.9, 0.9, 1]], roofKind: "thatch", chimney: false },
-    twostory: { w: 5.4, wh: 5.4, rh: 2.2, wall: "#f2d9cf", roof: "#7a5a8f", trim: "#fbf6ea", door: [-1.4, 1.1, 2], wins: [[1.3, 1.6, 1.2, 1], [-1.4, 4, 1, 1], [1.3, 4, 1.2, 1]], roofKind: "gable", chimney: true, band: 2.9 }
+    cottage: { w: 4.6, wh: 3, rh: 2, wall: "#c99a62", roof: "#7a4a30", trim: "#fbf1dc", door: [-1.1, 1, 1.9], wins: [[0.9, 1.7, 1.1, 0.95]], roofKind: "gable", plank: true, lot: [8, 6] },
+    redroof: { w: 5.2, wh: 3.2, rh: 2.3, wall: "#f0dcc0", roof: "#c9483a", trim: "#fbf6ea", door: [0, 1.1, 2], wins: [[-1.6, 1.8, 1, 1], [1.6, 1.8, 1, 1], [0, 3.9, 0.7, 0.7, 1]], roofKind: "gable", chimney: true, lot: [8, 6] },
+    bluehouse: { w: 5.4, wh: 3.3, rh: 2.2, wall: "#ecd6b2", roof: "#3f7f8a", trim: "#fbf1dc", door: [1.4, 1.1, 2], wins: [[-1.5, 1.9, 1.5, 1.1], [0, 4, 0.8, 0.8, 1]], roofKind: "gable", chimney: true, lot: [8, 6] },
+    thatch: { w: 5.6, wh: 2.9, rh: 2.4, wall: "#e4d2b4", roof: "#d9b56a", trim: "#8a5a3a", door: [0, 1.1, 1.9], wins: [[-1.8, 1.6, 0.9, 0.9, 1], [1.8, 1.6, 0.9, 0.9, 1]], roofKind: "thatch", lot: [8, 6] },
+    twostory: { w: 5.4, wh: 5.4, rh: 2.2, wall: "#f2d9cf", roof: "#7a5a8f", trim: "#fbf6ea", door: [-1.4, 1.1, 2], wins: [[1.3, 1.6, 1.2, 1], [-1.4, 4, 1, 1], [1.3, 4, 1.2, 1]], roofKind: "gable", chimney: true, band: 2.9, lot: [8, 6] },
+    shophouse: { w: 4.6, wh: 5.8, rh: 0.6, wall: "#e9c9a0", roof: "#8a5a48", trim: "#fbf1dc", door: [-1.1, 1.2, 2.1], wins: [[1.1, 1.6, 1.4, 1.1], [-1.1, 4.3, 1.1, 1], [1.1, 4.3, 1.1, 1]], roofKind: "flat", band: 3, awning: "#d9644a", balcony: true, lot: [6, 6] },
+    pagoda: { w: 5.6, wh: 3, rh: 2.4, wall: "#f2e2c4", roof: "#3f6f5a", trim: "#c9483a", door: [0, 1.2, 2], wins: [[-1.9, 1.7, 0.9, 0.9, 1], [1.9, 1.7, 0.9, 0.9, 1]], roofKind: "curved", columns: "#c9483a", lot: [8, 6] },
+    cabin: { w: 5, wh: 2.8, rh: 2.2, wall: "#a8704a", roof: "#5a4a3a", trim: "#e9d3b4", door: [1.3, 1, 1.9], wins: [[-1.2, 1.6, 1.2, 0.9]], roofKind: "gable", logs: true, chimney: true, lot: [8, 6] },
+    modern: { w: 6, wh: 4.8, rh: 0.4, wall: "#f4f1ea", roof: "#4a4a52", trim: "#4a4a52", door: [-2.1, 1, 2.1], wins: [[0.8, 1.4, 3, 1.6], [-0.4, 3.7, 4.4, 1]], roofKind: "flat", woodPanel: "#c99a62", lot: [8, 6] },
+    tower: { w: 3, wh: 6.2, rh: 2.8, wall: "#ecd6b2", roof: "#7a5a8f", trim: "#fbf1dc", door: [0, 1, 1.9], wins: [[0, 3.4, 0.8, 0.9, 1], [0, 5.2, 0.7, 0.7, 1]], roofKind: "gable", lot: [6, 6] },
+    bakery: { w: 5.6, wh: 3.4, rh: 1.9, wall: "#f6e3c8", roof: "#b9773f", trim: "#fbf6ea", door: [-1.7, 1.1, 2.1], wins: [[1, 1.5, 2.4, 1.2]], roofKind: "gable", awning: "#e86f8a", sign: "TI\u1EC6M B\xC1NH", lot: [8, 6] },
+    barnhouse: { w: 6, wh: 3.4, rh: 2.4, wall: "#b8503a", roof: "#5a3a3a", trim: "#fbf1dc", door: [0, 1.8, 2.6], wins: [[-2.1, 2.4, 0.8, 0.8], [2.1, 2.4, 0.8, 0.8], [0, 4.3, 0.8, 0.6]], roofKind: "gambrel", barn: true, lot: [8, 6] }
   };
-  function housePiece(id) {
-    const o = HOUSE[id], { w, wh, rh, wall, roof, trim, door, wins } = o;
+  const HOME_TIERS = [
+    { n: "Nh\xE0 c\u1EA5p 4", w: 6.4, wh: 2.8, rh: 1.5, wall: "#efe2c8", roof: "#8f9ca6", roofKind: "tin", trim: "#fbf6ea", door: [-1.9, 1, 1.9], wins: [[0.4, 1.5, 1.2, 1], [2.2, 1.5, 1.2, 1]], lot: [10, 8], scale: 1.2 },
+    { n: "Nh\xE0 m\xE1i Th\xE1i", w: 7.6, wh: 3.2, rh: 2.8, wall: "#f6e6cc", roof: "#c9483a", roofKind: "hip", trim: "#fbf6ea", door: [0, 1.2, 2.1], wins: [[-2.5, 1.7, 1.3, 1.1], [2.5, 1.7, 1.3, 1.1]], columns: "#fbf6ea", lot: [12, 8], scale: 1.25 },
+    { n: "Nh\xE0 2 t\u1EA7ng", w: 7.4, wh: 5.8, rh: 2.4, wall: "#f2ddd0", roof: "#7a5a8f", roofKind: "hip", trim: "#fbf6ea", band: 3, balcony: true, chimney: true, door: [-2.3, 1.2, 2.1], wins: [[0.2, 1.7, 1.4, 1.1], [2.5, 1.7, 1.4, 1.1], [-2.3, 4.4, 1.3, 1.1], [0.2, 4.4, 1.3, 1.1], [2.5, 4.4, 1.3, 1.1]], lot: [14, 10], scale: 1.3, fence: true },
+    { n: "Nh\xE0 ph\u1ED1 l\u1EDBn", w: 9.8, wh: 6, rh: 0.9, wall: "#e8d2b0", roof: "#5a4a42", roofKind: "flat", trim: "#fbf6ea", band: 3.1, balcony: true, garage: true, door: [-0.2, 1.2, 2.2], wins: [[2, 1.8, 1.4, 1.2], [3.8, 1.8, 1.2, 1.2], [-3.7, 4.5, 1.4, 1.1], [-1.4, 4.5, 1.4, 1.1], [1, 4.5, 1.4, 1.1], [3.4, 4.5, 1.4, 1.1]], lot: [18, 10], scale: 1.3, fence: true },
+    { n: "Bi\u1EC7t th\u1EF1", w: 11.6, wh: 6.4, rh: 2.6, wall: "#fbf3e6", roof: "#3f5f7a", roofKind: "hip", trim: "#d9c29a", band: 3.2, columns: "#ffffff", wings: true, balcony: true, door: [0, 1.4, 2.5], wins: [[-4.4, 1.8, 1.2, 1.3], [-2.4, 1.8, 1.2, 1.3], [2.4, 1.8, 1.2, 1.3], [4.4, 1.8, 1.2, 1.3], [-4.4, 4.7, 1.2, 1.2], [-2.4, 4.7, 1.2, 1.2], [0, 4.8, 1.4, 1.3, 1], [2.4, 4.7, 1.2, 1.2], [4.4, 4.7, 1.2, 1.2]], lot: [22, 12], scale: 1.3, fence: true, pool: true }
+  ];
+  function housePiece(o, id) {
+    const { w, wh, rh, wall, roof, trim, door, wins } = o;
+    const top = wh + rh;
     const draw = (gg, ink) => {
       if (o.chimney) {
         gg.fillStyle = ink("#8a5a48");
-        D2.rect(gg, w * 0.2, wh + rh * 0.25, 0.55, rh * 0.75);
+        D2.rect(gg, w * 0.22, wh + rh * 0.2, 0.55, rh * 0.8 + 0.4);
         gg.fillStyle = ink("#6a4232", "print");
-        D2.rect(gg, w * 0.2 - 0.06, wh + rh, 0.67, 0.16);
+        D2.rect(gg, w * 0.22 - 0.06, wh + rh + 0.3, 0.67, 0.16);
+      }
+      if (o.wings) {
+        gg.fillStyle = ink(P2.shade(wall, -0.06));
+        D2.rect(gg, -w / 2 - 2.2, 0, w + 4.4, wh * 0.52);
+        gg.fillStyle = ink(P2.shade(roof, 0.05));
+        D2.rect(gg, -w / 2 - 2.5, wh * 0.52 - 0.1, w + 5, 0.45, 0.08);
+        gg.fillStyle = ink("#efe0b8", "print");
+        for (const s of [-1, 1]) D2.rect(gg, s * (w / 2 + 1.1) - 0.55, 1, 1.1, 1.1, 0.05);
       }
       gg.fillStyle = ink(wall);
       D2.rect(gg, -w / 2, 0, w, wh);
-      if (o.roofKind === "thatch") {
-        gg.fillStyle = ink(roof);
-        D2.poly(gg, [[-w / 2 - 0.7, wh - 0.35], [-w / 2 + 0.1, wh + rh * 0.75], [-0.4, wh + rh], [0.4, wh + rh], [w / 2 - 0.1, wh + rh * 0.75], [w / 2 + 0.7, wh - 0.35]]);
-        gg.fillStyle = ink(P2.shade(roof, -0.22), "print");
-        for (let k = 0; k < 14; k++) {
-          const x = -w / 2 - 0.4 + k * (w + 0.8) / 13;
-          D2.rect(gg, x, wh - 0.3, 0.05, 0.6 + k % 3 * 0.2);
-        }
+      const R0 = o.roofKind;
+      gg.fillStyle = ink(roof);
+      if (R0 === "thatch") D2.poly(gg, [[-w / 2 - 0.7, wh - 0.35], [-w / 2 + 0.1, wh + rh * 0.75], [-0.4, top], [0.4, top], [w / 2 - 0.1, wh + rh * 0.75], [w / 2 + 0.7, wh - 0.35]]);
+      else if (R0 === "flat") D2.rect(gg, -w / 2 - 0.2, wh - 0.05, w + 0.4, rh + 0.05, 0.05);
+      else if (R0 === "curved") D2.poly(gg, [[-w / 2 - 1.1, wh + 0.35], [-w / 2 - 0.5, wh - 0.1], [-w / 2 + 0.4, wh + rh * 0.4], [-0.7, top], [0.7, top], [w / 2 - 0.4, wh + rh * 0.4], [w / 2 + 0.5, wh - 0.1], [w / 2 + 1.1, wh + 0.35]]);
+      else if (R0 === "hip") D2.poly(gg, [[-w / 2 - 0.55, wh - 0.15], [-w / 2 + rh * 0.95, top], [w / 2 - rh * 0.95, top], [w / 2 + 0.55, wh - 0.15]]);
+      else if (R0 === "tin") D2.poly(gg, [[-w / 2 - 0.45, wh - 0.1], [-w / 2 - 0.45, wh + rh * 0.35], [w / 2 + 0.45, top], [w / 2 + 0.45, wh - 0.1]]);
+      else if (R0 === "gambrel") D2.poly(gg, [[-w / 2 - 0.35, wh - 0.1], [-w / 2 - 0.1, wh + rh * 0.6], [-w * 0.22, top], [w * 0.22, top], [w / 2 + 0.1, wh + rh * 0.6], [w / 2 + 0.35, wh - 0.1]]);
+      else D2.poly(gg, [[-w / 2 - 0.5, wh - 0.15], [0, top], [w / 2 + 0.5, wh - 0.15]]);
+      gg.fillStyle = ink(P2.shade(roof, -0.22), "print");
+      if (R0 === "tin") for (let k = 0; k < 12; k++) D2.rect(gg, -w / 2 - 0.3 + k * (w + 0.6) / 12, wh, 0.05, rh * 0.3 + k / 12 * rh * 0.6);
+      else if (R0 === "thatch") {
+        for (let k = 0; k < 14; k++) D2.rect(gg, -w / 2 - 0.4 + k * (w + 0.8) / 13, wh - 0.3, 0.05, 0.6 + k % 3 * 0.2);
         D2.rect(gg, -w / 2 - 0.5, wh + rh * 0.4, w + 1, 0.08);
-      } else {
-        gg.fillStyle = ink(roof);
-        D2.poly(gg, [[-w / 2 - 0.5, wh - 0.15], [0, wh + rh], [w / 2 + 0.5, wh - 0.15]]);
-        gg.fillStyle = ink(P2.shade(roof, -0.22), "print");
-        for (let k = 1; k < 4; k++) {
-          const y = wh - 0.15 + k * rh / 4, half = (w / 2 + 0.5) * (1 - k / 4);
-          D2.rect(gg, -half, y - 0.03, half * 2, 0.07);
-        }
-        gg.fillStyle = ink(P2.shade(roof, 0.25), "print");
-        D2.poly(gg, [[-w / 2 - 0.5, wh - 0.15], [-w / 2 - 0.2, wh - 0.15], [0, wh + rh - 0.25], [0, wh + rh]]);
+      } else if (R0 === "flat") {
+        D2.rect(gg, -w / 2 - 0.2, wh + rh * 0.45, w + 0.4, 0.06);
+      } else for (let k = 1; k < 4; k++) {
+        const y = wh - 0.15 + k * rh / 4, half = (w / 2 + 0.4) * (R0 === "hip" || R0 === "curved" || R0 === "gambrel" ? 1 - k * 0.12 : 1 - k / 4);
+        D2.rect(gg, -half, y - 0.03, half * 2, 0.07);
       }
-      if (o.plank) {
-        gg.fillStyle = ink(P2.shade(wall, -0.18), "print");
-        for (let k = 1; k < 6; k++) D2.rect(gg, -w / 2, k * wh / 6, w, 0.05);
+      if (o.plank || o.logs) {
+        gg.fillStyle = ink(P2.shade(wall, -0.2), "print");
+        const n = o.logs ? 8 : 6;
+        for (let k = 1; k < n; k++) D2.rect(gg, -w / 2, k * wh / n, w, 0.06);
+        if (o.logs) for (let k = 0; k < n; k++) for (const s of [-1, 1]) D2.ell(gg, s * (w / 2 - 0.12), (k + 0.5) * wh / n, 0.14, 0.14);
+      }
+      if (o.barn) {
+        gg.fillStyle = ink(trim, "print");
+        D2.rect(gg, -w / 2, 0, 0.16, wh);
+        D2.rect(gg, w / 2 - 0.16, 0, 0.16, wh);
+        D2.rect(gg, -w / 2, wh - 0.2, w, 0.16);
+      }
+      if (o.woodPanel) {
+        gg.fillStyle = ink(o.woodPanel);
+        D2.rect(gg, w / 2 - 1.5, 0, 1.5, wh);
+        gg.fillStyle = ink(P2.shade(o.woodPanel, -0.25), "print");
+        for (let k = 1; k < 6; k++) D2.rect(gg, w / 2 - 1.5 + k * 0.25, 0, 0.04, wh);
       }
       if (o.band) {
         gg.fillStyle = ink(P2.shade(wall, -0.2), "print");
-        D2.rect(gg, -w / 2, o.band, w, 0.18);
+        D2.rect(gg, -w / 2, o.band, w, 0.2);
       }
       gg.fillStyle = ink(P2.shade(wall, -0.25), "print");
       D2.rect(gg, -w / 2, 0, w, 0.32);
+      if (o.garage) {
+        gg.fillStyle = ink("#d9cbb4");
+        D2.rect(gg, -w / 2 + 0.4, 0, 2.8, 2.3, 0.06);
+        gg.fillStyle = ink("#b8a890", "print");
+        for (let k = 1; k < 6; k++) D2.rect(gg, -w / 2 + 0.4, k * 0.38, 2.8, 0.05);
+      }
       gg.fillStyle = ink(P2.shade(wall, -0.5));
       D2.rect(gg, door[0] - door[1] / 2, 0, door[1], door[2], 0.14);
       gg.fillStyle = ink(P2.shade(wall, -0.3), "print");
       D2.rect(gg, door[0] - door[1] / 2 + 0.12, door[2] * 0.55, door[1] - 0.24, door[2] * 0.3, 0.06);
+      if (o.barn) {
+        gg.strokeStyle = trim;
+        gg.lineWidth = 0.1;
+        gg.beginPath();
+        gg.moveTo(door[0] - door[1] / 2, 0);
+        gg.lineTo(door[0] + door[1] / 2, door[2]);
+        gg.moveTo(door[0] + door[1] / 2, 0);
+        gg.lineTo(door[0] - door[1] / 2, door[2]);
+        gg.stroke();
+      }
       gg.fillStyle = ink("#f2c46a", "print");
       D2.ell(gg, door[0] + door[1] * 0.3, door[2] * 0.45, 0.07, 0.07);
+      if (o.columns) {
+        gg.fillStyle = ink(o.columns);
+        for (const s of [-1, 1]) D2.rect(gg, door[0] + s * (door[1] / 2 + 0.45) - 0.14, 0, 0.28, door[2] + 0.5);
+        D2.rect(gg, door[0] - door[1] / 2 - 0.9, door[2] + 0.45, door[1] + 1.8, 0.28, 0.06);
+      }
       for (const [x, y, ww, hh, round] of wins) {
         gg.fillStyle = ink(trim);
         if (round) D2.ell(gg, x, y, ww / 2 + 0.14, hh / 2 + 0.14);
@@ -6336,23 +6451,42 @@ function createTown(H2, W2) {
         else D2.rect(gg, x - ww / 2, y - hh / 2, ww, hh, 0.04);
         gg.fillStyle = ink(trim, "print");
         D2.rect(gg, x - 0.045, y - hh / 2, 0.09, hh);
-        D2.rect(gg, x - ww / 2, y - 0.045, ww, 0.09);
-        if (!round && y < 3) {
+        if (ww < 2.5) D2.rect(gg, x - ww / 2, y - 0.045, ww, 0.09);
+        if (!round && y < 2.6 && ww < 2) {
           gg.fillStyle = ink("#9a6a48");
           D2.rect(gg, x - ww / 2 - 0.1, y - hh / 2 - 0.42, ww + 0.2, 0.3, 0.05);
           gg.fillStyle = ink("#e86f8a", "print");
           for (let k = 0; k < 4; k++) D2.ell(gg, x - ww / 2 + 0.1 + k * (ww - 0.2) / 3, y - hh / 2 - 0.12, 0.09, 0.09);
         }
       }
+      if (o.balcony && o.band) {
+        gg.fillStyle = ink(trim);
+        D2.rect(gg, -w * 0.32, o.band + 0.15, w * 0.64, 0.12);
+        for (let k = 0; k <= 10; k++) D2.rect(gg, -w * 0.32 + k * w * 0.064 - 0.03, o.band + 0.15, 0.06, 0.7);
+        D2.rect(gg, -w * 0.32, o.band + 0.8, w * 0.64, 0.1);
+      }
+      if (o.awning) {
+        const yA = o.band ? o.band - 0.1 : wh - 0.4, n = 8;
+        for (let k = 0; k < n; k++) {
+          gg.fillStyle = ink(k % 2 ? "#fbf1dc" : o.awning);
+          D2.poly(gg, [[-w / 2 + k * w / n, yA], [-w / 2 + (k + 1) * w / n, yA], [-w / 2 + (k + 1) * w / n + 0.1, yA - 0.7], [-w / 2 + k * w / n + 0.1, yA - 0.7]]);
+        }
+      }
     };
-    const [pts, paint] = P2.drawnPiece(draw, { w: w + 1.8, h: wh + rh + 0.4, name: "house-" + id });
+    const extra = (o.wings ? 4.6 : 0) + 2.4;
+    const [pts, paint] = P2.drawnPiece(draw, { w: w + extra, h: top + 1, name: "house-" + id });
     return [pts, (P) => {
       paint(P);
+      if (o.sign) {
+        P.layer((g) => D2.rect(g, -1.4, o.wh + 0.15, 2.8, 0.6, 0.1), "#fbf1dc", { depth: 1.2 });
+        printText2(P, o.sign, 0, o.wh + 0.45, 0.36, "#3b2618");
+      }
       P.glow((g) => {
         for (const [x, y, ww, hh, round] of wins) {
           if (round) D2.ell(g, x, y, ww / 2, hh / 2);
           else D2.rect(g, x - ww / 2, y - hh / 2, ww, hh);
         }
+        if (o.wings) for (const s of [-1, 1]) D2.rect(g, s * (w / 2 + 1.1) - 0.55, 1, 1.1, 1.1);
       });
     }];
   }
@@ -6491,39 +6625,36 @@ function createTown(H2, W2) {
     }, { w: 2.6, h: 2.7, name: "snowman" })
   };
   const BUILD_LOOK = {
-    cottage: { house: true, scale: 1.25, h: 5.2 },
-    redroof: { house: true, scale: 1.25, h: 5.8 },
-    bluehouse: { house: true, scale: 1.25, h: 5.8 },
-    thatch: { house: true, scale: 1.25, h: 5.6 },
-    twostory: { house: true, scale: 1.25, h: 7.8 },
-    picket: { scale: 1 },
-    veggie: { scale: 1 },
-    flowerbed: { scale: 1.05 },
-    swing: { scale: 1.15 },
-    mailbox: { scale: 1.1 },
-    lamppost: { scale: 1.15, glow: true },
-    catstatue: { scale: 1.1 },
-    snowman: { scale: 1.1 },
-    bloomtree: { tree: "blossom" },
-    pinetree: { tree: "pineA" },
-    maple: { tree: "maple" },
-    hydr: { nature: "hydrangea" }
+    picket: { scale: 1, lot: [6, 2] },
+    veggie: { scale: 1, lot: [4, 2] },
+    flowerbed: { scale: 1.05, lot: [4, 2] },
+    swing: { scale: 1.15, lot: [4, 4] },
+    mailbox: { scale: 1.1, lot: [2, 2] },
+    lamppost: { scale: 1.15, glow: true, lot: [2, 2] },
+    catstatue: { scale: 1.1, lot: [2, 2] },
+    snowman: { scale: 1.1, lot: [2, 2] },
+    bloomtree: { tree: "blossom", lot: [4, 4] },
+    pinetree: { tree: "pineA", lot: [4, 4] },
+    maple: { tree: "maple", lot: [4, 4] },
+    hydr: { nature: "hydrangea", lot: [4, 2] }
   };
+  for (const id of Object.keys(HOUSE)) BUILD_LOOK[id] = { house: true, scale: 1.25, lot: HOUSE[id].lot };
+  const lotOf = (id) => BUILD_LOOK[id].lot;
   function buildNode(id, x, z) {
-    const L = BUILD_LOOK[id];
+    const L = BUILD_LOOK[id], [, ld] = L.lot, zz = L.house ? z - ld / 2 + 1.4 : z;
     if (L.house) {
-      const [pts, paint] = housePiece(id);
-      const h2 = H2.popup(pts, paint, { x, z, yaw: 0, scale: L.scale });
+      const [pts, paint] = housePiece(HOUSE[id], id);
+      const h2 = H2.popup(pts, paint, { x, z: zz, yaw: 0, scale: L.scale });
       const glows = [];
       h2.group.traverse((o) => {
         if (o.userData.setGlow) glows.push(o.userData.setGlow);
       });
       glows.forEach((f) => f(0.25));
-      return { h: h2, glows };
+      return { h: h2, glows, flats: [W2.kit.flat(L.lot[0] - 0.4, ld - 0.4, "#c9cf98", x, z - ld / 2 + 0.2, { key: "lawn" + L.lot })] };
     }
     if (L.tree) return { h: pop(L.tree, TREE_MK[L.tree], { x, z, cross: L.tree !== "pineA", yaw: L.tree !== "pineA" ? 0.42 : 0, scale: 1.3, sway: 0.6 }) };
     if (L.nature) {
-      const r = R(x * 13 + z * 7 | 0);
+      const r = R(Math.round(x * 13 + z * 7));
       return { h: H2.popup(...NATURE[L.nature](r), { x, z, yaw: 0, sway: 0.4 }) };
     }
     const h = pop("build-" + id, PIECES[id], { x, z, yaw: 0, scale: L.scale });
@@ -6532,9 +6663,32 @@ function createTown(H2, W2) {
   }
   function addBuild(id, x, z, extra = {}) {
     return ent("build", x, z, () => {
-      const { h, glows } = buildNode(id, x, z);
-      return { hs: [role(h, "build")], glows: glows || null };
+      const { h, glows, flats } = buildNode(id, x, z);
+      return { hs: [role(h, "build")], glows: glows || null, flats: flats || null };
     }, { id, ...extra });
+  }
+  function addHome(t, x, z, extra = {}) {
+    const o = HOME_TIERS[t], [lw, ld] = o.lot;
+    return ent("home", x, z, () => {
+      const [pts, paint] = housePiece(o, "home" + t);
+      const h = role(H2.popup(pts, paint, { x, z: z - ld / 2 + 1.6, yaw: 0, scale: o.scale }), "home");
+      const glows = [];
+      h.group.traverse((q) => {
+        if (q.userData.setGlow) glows.push(q.userData.setGlow);
+      });
+      glows.forEach((f) => f(0.25));
+      const flats = [W2.kit.flat(lw - 0.4, ld - 0.4, "#c3cd8e", x, z - ld / 2 + 0.2, { key: "homelawn" + t })];
+      flats.push(W2.kit.flat(1.8, ld / 2 - 0.6, "#e6d8bd", x + o.door[0] * o.scale, z - 0.2 + 0.4, { key: "homepath" + t }));
+      if (o.pool) flats.push(W2.kit.flat(5.2, 2.6, "#7fc0d0", x + lw / 2 - 4.2, z + ld / 2 - 3.6, { key: "pool", edge: "#4a8aa0" }));
+      const hs = [h];
+      if (o.fence) {
+        for (let fx = -lw / 2 + 2.6; fx <= lw / 2 - 2.6; fx += 4.6) if (Math.abs(fx - o.door[0] * o.scale) > 2.2) hs.push(role(pop("build-picket", PIECES.picket, { x: x + fx, z: z + ld / 2 - 0.7, yaw: 0, scale: 0.95 }), "home"));
+      }
+      if (t >= 1) hs.push(role(pop("build-flowerbed", PIECES.flowerbed, { x: x - lw / 2 + 1.8, z: z + ld / 2 - 2.2, yaw: 0, scale: 1 }), "home"));
+      if (t >= 3) hs.push(role(pop("build-lamppost", PIECES.lamppost, { x: x + lw / 2 - 1.2, z: z + ld / 2 - 1.4, yaw: 0, scale: 1.15 }), "home"));
+      if (t >= 4) for (const s of [-1, 1]) hs.push(role(pop("blossom", TREE_MK.blossom, { x: x + s * (lw / 2 - 1.6), z: z - ld / 2 + 2.2, cross: true, yaw: 0.42, scale: 1.2, sway: 0.5 }), "home"));
+      return { hs, glows, flats };
+    }, { tier: t, ...extra });
   }
   const HOUSE_IDS = Object.keys(HOUSE);
   const [SX2, SZ2] = W2.STALL_AT;
@@ -6716,7 +6870,7 @@ function createTown(H2, W2) {
     const h = role(H2.popup(null, null, { node: doll, height: 3, x: -300, z: 0, yaw: 0, scale: 0.9 }), "lumber");
     return { hs: [h], doll };
   }, { k, state: "home", tree: null, t: 0, tx: 0, tz: 0 }));
-  return { addBuild, buildNode, HOUSE_IDS, BUILD_LOOK, stallEnt, vehicles, lumberjacks };
+  return { addBuild, addHome, buildNode, HOUSE, HOUSE_IDS, HOME_TIERS, BUILD_LOOK, lotOf, stallEnt, vehicles, lumberjacks, PIECES };
 }
 
 // papercraft/lib/paper-life.js
@@ -7912,6 +8066,777 @@ async function pushSave(name, data, xp, keepalive = false) {
   });
 }
 
+// interior.js
+var ROOMS = {
+  cozy: { n: "Ph\xF2ng kh\xE1ch & b\u1EBFp", items: ["sofa", "table", "stove"] },
+  living: { n: "Ph\xF2ng kh\xE1ch", items: ["sofa", "tv", "lamp", "plant"] },
+  kitchen: { n: "B\u1EBFp", items: ["fridge", "stove", "table"] },
+  bed: { n: "Ph\xF2ng ng\u1EE7", items: ["wardrobe", "bed", "lamp"] },
+  bath: { n: "Ph\xF2ng t\u1EAFm", items: ["sink", "tub", "plant"] },
+  kid: { n: "Ph\xF2ng tr\u1EBB", items: ["desk", "bunk", "toys"] },
+  garage: { n: "Ga-ra", items: ["car", "shelf"] },
+  hall: { n: "S\u1EA3nh", items: ["plant", "piano", "lamp"] },
+  dining: { n: "Ph\xF2ng \u0103n", items: ["dtable", "plant"] },
+  library: { n: "Th\u01B0 vi\u1EC7n", items: ["bookshelf", "sofa", "desk"] }
+};
+var TIER_ROOMS = [
+  [["cozy", "bed"]],
+  [["living", "kitchen", "bed"]],
+  [["living", "kitchen"], ["bed", "bath"]],
+  [["garage", "living", "kitchen"], ["bed", "kid", "bath"]],
+  [["hall", "living", "dining", "kitchen"], ["bed", "library", "kid", "bath"]]
+];
+var roomCount = (t) => TIER_ROOMS[t].reduce((n, f) => n + f.length, 0);
+var V = (n, c, cost = 0, gold = 0, c2 = null) => ({ n, c, c2, cost, gold });
+var FURN = {
+  sofa: { n: "Gh\u1EBF sofa", w: 2.3, v: [V("Gh\u1EBF b\u0103ng g\u1ED7", "#b07a4f"), V("Sofa n\u1EC9 xanh", "#5f8aa6", 600, 0, "#e9d9b8"), V("Sofa nhung \u0111\u1ECF vi\u1EC1n v\xE0ng", "#9a3040", 0, 1, "#e8c25a")] },
+  tv: { n: "K\u1EC7 TV", w: 1.8, v: [V("Radio c\u0169", "#8a5a3a"), V("TV m\xE0n ph\u1EB3ng", "#2f3640", 900), V("R\u1EA1p phim mini", "#1f2430", 0, 2, "#e8c25a")] },
+  lamp: { n: "\u0110\xE8n c\xE2y", w: 0.8, v: [V("\u0110\xE8n gi\u1EA5y", "#f3e1b0"), V("\u0110\xE8n chao v\u1EA3i", "#e8a76a", 250), V("\u0110\xE8n pha l\xEA", "#f6f0ff", 0, 1, "#e8c25a")] },
+  plant: { n: "Ch\u1EADu c\xE2y", w: 0.9, v: [V("Ch\u1EADu x\u01B0\u01A1ng r\u1ED3ng", "#6f9a52"), V("C\xE2y b\xE0ng Singapore", "#4f8a42", 300), V("Bonsai c\u1ED5 th\u1EE5", "#3f6f3a", 0, 1, "#8a5a3a")] },
+  table: { n: "B\xE0n \u0103n nh\u1ECF", w: 1.7, v: [V("B\xE0n g\u1ED7 th\xF4ng", "#c99a62"), V("B\xE0n tr\xF2n tr\u1EAFng", "#f2ede2", 400), V("B\xE0n \u0111\xE1 c\u1EA9m th\u1EA1ch", "#e8e4dc", 0, 1, "#e8c25a")] },
+  stove: { n: "B\u1EBFp n\u1EA5u", w: 1.4, v: [V("B\u1EBFp c\u1EE7i", "#7a5a48"), V("B\u1EBFp ga inox", "#c8ccd2", 700), V("B\u1EBFp t\u1EEB cao c\u1EA5p", "#2f3640", 0, 1, "#e8c25a")] },
+  fridge: { n: "T\u1EE7 l\u1EA1nh", w: 1, v: [V("T\u1EE7 \u0111\xE1 nh\u1ECF", "#e6efe8"), V("T\u1EE7 l\u1EA1nh hai c\u1EEDa", "#cfd6de", 800), V("T\u1EE7 l\u1EA1nh pastel", "#f2c6c8", 0, 1)] },
+  bed: { n: "Gi\u01B0\u1EDDng", w: 2.4, v: [V("Chi\u1EBFu tr\u1EA3i s\xE0n", "#d9c29a", 0, 0, "#e9e3d4"), V("Gi\u01B0\u1EDDng g\u1ED7 ch\u0103n hoa", "#a8704a", 800, 0, "#f2b8c4"), V("Gi\u01B0\u1EDDng c\xF4ng ch\xFAa c\xF3 r\xE8m", "#f6e6ee", 0, 2, "#d86f9a")] },
+  wardrobe: { n: "T\u1EE7 qu\u1EA7n \xE1o", w: 1.2, v: [V("M\xF3c treo \u0111\u1ED3", "#a8704a"), V("T\u1EE7 g\u1ED7 hai c\xE1nh", "#8a5a3a", 600), V("T\u1EE7 g\u01B0\u01A1ng tr\u1EAFng", "#f4f1ea", 0, 1, "#e8c25a")] },
+  sink: { n: "B\u1ED3n r\u1EEDa", w: 1, v: [V("Ch\u1EADu thau", "#c8ccd2"), V("Lavabo s\u1EE9", "#f4f6f8", 400), V("Lavabo \u0111\xE1 c\xF3 g\u01B0\u01A1ng", "#e8e4dc", 0, 1, "#e8c25a")] },
+  tub: { n: "B\u1ED3n t\u1EAFm", w: 2, v: [V("Th\xF9ng g\u1ED7", "#a8704a"), V("B\u1ED3n t\u1EAFm s\u1EE9", "#f4f6f8", 900), V("B\u1ED3n ch\xE2n v\xE0ng", "#ffffff", 0, 2, "#e8c25a")] },
+  desk: { n: "B\xE0n h\u1ECDc", w: 1.6, v: [V("B\xE0n x\u1EBFp", "#c99a62"), V("B\xE0n h\u1ECDc c\xF3 k\u1EC7", "#8fb0c8", 500), V("B\xE0n l\xE0m vi\u1EC7c g\u1ED7 \xF3c ch\xF3", "#6a4232", 0, 1, "#e8c25a")] },
+  bunk: { n: "Gi\u01B0\u1EDDng tr\u1EBB em", w: 2, v: [V("N\u1EC7m nh\u1ECF", "#9fc0d8"), V("Gi\u01B0\u1EDDng t\u1EA7ng", "#e8a76a", 900), V("Gi\u01B0\u1EDDng l\xE2u \u0111\xE0i", "#c8a6e8", 0, 2, "#f2c46a")] },
+  toys: { n: "\u0110\u1ED3 ch\u01A1i", w: 1.1, v: [V("Th\xF9ng \u0111\u1ED3 ch\u01A1i", "#e8823e"), V("Ng\u1EF1a g\u1ED7", "#c99a62", 350), V("Nh\xE0 b\xFAp b\xEA", "#f2b8c4", 0, 1)] },
+  car: { n: "Xe", w: 3.2, v: [V("Xe \u0111\u1EA1p", "#3f8a6a"), V("Xe m\xE1y", "#c9483a", 1500), V("\xD4 t\xF4 mui tr\u1EA7n", "#e8c25a", 0, 3, "#3b2618")] },
+  shelf: { n: "K\u1EC7 d\u1EE5ng c\u1EE5", w: 1.4, v: [V("K\u1EC7 g\u1ED7", "#a8704a"), V("K\u1EC7 s\u1EAFt", "#8f9ca6", 400), V("T\u1EE7 \u0111\u1ED3 ngh\u1EC1", "#c9483a", 0, 1)] },
+  piano: { n: "Nh\u1EA1c c\u1EE5", w: 2, v: [V("\u0110\xE0n guitar", "#c99a62"), V("\u0110\xE0n piano \u0111\u1EE9ng", "#3b2618", 2500), V("\u0110\u1EA1i d\u01B0\u01A1ng c\u1EA7m tr\u1EAFng", "#ffffff", 0, 3, "#e8c25a")] },
+  dtable: { n: "B\xE0n ti\u1EC7c", w: 3.4, v: [V("B\xE0n g\u1ED7 d\xE0i", "#a8704a"), V("B\xE0n k\xEDnh 6 gh\u1EBF", "#cfe6ec", 1200), V("B\xE0n ti\u1EC7c n\u1EBFn v\xE0ng", "#f2ede2", 0, 2, "#e8c25a")] },
+  bookshelf: { n: "Gi\xE1 s\xE1ch", w: 1.6, v: [V("Th\xF9ng s\xE1ch", "#c99a62"), V("Gi\xE1 s\xE1ch cao", "#8a5a3a", 700), V("T\u1EE7 s\xE1ch c\u1ED5 \u0111i\u1EC3n", "#5a3a2a", 0, 2, "#e8c25a")] }
+};
+var DECO = {
+  wall: { n: "Gi\u1EA5y d\xE1n t\u01B0\u1EDDng", v: [V("V\xF4i tr\u1EAFng ng\xE0", "#f3e8d4"), V("K\u1EBB s\u1ECDc b\u1EA1c h\xE0", "#cfe8dc", 300, 0, "#b4d8c6"), V("Ch\u1EA5m bi h\u1ED3ng", "#f6dbe0", 300, 0, "#eab6c2"), V("Hoa nh\xED v\xE0ng", "#f6ecc4", 500, 0, "#e8b84a"), V("G\u1ED7 \u1ED1p \u1EA5m", "#d8b48a", 800, 0, "#b88a5a"), V("L\u1EE5a xanh ho\u1EA1 ti\u1EBFt v\xE0ng", "#2f4f6a", 0, 1, "#e8c25a")] },
+  floor: { n: "S\xE0n nh\xE0", v: [V("S\xE0n xi m\u0103ng", "#c8bfae"), V("S\xE0n g\u1ED7 s\xE1ng", "#d9b07a", 400, 0, "#c4965e"), V("G\u1EA1ch b\xF4ng", "#e8dcc4", 600, 0, "#c9483a"), V("Th\u1EA3m xanh r\xEAu", "#7a9a6a", 700, 0, "#6a8a5a"), V("\u0110\xE1 c\u1EA9m th\u1EA1ch", "#f2efe8", 0, 1, "#d8d0c4")] },
+  win: { n: "C\u1EEDa s\u1ED5", v: [V("\xD4 vu\xF4ng nh\u1ECF", "#fbf1dc"), V("C\u1EEDa v\xF2m", "#fbf1dc", 500), V("C\u1EEDa k\xEDnh l\u1EDBn", "#ffffff", 0, 1)] },
+  curtain: { n: "R\xE8m c\u1EEDa", v: [V("Kh\xF4ng r\xE8m", null), V("R\xE8m v\u1EA3i kem", "#efe0c0", 150), V("R\xE8m h\u1ED3ng", "#eab6c2", 250), V("R\xE8m xanh l\xE1", "#9cc49a", 250), V("R\xE8m nhung \u0111\u1ECF tua v\xE0ng", "#9a3040", 0, 1, "#e8c25a")] }
+};
+var CSS = `
+#interior { position: fixed; inset: 0; z-index: 40; display: none; background: rgba(48,34,24,.55); }
+#interior.on { display: flex; flex-direction: column; }
+#interior .ihead { display: flex; align-items: center; gap: 10px; padding: 10px 14px 6px; color: #fbf3e2; }
+#interior .ihead h2 { margin: 0; font-size: 22px; flex: 1; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+#interior .ihead button { background: #fbf3e2; border: 2px solid #5a3a28; border-radius: 12px; padding: 4px 12px; font-weight: 800; }
+#interior canvas { flex: 1; min-height: 0; width: 100%; cursor: pointer; touch-action: none; }
+#interior .ipanel { background: #fbf3e2; border-top: 2px solid #5a3a28; padding: 8px 10px 10px; max-height: 42vh; overflow: auto; }
+#interior .itabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+#interior .itabs button { border: 2px solid #5a3a28; border-radius: 99px; background: #fff; padding: 2px 10px; font-weight: 700; font-size: 14px; }
+#interior .itabs button.on { background: #e8823e; color: #fff; }
+#interior .ilist { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+#interior .ilist button { border: 2px solid #5a3a28; border-radius: 12px; background: #fff; padding: 6px 8px; text-align: left; font-size: 14px; line-height: 1.2; }
+#interior .ilist button.on { background: #e9f4dc; border-color: #4f8a42; }
+#interior .ilist button i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid #5a3a28; vertical-align: -2px; margin-right: 5px; }
+#interior .ilist small { color: #7a5a44; }
+#interior .ihint { font-size: 13px; color: #7a5a44; margin: 2px 0 6px; }
+`;
+function createInterior(api) {
+  const { S: S2 } = api;
+  const st = document.createElement("style");
+  st.textContent = CSS;
+  document.head.appendChild(st);
+  const root = document.createElement("div");
+  root.id = "interior";
+  root.innerHTML = '<div class="ihead"><h2></h2><button data-x="1">\u2715 Ra ngo\xE0i</button></div><canvas></canvas><div class="ipanel"></div>';
+  document.body.appendChild(root);
+  const cv = root.querySelector("canvas"), g = cv.getContext("2d"), panel = root.querySelector(".ipanel");
+  let tab = "room", pick2 = null, hits = [], raf = 0;
+  const H0 = () => S2.home;
+  const choice = (k) => H0().f[k] || 0;
+  const owned = (k, i) => i === 0 || !!H0().own[k + ":" + i];
+  const look = (k) => (FURN[k] || DECO[k]).v[choice(k)];
+  const rr = (x, y, w, h, r = 4) => {
+    g.beginPath();
+    g.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2));
+  };
+  const fillR = (c, x, y, w, h, r) => {
+    g.fillStyle = c;
+    rr(x, y, w, h, r);
+    g.fill();
+  };
+  const line = (c, w) => {
+    g.strokeStyle = c;
+    g.lineWidth = w;
+    g.stroke();
+  };
+  const shade2 = (hex, k) => {
+    if (!hex) return hex;
+    const n = parseInt(hex.slice(1), 16), f = (v) => Math.max(0, Math.min(255, Math.round(v + (k > 0 ? (255 - v) * k : v * k))));
+    return "#" + [f(n >> 16), f(n >> 8 & 255), f(n & 255)].map((v) => v.toString(16).padStart(2, "0")).join("");
+  };
+  const ell = (c, x, y, rx, ry) => {
+    g.fillStyle = c;
+    g.beginPath();
+    g.ellipse(x, y, rx, ry, 0, 0, 7);
+    g.fill();
+  };
+  const INK = "#4a3020";
+  const DRAW = {
+    sofa(x, y, u, v, L) {
+      const w = 2.3 * u;
+      if (v === 0) {
+        fillR(L.c, x, y - 0.5 * u, w, 0.18 * u, 2);
+        fillR(shade2(L.c, -0.2), x, y - 1.1 * u, w, 0.15 * u, 2);
+        fillR(shade2(L.c, -0.3), x + 0.1 * u, y - 0.5 * u, 0.12 * u, 0.5 * u, 1);
+        fillR(shade2(L.c, -0.3), x + w - 0.22 * u, y - 0.5 * u, 0.12 * u, 0.5 * u, 1);
+        for (const k of [0.35, 0.65]) fillR(shade2(L.c, -0.3), x + w * k, y - 1.1 * u, 0.1 * u, 0.6 * u, 1);
+        return;
+      }
+      fillR(shade2(L.c, -0.15), x, y - 1.25 * u, w, 0.8 * u, 0.25 * u);
+      fillR(L.c, x, y - 0.75 * u, w, 0.55 * u, 0.15 * u);
+      fillR(shade2(L.c, -0.1), x - 0.1 * u, y - 0.95 * u, 0.35 * u, 0.85 * u, 0.15 * u);
+      fillR(shade2(L.c, -0.1), x + w - 0.25 * u, y - 0.95 * u, 0.35 * u, 0.85 * u, 0.15 * u);
+      for (const k of [0.3, 0.7]) fillR(L.c2 || shade2(L.c, 0.3), x + w * k - 0.3 * u, y - 1.15 * u, 0.6 * u, 0.42 * u, 0.12 * u);
+      if (v === 2) {
+        g.strokeStyle = L.c2;
+        g.lineWidth = 2;
+        rr(x, y - 1.25 * u, w, 1.05 * u, 0.2 * u);
+        g.stroke();
+        for (const k of [0.05, 0.95]) ell(L.c2, x + w * k, y - 0.04 * u, 0.06 * u, 0.06 * u);
+      } else {
+        fillR(INK, x + 0.1 * u, y - 0.2 * u, 0.08 * u, 0.2 * u, 1);
+        fillR(INK, x + w - 0.18 * u, y - 0.2 * u, 0.08 * u, 0.2 * u, 1);
+      }
+    },
+    tv(x, y, u, v, L) {
+      const w = 1.8 * u;
+      fillR("#8a5a3a", x, y - 0.6 * u, w, 0.6 * u, 3);
+      fillR(shade2("#8a5a3a", -0.25), x + 0.15 * u, y - 0.45 * u, w / 2 - 0.25 * u, 0.3 * u, 2);
+      if (v === 0) {
+        fillR(L.c, x + 0.4 * u, y - 1.2 * u, 1 * u, 0.6 * u, 6);
+        ell("#d9c29a", x + 0.7 * u, y - 0.9 * u, 0.18 * u, 0.18 * u);
+        fillR("#3b2618", x + 1 * u, y - 1.05 * u, 0.3 * u, 0.3 * u, 2);
+        return;
+      }
+      const big = v === 2 ? 1.25 : 1;
+      fillR(L.c, x + w / 2 - 0.8 * big * u, y - (0.75 + 1 * big) * u, 1.6 * big * u, 1 * big * u, 4);
+      fillR(api.night() > 0.5 ? "#6a9ad8" : "#4a6a8a", x + w / 2 - 0.72 * big * u, y - (0.68 + 1 * big) * u, 1.44 * big * u, 0.86 * big * u, 2);
+      if (v === 2) {
+        fillR(L.c2, x - 0.2 * u, y - 1.5 * u, 0.25 * u, 1.5 * u, 3);
+        fillR(L.c2, x + w - 0.05 * u, y - 1.5 * u, 0.25 * u, 1.5 * u, 3);
+      }
+    },
+    lamp(x, y, u, v, L) {
+      const cx = x + 0.4 * u, glow = api.night();
+      fillR(INK, cx - 0.04 * u, y - 1.6 * u, 0.08 * u, 1.6 * u, 1);
+      ell(INK, cx, y - 0.03 * u, 0.25 * u, 0.06 * u);
+      if (glow > 0.3) {
+        const gr = g.createRadialGradient(cx, y - 1.7 * u, 2, cx, y - 1.7 * u, 1.6 * u);
+        gr.addColorStop(0, `rgba(255,220,140,${0.5 * glow})`);
+        gr.addColorStop(1, "rgba(255,220,140,0)");
+        g.fillStyle = gr;
+        g.fillRect(cx - 1.6 * u, y - 3.3 * u, 3.2 * u, 3.2 * u);
+      }
+      if (v === 0) {
+        fillR(L.c, cx - 0.25 * u, y - 2.05 * u, 0.5 * u, 0.55 * u, 0.25 * u);
+        g.strokeStyle = shade2(L.c, -0.3);
+        g.lineWidth = 1;
+        for (let k = 1; k < 4; k++) {
+          g.beginPath();
+          g.moveTo(cx - 0.25 * u, y - 2.05 * u + k * 0.14 * u);
+          g.lineTo(cx + 0.25 * u, y - 2.05 * u + k * 0.14 * u);
+          g.stroke();
+        }
+      } else if (v === 1) {
+        g.fillStyle = L.c;
+        g.beginPath();
+        g.moveTo(cx - 0.2 * u, y - 2.1 * u);
+        g.lineTo(cx + 0.2 * u, y - 2.1 * u);
+        g.lineTo(cx + 0.38 * u, y - 1.6 * u);
+        g.lineTo(cx - 0.38 * u, y - 1.6 * u);
+        g.fill();
+      } else {
+        for (let k = -2; k <= 2; k++) {
+          fillR(L.c2, cx + k * 0.12 * u - 0.02 * u, y - 2.1 * u, 0.04 * u, 0.4 * u, 1);
+          ell("#eaf4ff", cx + k * 0.12 * u, y - 1.66 * u, 0.06 * u, 0.09 * u);
+        }
+        ell(L.c2, cx, y - 2.12 * u, 0.36 * u, 0.06 * u);
+      }
+    },
+    plant(x, y, u, v, L) {
+      const cx = x + 0.45 * u;
+      fillR(v === 2 ? "#3f5f7a" : "#c9734a", cx - 0.3 * u, y - 0.55 * u, 0.6 * u, 0.55 * u, 4);
+      if (v === 0) {
+        fillR(L.c, cx - 0.12 * u, y - 1.3 * u, 0.24 * u, 0.8 * u, 0.12 * u);
+        fillR(L.c, cx - 0.4 * u, y - 1.05 * u, 0.2 * u, 0.4 * u, 0.1 * u);
+        fillR(L.c, cx + 0.2 * u, y - 1.15 * u, 0.2 * u, 0.4 * u, 0.1 * u);
+        ell("#e86f8a", cx, y - 1.32 * u, 0.08 * u, 0.06 * u);
+      } else if (v === 1) {
+        fillR("#6a4a32", cx - 0.04 * u, y - 1.6 * u, 0.08 * u, 1.1 * u, 1);
+        for (const [dx, dy] of [[-0.3, 1.5], [0.3, 1.6], [0, 1.9], [-0.25, 1.15], [0.28, 1.2]]) ell(L.c, cx + dx * u, y - dy * u, 0.26 * u, 0.16 * u);
+      } else {
+        g.strokeStyle = L.c2;
+        g.lineWidth = 0.12 * u;
+        g.beginPath();
+        g.moveTo(cx, y - 0.55 * u);
+        g.quadraticCurveTo(cx + 0.4 * u, y - 1 * u, cx - 0.1 * u, y - 1.4 * u);
+        g.stroke();
+        for (const [dx, dy, r] of [[-0.35, 1.25, 0.3], [0.3, 1.5, 0.34], [-0.05, 1.75, 0.3]]) ell(L.c, cx + dx * u, y - dy * u, r * u, r * 0.55 * u);
+      }
+    },
+    table(x, y, u, v, L) {
+      const w = 1.7 * u;
+      fillR(L.c, x, y - 1 * u, w, 0.14 * u, 2);
+      fillR(shade2(L.c, -0.25), x + 0.12 * u, y - 0.9 * u, 0.1 * u, 0.9 * u, 1);
+      fillR(shade2(L.c, -0.25), x + w - 0.22 * u, y - 0.9 * u, 0.1 * u, 0.9 * u, 1);
+      if (v === 2) {
+        fillR(L.c2, x, y - 0.88 * u, w, 0.04 * u, 1);
+        fillR("#f6f0e0", x + w / 2 - 0.05 * u, y - 1.45 * u, 0.1 * u, 0.45 * u, 1);
+        ell("#f2c46a", x + w / 2, y - 1.5 * u, 0.05 * u, 0.08 * u);
+      } else {
+        ell("#f4f1ea", x + w * 0.3, y - 1.05 * u, 0.2 * u, 0.05 * u);
+        ell("#e86f4a", x + w * 0.7, y - 1.12 * u, 0.13 * u, 0.1 * u);
+      }
+    },
+    stove(x, y, u, v, L) {
+      const w = 1.4 * u;
+      if (v === 0) {
+        fillR(L.c, x, y - 1 * u, w, 1 * u, 3);
+        fillR("#3b2618", x + 0.3 * u, y - 0.6 * u, 0.8 * u, 0.45 * u, 0.2 * u);
+        ell("#f28a3a", x + 0.7 * u, y - 0.3 * u, 0.25 * u, 0.12 * u);
+        fillR("#5a4a42", x + 0.95 * u, y - 2.2 * u, 0.25 * u, 1.2 * u, 1);
+        fillR("#3b3b3b", x + 0.25 * u, y - 1.25 * u, 0.55 * u, 0.25 * u, 3);
+        return;
+      }
+      fillR(L.c, x, y - 1 * u, w, 1 * u, 3);
+      fillR(shade2(L.c, -0.2), x + 0.12 * u, y - 0.75 * u, w - 0.24 * u, 0.55 * u, 3);
+      fillR(v === 2 ? "#1a1d24" : "#8a8f96", x, y - 1.05 * u, w, 0.08 * u, 2);
+      ell(v === 2 ? "#e8523a" : "#3b3b3b", x + 0.4 * u, y - 1.08 * u, 0.2 * u, 0.04 * u);
+      ell(v === 2 ? "#e8523a" : "#3b3b3b", x + 1 * u, y - 1.08 * u, 0.2 * u, 0.04 * u);
+      fillR("#c8ccd2", x + 0.1 * u, y - 2.4 * u, w - 0.2 * u, 0.35 * u, 3);
+      if (v === 2) fillR(L.c2, x + 0.1 * u, y - 2.08 * u, w - 0.2 * u, 0.04 * u, 1);
+    },
+    fridge(x, y, u, v, L) {
+      const w = 1 * u, h = (v === 0 ? 1.4 : 2.3) * u;
+      fillR(L.c, x, y - h, w, h, 6);
+      line(shade2(L.c, -0.3), 1.5);
+      g.beginPath();
+      g.moveTo(x, y - h * 0.62);
+      g.lineTo(x + w, y - h * 0.62);
+      g.stroke();
+      fillR("#8f9ca6", x + w - 0.2 * u, y - h * 0.9, 0.06 * u, 0.3 * u, 1);
+      fillR("#8f9ca6", x + w - 0.2 * u, y - h * 0.5, 0.06 * u, 0.3 * u, 1);
+      if (v === 1) line(shade2(L.c, -0.3), 1.5), g.beginPath(), g.moveTo(x + w / 2, y - h * 0.62), g.lineTo(x + w / 2, y), g.stroke();
+      if (v === 2) for (const [dx, dy, c] of [[0.3, 0.8, "#e86f8a"], [0.5, 0.75, "#6fbf9a"], [0.4, 0.3, "#f2c46a"]]) ell(c, x + dx * u, y - h * dy, 0.07 * u, 0.07 * u);
+    },
+    bed(x, y, u, v, L) {
+      const w = 2.4 * u;
+      if (v === 0) {
+        fillR(L.c, x, y - 0.22 * u, w, 0.22 * u, 3);
+        fillR(L.c2, x + 0.1 * u, y - 0.4 * u, 0.7 * u, 0.22 * u, 0.1 * u);
+        fillR("#8fb0c8", x + 0.8 * u, y - 0.34 * u, w - 0.9 * u, 0.14 * u, 0.06 * u);
+        return;
+      }
+      fillR(shade2(L.c, -0.15), x, y - 1.4 * u, 0.22 * u, 1.4 * u, 4);
+      fillR(shade2(L.c, -0.15), x + w - 0.16 * u, y - 0.9 * u, 0.16 * u, 0.9 * u, 3);
+      fillR(L.c, x + 0.1 * u, y - 0.75 * u, w - 0.2 * u, 0.4 * u, 3);
+      fillR("#fbf6ea", x + 0.3 * u, y - 0.98 * u, 0.6 * u, 0.25 * u, 0.12 * u);
+      fillR(L.c2, x + 0.85 * u, y - 0.92 * u, w - 1 * u, 0.26 * u, 0.1 * u);
+      for (let k = 0; k < 4; k++) ell(shade2(L.c2, 0.3), x + (1.1 + k * 0.32) * u, y - 0.8 * u, 0.06 * u, 0.06 * u);
+      if (v === 2) {
+        g.fillStyle = "rgba(216,111,154,.35)";
+        g.beginPath();
+        g.moveTo(x + w / 2, y - 2.7 * u);
+        g.quadraticCurveTo(x - 0.3 * u, y - 1.6 * u, x + 0.1 * u, y - 0.7 * u);
+        g.lineTo(x + w - 0.1 * u, y - 0.7 * u);
+        g.quadraticCurveTo(x + w + 0.3 * u, y - 1.6 * u, x + w / 2, y - 2.7 * u);
+        g.fill();
+        ell("#e8c25a", x + w / 2, y - 2.72 * u, 0.12 * u, 0.12 * u);
+      }
+    },
+    wardrobe(x, y, u, v, L) {
+      const w = 1.2 * u;
+      if (v === 0) {
+        fillR(INK, x + 0.1 * u, y - 2 * u, w - 0.2 * u, 0.06 * u, 1);
+        fillR(INK, x + 0.1 * u, y - 2 * u, 0.06 * u, 2 * u, 1);
+        fillR(INK, x + w - 0.16 * u, y - 2 * u, 0.06 * u, 2 * u, 1);
+        for (const [dx, c] of [[0.25, "#e86f8a"], [0.55, "#6f9ad8"], [0.8, "#f2c46a"]]) fillR(c, x + dx * u - 0.12 * u, y - 1.9 * u, 0.24 * u, 0.7 * u, 3);
+        return;
+      }
+      fillR(L.c, x, y - 2.3 * u, w, 2.3 * u, 4);
+      line(shade2(L.c, -0.35), 1.5);
+      g.beginPath();
+      g.moveTo(x + w / 2, y - 2.2 * u);
+      g.lineTo(x + w / 2, y - 0.1 * u);
+      g.stroke();
+      if (v === 2) {
+        fillR("#cfe2ea", x + 0.1 * u, y - 2.15 * u, w / 2 - 0.15 * u, 1.9 * u, 3);
+        fillR(L.c2, x - 0.05 * u, y - 2.4 * u, w + 0.1 * u, 0.12 * u, 2);
+      }
+      ell("#e8c25a", x + w / 2 - 0.1 * u, y - 1.2 * u, 0.04 * u, 0.04 * u);
+      ell("#e8c25a", x + w / 2 + 0.1 * u, y - 1.2 * u, 0.04 * u, 0.04 * u);
+    },
+    sink(x, y, u, v, L) {
+      const w = 1 * u;
+      if (v === 0) {
+        fillR("#a8704a", x + 0.1 * u, y - 0.8 * u, w - 0.2 * u, 0.8 * u, 2);
+        ell(L.c, x + w / 2, y - 0.85 * u, 0.45 * u, 0.12 * u);
+        return;
+      }
+      fillR(L.c, x, y - 1 * u, w, 0.25 * u, 6);
+      fillR(shade2(L.c, -0.1), x + 0.35 * u, y - 0.8 * u, 0.3 * u, 0.8 * u, 2);
+      fillR("#8f9ca6", x + w / 2 - 0.03 * u, y - 1.25 * u, 0.06 * u, 0.25 * u, 1);
+      if (v === 2) {
+        fillR(L.c2, x + 0.1 * u, y - 2.3 * u, w - 0.2 * u, 1 * u, 0.4 * u);
+        fillR("#d8ecf4", x + 0.16 * u, y - 2.24 * u, w - 0.32 * u, 0.88 * u, 0.35 * u);
+      }
+    },
+    tub(x, y, u, v, L) {
+      const w = 2 * u;
+      if (v === 0) {
+        fillR(L.c, x + 0.2 * u, y - 0.9 * u, w - 0.4 * u, 0.9 * u, 6);
+        for (const k of [0.3, 0.6]) fillR("#6a4a32", x + 0.2 * u, y - 0.9 * u * k - 0.05 * u, w - 0.4 * u, 0.08 * u, 1);
+        ell("#bfe2ee", x + w / 2, y - 0.92 * u, w / 2 - 0.25 * u, 0.08 * u);
+        return;
+      }
+      fillR(L.c, x, y - 0.95 * u, w, 0.75 * u, 0.3 * u);
+      ell("#bfe2ee", x + w / 2, y - 0.92 * u, w / 2 - 0.15 * u, 0.07 * u);
+      for (const k of [0.3, 0.5, 0.7]) ell("#ffffff", x + w * k, y - 1.05 * u, 0.12 * u, 0.1 * u);
+      const ft = v === 2 ? L.c2 : "#c8ccd2";
+      ell(ft, x + 0.25 * u, y - 0.1 * u, 0.1 * u, 0.1 * u);
+      ell(ft, x + w - 0.25 * u, y - 0.1 * u, 0.1 * u, 0.1 * u);
+      fillR("#8f9ca6", x + w - 0.3 * u, y - 1.5 * u, 0.06 * u, 0.55 * u, 1);
+    },
+    desk(x, y, u, v, L) {
+      const w = 1.6 * u;
+      fillR(L.c, x, y - 1 * u, w, 0.12 * u, 2);
+      fillR(shade2(L.c, -0.25), x + 0.05 * u, y - 0.9 * u, 0.1 * u, 0.9 * u, 1);
+      fillR(shade2(L.c, -0.15), x + w - 0.55 * u, y - 0.9 * u, 0.5 * u, 0.9 * u, 2);
+      if (v >= 1) {
+        fillR(shade2(L.c, -0.1), x + 0.1 * u, y - 2.2 * u, w - 0.2 * u, 0.08 * u, 1);
+        for (let k = 0; k < 5; k++) fillR(["#c9483a", "#3f7f8a", "#f2c46a", "#6f9a52", "#7a5a8f"][k], x + (0.2 + k * 0.2) * u, y - 2.55 * u, 0.14 * u, 0.35 * u, 1);
+      }
+      if (v === 2) {
+        fillR("#2f3640", x + 0.3 * u, y - 1.55 * u, 0.6 * u, 0.42 * u, 2);
+        fillR(L.c2, x + 0.58 * u, y - 1.13 * u, 0.06 * u, 0.12 * u, 1);
+      } else ell("#f2c46a", x + 0.4 * u, y - 1.12 * u, 0.12 * u, 0.06 * u);
+    },
+    bunk(x, y, u, v, L) {
+      const w = 2 * u;
+      if (v === 0) {
+        fillR(L.c, x, y - 0.3 * u, w, 0.3 * u, 6);
+        fillR("#fbf6ea", x + 0.1 * u, y - 0.5 * u, 0.5 * u, 0.2 * u, 0.1 * u);
+        ell("#c99a62", x + 1.4 * u, y - 0.48 * u, 0.2 * u, 0.18 * u);
+        return;
+      }
+      fillR(L.c, x, y - 2.4 * u, 0.15 * u, 2.4 * u, 3);
+      fillR(L.c, x + w - 0.15 * u, y - 2.4 * u, 0.15 * u, 2.4 * u, 3);
+      for (const yy of [0.5, 1.7]) {
+        fillR(shade2(L.c, -0.2), x, y - yy * u, w, 0.2 * u, 2);
+        fillR(["#9fc0d8", "#f2b8c4"][yy > 1 ? 1 : 0], x + 0.15 * u, y - (yy + 0.2) * u, w - 0.3 * u, 0.2 * u, 0.08 * u);
+      }
+      if (v === 2) {
+        g.fillStyle = L.c;
+        for (const k of [0, 1]) {
+          g.beginPath();
+          g.moveTo(x + k * (w - 0.15 * u) - 0.05 * u, y - 2.4 * u);
+          g.lineTo(x + k * (w - 0.15 * u) + 0.075 * u, y - 2.8 * u);
+          g.lineTo(x + k * (w - 0.15 * u) + 0.2 * u, y - 2.4 * u);
+          g.fill();
+        }
+        fillR(L.c2, x + w / 2 - 0.25 * u, y - 2.6 * u, 0.5 * u, 0.25 * u, 2);
+      }
+    },
+    toys(x, y, u, v, L) {
+      const cx = x + 0.55 * u;
+      if (v === 0) {
+        fillR(L.c, x + 0.1 * u, y - 0.6 * u, 0.9 * u, 0.6 * u, 3);
+        ell("#6f9ad8", cx - 0.2 * u, y - 0.7 * u, 0.15 * u, 0.15 * u);
+        fillR("#f2c46a", cx + 0.05 * u, y - 0.85 * u, 0.25 * u, 0.25 * u, 2);
+        return;
+      }
+      if (v === 1) {
+        g.strokeStyle = shade2(L.c, -0.3);
+        g.lineWidth = 0.08 * u;
+        g.beginPath();
+        g.arc(cx, y - 0.05 * u, 0.5 * u, Math.PI * 1.1, Math.PI * 1.9);
+        g.stroke();
+        fillR(L.c, cx - 0.35 * u, y - 1 * u, 0.7 * u, 0.35 * u, 0.15 * u);
+        ell(L.c, cx + 0.4 * u, y - 1.2 * u, 0.15 * u, 0.2 * u);
+        fillR(shade2(L.c, -0.3), cx - 0.3 * u, y - 0.7 * u, 0.06 * u, 0.55 * u, 1);
+        fillR(shade2(L.c, -0.3), cx + 0.25 * u, y - 0.7 * u, 0.06 * u, 0.55 * u, 1);
+        return;
+      }
+      fillR(L.c, x + 0.05 * u, y - 1.2 * u, 1 * u, 1.2 * u, 2);
+      g.fillStyle = "#c9483a";
+      g.beginPath();
+      g.moveTo(x, y - 1.2 * u);
+      g.lineTo(cx, y - 1.7 * u);
+      g.lineTo(x + 1.1 * u, y - 1.2 * u);
+      g.fill();
+      for (const [dx, dy] of [[0.25, 0.85], [0.6, 0.85], [0.25, 0.4], [0.6, 0.4]]) fillR("#fff3c4", x + dx * u, y - dy * u, 0.22 * u, 0.22 * u, 1);
+    },
+    car(x, y, u, v, L) {
+      const w = 3.2 * u;
+      if (v === 0) {
+        g.strokeStyle = INK;
+        g.lineWidth = 0.07 * u;
+        for (const k of [0.25, 0.75]) {
+          g.beginPath();
+          g.arc(x + w * k, y - 0.4 * u, 0.38 * u, 0, 7);
+          g.stroke();
+        }
+        g.strokeStyle = L.c;
+        g.lineWidth = 0.1 * u;
+        g.beginPath();
+        g.moveTo(x + w * 0.25, y - 0.4 * u);
+        g.lineTo(x + w * 0.45, y - 1 * u);
+        g.lineTo(x + w * 0.7, y - 1 * u);
+        g.lineTo(x + w * 0.75, y - 0.4 * u);
+        g.moveTo(x + w * 0.45, y - 1 * u);
+        g.lineTo(x + w * 0.5, y - 0.4 * u);
+        g.lineTo(x + w * 0.7, y - 1 * u);
+        g.stroke();
+        return;
+      }
+      if (v === 1) {
+        ell(INK, x + w * 0.25, y - 0.35 * u, 0.33 * u, 0.33 * u);
+        ell(INK, x + w * 0.72, y - 0.35 * u, 0.33 * u, 0.33 * u);
+        fillR(L.c, x + w * 0.25, y - 0.95 * u, w * 0.5, 0.45 * u, 0.2 * u);
+        fillR(INK, x + w * 0.35, y - 1.12 * u, w * 0.25, 0.14 * u, 0.06 * u);
+        fillR("#8f9ca6", x + w * 0.68, y - 1.4 * u, 0.08 * u, 0.5 * u, 1);
+        return;
+      }
+      fillR(L.c, x, y - 1 * u, w, 0.6 * u, 0.25 * u);
+      g.fillStyle = shade2(L.c, 0.2);
+      g.beginPath();
+      g.moveTo(x + w * 0.3, y - 1 * u);
+      g.lineTo(x + w * 0.4, y - 1.4 * u);
+      g.lineTo(x + w * 0.45, y - 1 * u);
+      g.fill();
+      ell(INK, x + w * 0.22, y - 0.35 * u, 0.35 * u, 0.35 * u);
+      ell(INK, x + w * 0.78, y - 0.35 * u, 0.35 * u, 0.35 * u);
+      ell("#c8ccd2", x + w * 0.22, y - 0.35 * u, 0.15 * u, 0.15 * u);
+      ell("#c8ccd2", x + w * 0.78, y - 0.35 * u, 0.15 * u, 0.15 * u);
+      ell("#fff3c4", x + w - 0.1 * u, y - 0.8 * u, 0.08 * u, 0.08 * u);
+    },
+    shelf(x, y, u, v, L) {
+      const w = 1.4 * u;
+      fillR(L.c, x, y - 2 * u, 0.1 * u, 2 * u, 1);
+      fillR(L.c, x + w - 0.1 * u, y - 2 * u, 0.1 * u, 2 * u, 1);
+      for (const k of [0.1, 0.8, 1.5]) fillR(shade2(L.c, -0.15), x, y - k * u - 0.1 * u, w, 0.1 * u, 1);
+      for (const [dx, dy, c] of [[0.2, 0.2, "#c9483a"], [0.7, 0.2, "#3f7f8a"], [0.3, 0.9, "#f2c46a"], [0.8, 0.9, "#6f9a52"], [0.5, 1.6, "#8f9ca6"]]) fillR(c, x + dx * u, y - (dy + 0.4) * u, 0.35 * u, 0.4 * u, 2);
+    },
+    piano(x, y, u, v, L) {
+      const w = 2 * u;
+      if (v === 0) {
+        g.save();
+        g.translate(x + w / 2, y - 0.9 * u);
+        g.rotate(-0.25);
+        ell(L.c, 0, 0.3 * u, 0.45 * u, 0.4 * u);
+        ell(L.c, 0, -0.25 * u, 0.33 * u, 0.3 * u);
+        ell("#3b2618", 0, 0.1 * u, 0.12 * u, 0.12 * u);
+        fillR("#6a4232", -0.05 * u, -1.3 * u, 0.1 * u, 1 * u, 1);
+        g.restore();
+        return;
+      }
+      if (v === 1) {
+        fillR(L.c, x, y - 1.8 * u, w, 1.8 * u, 4);
+        fillR("#fbf6ea", x + 0.1 * u, y - 1 * u, w - 0.2 * u, 0.2 * u, 1);
+        for (let k = 0; k < 9; k++) fillR(INK, x + (0.2 + k * 0.2) * u, y - 1 * u, 0.06 * u, 0.12 * u, 0);
+        return;
+      }
+      g.fillStyle = L.c;
+      g.beginPath();
+      g.moveTo(x, y - 1 * u);
+      g.lineTo(x + w, y - 1 * u);
+      g.quadraticCurveTo(x + w, y - 1.5 * u, x + w * 0.6, y - 1.5 * u);
+      g.lineTo(x, y - 1.6 * u);
+      g.fill();
+      g.strokeStyle = L.c2;
+      g.lineWidth = 2;
+      g.stroke();
+      g.save();
+      g.translate(x + w * 0.3, y - 1.55 * u);
+      g.rotate(-0.6);
+      fillR(L.c, 0, -0.04 * u, 1.3 * u, 0.08 * u, 2);
+      g.restore();
+      fillR("#fbf6ea", x, y - 1 * u, w * 0.5, 0.14 * u, 1);
+      for (const k of [0.1, 0.9]) fillR(L.c2, x + w * k - 0.05 * u, y - 0.95 * u, 0.1 * u, 0.95 * u, 1);
+    },
+    dtable(x, y, u, v, L) {
+      const w = 3.4 * u;
+      fillR(L.c, x, y - 1 * u, w, 0.14 * u, 2);
+      if (v === 1) {
+        g.fillStyle = "rgba(207,230,236,.6)";
+        g.fillRect(x, y - 0.86 * u, w, 0.04 * u);
+      }
+      for (const k of [0.08, 0.92]) fillR(shade2(L.c, -0.3), x + w * k - 0.05 * u, y - 0.9 * u, 0.1 * u, 0.9 * u, 1);
+      for (const k of [0.15, 0.85]) {
+        fillR("#a8704a", x + w * k - 0.25 * u, y - 0.55 * u, 0.5 * u, 0.08 * u, 1);
+        fillR("#a8704a", x + w * k + (k < 0.5 ? -0.25 : 0.17) * u, y - 1.4 * u, 0.08 * u, 1.4 * u, 1);
+      }
+      ell("#f4f1ea", x + w * 0.35, y - 1.05 * u, 0.25 * u, 0.05 * u);
+      ell("#e8823e", x + w * 0.5, y - 1.16 * u, 0.22 * u, 0.13 * u);
+      ell("#f4f1ea", x + w * 0.65, y - 1.05 * u, 0.25 * u, 0.05 * u);
+      if (v === 2) for (const k of [0.3, 0.7]) {
+        fillR(L.c2, x + w * k - 0.03 * u, y - 1.6 * u, 0.06 * u, 0.6 * u, 1);
+        fillR("#fbf6ea", x + w * k - 0.03 * u, y - 1.8 * u, 0.06 * u, 0.2 * u, 1);
+        ell("#f2c46a", x + w * k, y - 1.86 * u, 0.04 * u, 0.07 * u);
+      }
+    },
+    bookshelf(x, y, u, v, L) {
+      const w = 1.6 * u, h = (v === 0 ? 0.8 : 2.4) * u;
+      fillR(L.c, x, y - h, w, h, 3);
+      const rows = v === 0 ? 1 : 3;
+      for (let r = 0; r < rows; r++) {
+        const yy = y - h + 0.12 * u + r * (h - 0.12 * u) / rows;
+        fillR(shade2(L.c, -0.35), x + 0.08 * u, yy, w - 0.16 * u, (h - 0.12 * u) / rows - 0.1 * u, 1);
+        for (let k = 0; k < 6; k++) fillR(["#c9483a", "#3f7f8a", "#f2c46a", "#6f9a52", "#7a5a8f", "#e8823e"][(k + r) % 6], x + (0.12 + k * 0.22) * u, yy + 0.08 * u, 0.17 * u, (h - 0.12 * u) / rows - 0.2 * u, 1);
+      }
+      if (v === 2) {
+        fillR(L.c2, x - 0.06 * u, y - h - 0.1 * u, w + 0.12 * u, 0.12 * u, 2);
+        fillR(L.c2, x - 0.06 * u, y - 0.12 * u, w + 0.12 * u, 0.12 * u, 2);
+      }
+    }
+  };
+  function wallpaper(x, y, w, h) {
+    const L = look("wall"), i = choice("wall");
+    g.fillStyle = L.c;
+    g.fillRect(x, y, w, h);
+    g.save();
+    g.beginPath();
+    g.rect(x, y, w, h);
+    g.clip();
+    g.fillStyle = L.c2 || L.c;
+    if (i === 1) for (let k = x; k < x + w; k += 18) g.fillRect(k, y, 7, h);
+    else if (i === 2) for (let yy = y + 8; yy < y + h; yy += 16) for (let k = x + yy / 16 % 2 * 8 + 6; k < x + w; k += 16) {
+      g.beginPath();
+      g.arc(k, yy, 2.6, 0, 7);
+      g.fill();
+    }
+    else if (i === 3) for (let yy = y + 10; yy < y + h; yy += 22) for (let k = x + 10 + yy / 22 % 2 * 11; k < x + w; k += 22) for (let p = 0; p < 5; p++) {
+      g.beginPath();
+      g.arc(k + Math.cos(p * 1.26) * 3, yy + Math.sin(p * 1.26) * 3, 2.2, 0, 7);
+      g.fill();
+    }
+    else if (i === 4) for (let k = x; k < x + w; k += 14) g.fillRect(k, y, 1.5, h);
+    else if (i === 5) for (let yy = y + 12; yy < y + h; yy += 24) for (let k = x + 12 + yy / 24 % 2 * 12; k < x + w; k += 24) {
+      g.beginPath();
+      g.moveTo(k, yy - 5);
+      g.lineTo(k + 4, yy);
+      g.lineTo(k, yy + 5);
+      g.lineTo(k - 4, yy);
+      g.fill();
+    }
+    g.restore();
+  }
+  function floorBand(x, y, w, h) {
+    const L = look("floor"), i = choice("floor");
+    g.fillStyle = L.c;
+    g.fillRect(x, y, w, h);
+    g.fillStyle = L.c2 || shade2(L.c, -0.15);
+    if (i === 1) for (let k = x; k < x + w; k += 24) g.fillRect(k, y, 1.5, h);
+    else if (i === 2) for (let k = x; k < x + w; k += 12) {
+      g.fillRect(k + 3, y + 2, 6, 3);
+    }
+    else if (i === 4) for (let k = x; k < x + w; k += 30) g.fillRect(k, y, 1, h);
+    g.fillStyle = "rgba(0,0,0,.12)";
+    g.fillRect(x, y, w, 2);
+  }
+  function windowAt(cx, top, u) {
+    const wi = choice("win"), cu = look("curtain"), night = api.night();
+    const w = (wi === 2 ? 1.9 : 1.1) * u, h = (wi === 2 ? 1.3 : 1.05) * u, x = cx - w / 2;
+    const sky = night > 0.5 ? "#2a3558" : "#bfe0ee";
+    g.fillStyle = "#fbf1dc";
+    rr(x - 4, top - 4, w + 8, h + 8, wi === 1 ? w / 2 : 3);
+    g.fill();
+    g.fillStyle = sky;
+    rr(x, top, w, h, wi === 1 ? w / 2 - 2 : 2);
+    g.fill();
+    if (night > 0.5) {
+      ell("#fff6c8", x + w * 0.7, top + h * 0.3, 4, 4);
+    } else {
+      ell("rgba(255,255,255,.85)", x + w * 0.35, top + h * 0.45, 10, 4);
+    }
+    g.fillStyle = "#fbf1dc";
+    g.fillRect(cx - 1.5, top, 3, h);
+    if (wi !== 1) g.fillRect(x, top + h / 2 - 1.5, w, 3);
+    if (cu.c) {
+      g.fillStyle = cu.c;
+      for (const s of [-1, 1]) {
+        g.beginPath();
+        const ex = cx + s * (w / 2 + 10);
+        g.moveTo(ex, top - 8);
+        g.lineTo(cx + s * (w / 2 - w * 0.12), top - 8);
+        g.quadraticCurveTo(cx + s * w * 0.3, top + h * 0.5, cx + s * (w / 2 + 2), top + h + 10);
+        g.lineTo(ex, top + h + 10);
+        g.fill();
+      }
+      g.fillStyle = cu.c2 || shade2(cu.c, -0.3);
+      g.fillRect(x - 14, top - 10, w + 28, 4);
+      if (cu.c2) for (const s of [-1, 1]) ell(cu.c2, cx + s * (w / 2 + 4), top + h * 0.55, 3, 3);
+    }
+  }
+  function draw() {
+    const dpr = Math.min(2, devicePixelRatio || 1), Wc = cv.clientWidth, Hc = cv.clientHeight;
+    if (cv.width !== Math.round(Wc * dpr) || cv.height !== Math.round(Hc * dpr)) {
+      cv.width = Math.round(Wc * dpr);
+      cv.height = Math.round(Hc * dpr);
+    }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, Wc, Hc);
+    const t = H0().tier, floors = TIER_ROOMS[t], cols = Math.max(...floors.map((f) => f.length));
+    const RW = 6.4, RH = 3.6, roofH = 2.2;
+    const u = Math.min((Wc - 40) / (cols * RW + 0.6), (Hc - 30) / (floors.length * RH + roofH + 1));
+    const houseW = cols * RW * u, x0 = (Wc - houseW) / 2, base = Hc - 14 - 0.5 * u;
+    hits = [];
+    const night = api.night();
+    g.fillStyle = night > 0.5 ? "#3a3f5e" : "#cfe6e2";
+    g.fillRect(0, 0, Wc, Hc);
+    g.fillStyle = "#9ab77a";
+    g.fillRect(0, base, Wc, Hc - base);
+    const top = base - floors.length * RH * u;
+    const OW = 0.22 * u;
+    fillR(api.tiers[t].wall, x0 - OW, top - OW, houseW + OW * 2, base - top + OW, 3);
+    g.fillStyle = api.tiers[t].roof;
+    g.beginPath();
+    if (api.tiers[t].roofKind === "flat") {
+      g.rect(x0 - OW * 2, top - 0.7 * u, houseW + OW * 4, 0.7 * u);
+    } else {
+      g.moveTo(x0 - 0.6 * u, top);
+      g.lineTo(x0 + houseW * 0.18, top - roofH * u);
+      g.lineTo(x0 + houseW * 0.82, top - roofH * u);
+      g.lineTo(x0 + houseW + 0.6 * u, top);
+    }
+    g.fill();
+    floors.forEach((rooms, fi) => {
+      const fy = base - (fi + 1) * RH * u, rw = houseW / rooms.length;
+      rooms.forEach((rk, ri) => {
+        const rx = x0 + ri * rw, R = ROOMS[rk], fh = 0.32 * u;
+        wallpaper(rx, fy, rw, RH * u - fh);
+        floorBand(rx, fy + RH * u - fh, rw, fh);
+        if (rk !== "garage") windowAt(rx + rw * 0.5, fy + 0.45 * u, u);
+        else {
+          fillR("#d9cbb4", rx + rw * 0.15, fy + 0.6 * u, rw * 0.7, RH * u - fh - 0.6 * u, 3);
+          g.fillStyle = "#b8a890";
+          for (let k = 1; k < 6; k++) g.fillRect(rx + rw * 0.15, fy + 0.6 * u + k * (RH * u - fh - 0.6 * u) / 6, rw * 0.7, 2);
+        }
+        const items = R.items, total = items.reduce((s, k) => s + FURN[k].w, 0), gap = (rw / u - total) / (items.length + 1);
+        let cx = rx + gap * u;
+        const fl = fy + RH * u - fh * 0.6;
+        for (const k of items) {
+          const L = look(k), w = FURN[k].w * u;
+          DRAW[k](cx, fl, u, choice(k), L);
+          hits.push({ k, x: cx - 4, y: fl - 2.6 * u, w: w + 8, h: 2.6 * u + 6 });
+          if (pick2 === k) {
+            g.strokeStyle = "#e8823e";
+            g.lineWidth = 3;
+            g.setLineDash([6, 4]);
+            rr(cx - 5, fl - 2.6 * u, w + 10, 2.6 * u + 8, 8);
+            g.stroke();
+            g.setLineDash([]);
+          }
+          cx += w + gap * u;
+        }
+        g.font = `700 ${Math.max(11, 0.36 * u)}px "Baloo 2", sans-serif`;
+        g.fillStyle = "rgba(74,48,32,.75)";
+        g.textAlign = "left";
+        g.fillText(R.n, rx + 8, fy + 0.42 * u);
+        if (ri) {
+          g.fillStyle = api.tiers[t].wall;
+          g.fillRect(rx - OW / 2, fy, OW, RH * u);
+        }
+      });
+      g.fillStyle = shade2(api.tiers[t].wall, -0.2);
+      g.fillRect(x0 - OW, fy - OW / 2, houseW + OW * 2, OW);
+      if (fi > 0) {
+        g.strokeStyle = "rgba(90,58,40,.55)";
+        g.lineWidth = 3;
+        const sx = x0 + houseW - 1.2 * u;
+        for (let k = 0; k < 5; k++) {
+          g.beginPath();
+          g.moveTo(sx + k * 0.2 * u, fy + RH * u - k * 0.25 * u + 0.3 * u);
+          g.lineTo(sx + k * 0.2 * u + 0.25 * u, fy + RH * u - k * 0.25 * u + 0.3 * u);
+          g.stroke();
+        }
+      }
+    });
+    const ct = performance.now() / 1e3, cxp = x0 + houseW * (0.25 + 0.04 * Math.sin(ct * 0.6)), cyp = base - 0.12 * u;
+    ell("#e8a76a", cxp, cyp - 0.3 * u, 0.34 * u, 0.24 * u);
+    ell("#e8a76a", cxp + 0.32 * u, cyp - 0.6 * u, 0.2 * u, 0.18 * u);
+    g.fillStyle = "#e8a76a";
+    for (const s of [0.22, 0.42]) {
+      g.beginPath();
+      g.moveTo(cxp + s * u, cyp - 0.7 * u);
+      g.lineTo(cxp + (s + 0.06) * u, cyp - 0.88 * u);
+      g.lineTo(cxp + (s + 0.12) * u, cyp - 0.7 * u);
+      g.fill();
+    }
+    ell(INK, cxp + 0.38 * u, cyp - 0.62 * u, 0.025 * u, 0.035 * u);
+    raf = requestAnimationFrame(draw);
+  }
+  const priceStr = (x) => x.gold ? `${x.gold} \u{1F7E1}` : x.cost ? `${api.fmt(x.cost)} \u{1FA99}` : "mi\u1EC5n ph\xED";
+  function panelHTML() {
+    const t = H0().tier, used = new Set(TIER_ROOMS[t].flat().flatMap((r) => ROOMS[r].items));
+    const tabs = [["room", "\u{1F6CB}\uFE0F \u0110\u1ED3 \u0111\u1EA1c"], ["wall", "\u{1F9F1} T\u01B0\u1EDDng"], ["floor", "\u{1F7EB} S\xE0n"], ["win", "\u{1FA9F} C\u1EEDa s\u1ED5"], ["curtain", "\u{1F380} R\xE8m"]];
+    let h = `<div class="itabs">${tabs.map(([k, n]) => `<button data-tab="${k}" class="${tab === k ? "on" : ""}">${n}</button>`).join("")}</div>`;
+    if (tab === "room") {
+      if (!pick2 || !used.has(pick2)) h += `<div class="ihint">Ch\u1EA1m v\xE0o m\u1ED9t m\xF3n \u0111\u1ED3 trong nh\xE0 (ho\u1EB7c ch\u1ECDn b\xEAn d\u01B0\u1EDBi) \u0111\u1EC3 \u0111\u1ED5i ki\u1EC3u. ${roomCount(t)} ph\xF2ng \xB7 n\xE2ng c\u1EA5p nh\xE0 \u0111\u1EC3 c\xF3 th\xEAm ph\xF2ng.</div><div class="ilist">${[...used].map((k) => `<button data-pick="${k}">${FURN[k].n}<br><small>${look(k).n}</small></button>`).join("")}</div>`;
+      else h += `<div class="ihint"><b>${FURN[pick2].n}</b> \xB7 <a href="#" data-pick="">\u2190 t\u1EA5t c\u1EA3 \u0111\u1ED3 \u0111\u1EA1c</a></div>` + listHTML(pick2, FURN[pick2]);
+    } else h += listHTML(tab, DECO[tab]);
+    return h;
+  }
+  function listHTML(k, def) {
+    return `<div class="ilist">${def.v.map((x, i) => {
+      const on = choice(k) === i, own = owned(k, i);
+      return `<button data-k="${k}" data-i="${i}" class="${on ? "on" : ""}">${x.c ? `<i style="background:${x.c}"></i>` : ""}${x.n}<br><small>${on ? "\u2713 \u0111ang d\xF9ng" : own ? "\u0111\xE3 c\xF3 \xB7 ch\u1EA1m \u0111\u1EC3 d\xF9ng" : priceStr(x)}</small></button>`;
+    }).join("")}</div>`;
+  }
+  const refresh = () => {
+    panel.innerHTML = panelHTML();
+  };
+  panel.addEventListener("click", (e) => {
+    const a = e.target.closest("[data-tab],[data-pick],[data-k]");
+    if (!a) return;
+    e.preventDefault();
+    if (a.dataset.tab) {
+      tab = a.dataset.tab;
+      pick2 = null;
+    } else if (a.dataset.pick !== void 0) pick2 = a.dataset.pick || null;
+    else {
+      const k = a.dataset.k, i = +a.dataset.i, x = (FURN[k] || DECO[k]).v[i];
+      if (!owned(k, i)) {
+        if (x.gold ? !api.spendGold(x.gold) : !api.spend(x.cost)) return;
+        H0().own[k + ":" + i] = true;
+        api.bell(76);
+        api.toast(`\u0110\xE3 mua ${x.n}!`);
+      } else api.bell(72);
+      H0().f[k] = i;
+      api.save();
+    }
+    refresh();
+  });
+  cv.addEventListener("click", (e) => {
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const h = hits.find((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h);
+    if (h) {
+      tab = "room";
+      pick2 = h.k;
+      api.bell(70);
+      refresh();
+    }
+  });
+  root.querySelector("[data-x]").addEventListener("click", close);
+  function open() {
+    root.classList.add("on");
+    root.querySelector("h2").textContent = `\u{1F3E1} ${api.tiers[H0().tier].n} c\u1EE7a b\u1EA1n`;
+    tab = "room";
+    pick2 = null;
+    refresh();
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(draw);
+  }
+  function close() {
+    root.classList.remove("on");
+    cancelAnimationFrame(raf);
+  }
+  return { open, close, isOpen: () => root.classList.contains("on") };
+}
+
 // main.js
 var ITEMS = {
   wheat: { n: "L\xFAa m\xEC", i: "\u{1F33E}", v: 2 },
@@ -7977,6 +8902,13 @@ var BUILD = [
   { id: "bluehouse", tab: "house", n: "Nh\xE0 m\xE1i xanh", i: "\u{1F3E1}", lv: 4, cost: 2e3, wood: 6, r: 3.8, desc: "C\u1EEDa s\u1ED5 l\u1EDBn nh\xECn ra v\u01B0\u1EDDn" },
   { id: "thatch", tab: "house", n: "Nh\xE0 m\xE1i r\u1EA1", i: "\u{1F6D6}", lv: 5, cost: 2600, wood: 10, r: 3.9, desc: "M\xE1i r\u1EA1 v\xE0ng, hai \xF4 c\u1EEDa tr\xF2n" },
   { id: "twostory", tab: "house", n: "Nh\xE0 hai t\u1EA7ng", i: "\u{1F3D8}\uFE0F", lv: 6, cost: 4e3, wood: 16, r: 3.8, desc: "Ba \xF4 c\u1EEDa s\u1ED5, \u0111\xEAm n\xE0o c\u0169ng lung linh" },
+  { id: "cabin", tab: "house", n: "Nh\xE0 g\u1ED7 s\xFAc", i: "\u{1FAB5}", lv: 2, cost: 900, wood: 8, r: 3.6, desc: "T\u01B0\u1EDDng g\u1ED7 s\xFAc tr\xF2n, \u1ED1ng kh\xF3i \u0111\xE1" },
+  { id: "shophouse", tab: "house", n: "Nh\xE0 ph\u1ED1 m\xE1i b\u1EB1ng", i: "\u{1F3EC}", lv: 3, cost: 1800, r: 3.2, desc: "H\u1EB9p m\xE0 cao, c\xF3 ban c\xF4ng v\xE0 m\xE1i hi\xEAn s\u1ECDc" },
+  { id: "bakery", tab: "house", n: "Ti\u1EC7m b\xE1nh nh\u1ECF", i: "\u{1F950}", lv: 4, cost: 2400, wood: 4, r: 3.8, desc: "Bi\u1EC3n hi\u1EC7u, m\xE1i hi\xEAn h\u1ED3ng, t\u1EE7 k\xEDnh b\xE0y b\xE1nh" },
+  { id: "pagoda", tab: "house", n: "Nh\xE0 m\xE1i cong", i: "\u26E9\uFE0F", lv: 5, cost: 3200, wood: 10, r: 3.9, desc: "M\xE1i cong ng\xF3i xanh, c\u1ED9t son \u0111\u1ECF" },
+  { id: "barnhouse", tab: "house", n: "Nh\xE0 kho \u0111\u1ECF", i: "\u{1F6D6}", lv: 5, cost: 3e3, wood: 14, r: 4, desc: "M\xE1i g\xE3y ki\u1EC3u n\xF4ng tr\u1EA1i, c\u1EEDa ch\xE9o tr\u1EAFng" },
+  { id: "tower", tab: "house", n: "Th\xE1p nh\u1ECF", i: "\u{1F5FC}", lv: 7, cost: 4800, wood: 12, r: 2.6, desc: "Cao v\xFAt, hai \xF4 c\u1EEDa tr\xF2n nh\xECn kh\u1EAFp l\xE0ng" },
+  { id: "modern", tab: "house", n: "Nh\xE0 hi\u1EC7n \u0111\u1EA1i", i: "\u{1F3E2}", lv: 8, cost: 6500, wood: 20, r: 4.2, desc: "K\xEDnh l\u1EDBn, \u1ED1p g\u1ED7, m\xE1i b\u1EB1ng" },
   { id: "picket", tab: "yard", n: "H\xE0ng r\xE0o tr\u1EAFng", i: "\u{1F6A7}", lv: 1, cost: 40, r: 2.3, desc: "R\xE0o quanh s\xE2n nh\xE0" },
   { id: "veggie", tab: "yard", n: "Lu\u1ED1ng rau s\xE2n nh\xE0", i: "\u{1F96C}", lv: 1, cost: 90, r: 1.9, desc: "Rau xanh sau h\xE8" },
   { id: "flowerbed", tab: "yard", n: "B\u1ED3n hoa", i: "\u{1F33C}", lv: 1, cost: 70, r: 1.5, desc: "Hoa nhi\u1EC1u m\xE0u tr\u01B0\u1EDBc c\u1EEDa" },
@@ -7991,7 +8923,7 @@ var BUILD = [
   { id: "snowman", tab: "decor", n: "Ng\u01B0\u1EDDi tuy\u1EBFt gi\u1EA5y", i: "\u26C4", lv: 2, cost: 250, r: 1.3, desc: "Kh\xF4ng bao gi\u1EDD tan" }
 ];
 var BUILD_BY = Object.fromEntries(BUILD.map((b) => [b.id, b]));
-var STARTER = [{ id: "redroof", x: 2, z: 21 }, { id: "cottage", x: 11.5, z: 23 }, { id: "lamppost", x: 6.8, z: 21.5 }, { id: "flowerbed", x: -2.2, z: 22.5 }, { id: "picket", x: 2, z: 26.5 }];
+var STARTER = [{ id: "redroof", x: 8, z: 11 }, { id: "cottage", x: 18, z: 11 }, { id: "lamppost", x: 13, z: 9 }, { id: "flowerbed", x: 8, z: 15 }, { id: "picket", x: 19, z: 15 }];
 var SEASONS = [{ id: "spring", n: "Xu\xE2n", i: "\u{1F338}" }, { id: "summer", n: "H\u1EA1", i: "\u2600\uFE0F" }, { id: "autumn", n: "Thu", i: "\u{1F341}" }, { id: "winter", n: "\u0110\xF4ng", i: "\u2744\uFE0F" }];
 var WEATHER = { auto: "T\u1EF1 \u0111\u1ED9ng", clear: "Tr\u1EDDi quang", rain: "M\u01B0a", snow: "Tuy\u1EBFt" };
 var DAY = 420;
@@ -8014,6 +8946,11 @@ var fresh = () => ({
   cats: [],
   shrooms: Array(10).fill(0),
   decor: {},
+  gold: 2,
+  axe: 0,
+  layout: null,
+  home: null,
+  zoo: null,
   sound: true,
   music: true,
   seenHelp: false,
@@ -8091,6 +9028,7 @@ try {
 } catch {
 }
 var ASPECT = innerWidth / Math.max(1, innerHeight);
+var PHONE = Math.min(innerWidth, innerHeight) < 600 || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 var BASE_DIST = 58 * (ASPECT >= 1.45 ? 1 : ASPECT >= 1 ? 1.15 : ASPECT >= 0.7 ? 1.4 : 1.75);
 var MOODS2 = {
   ...MOODS,
@@ -8108,10 +9046,13 @@ var H = createHarness({
   autoOpen: false,
   roam: true,
   subject: [4, -6],
-  light: { leak: "#9a5a48", key: "#ffe0bc", fill: "#f4dcc8", shadowExtent: 46 }
+  light: { leak: "#9a5a48", key: "#ffe0bc", fill: "#f4dcc8", shadowExtent: 46, mapSize: PHONE ? 2048 : 4096 },
+  // no lens blur anywhere: the whole frame stays sharp and phones keep a smooth frame rate
+  lens: { maxBlur: 0, taps: 1, focusBand: 1, ramp: 1, nearGain: 0, farGain: 0, ao: PHONE ? 0.7 : 1.1 },
+  maxPixelRatio: PHONE ? 1.5 : 2
 });
 var { THREE: THREE4 } = H;
-var W = createWorld(H);
+var W = createWorld(H, S.layout || null);
 var T = createTown(H, W);
 var CAM_BOX = { x0: -100, x1: 102, z0: -90, z1: 50 };
 var fillByUid = new Map(W.ents.filter((e) => e.kind === "fill").map((e) => [e.uid, e]));
@@ -8136,14 +9077,93 @@ var cutFill = (e) => {
 };
 if (!Array.isArray(S.build)) S.build = STARTER.map((b) => ({ ...b }));
 if (!Array.isArray(S.stall) || S.stall.length !== STALL_N) S.stall = Array(STALL_N).fill(null);
-var buildEnts = S.build.map((b, i) => T.addBuild(b.id, b.x, b.z, { bi: i }));
-function clearAround(x, z, r) {
-  for (const e of fillByUid.values()) {
-    const dz = e.z - z;
-    if (!e.keepTree && Math.abs(e.x - x) < r + 1.6 && dz > -(r + 1.6) && dz < r + 4.5 && Math.hypot((e.x - x) / (r + 1.6), dz / (dz > 0 ? r + 4.5 : r + 1.6)) < 1.05) cutFill(e);
+var GRID = W.GRID;
+var rectWH = (x, z, w, d) => ({ x0: x - w / 2, z0: z - d / 2, x1: x + w / 2, z1: z + d / 2 });
+var lotR = (id, x, z) => rectWH(x, z, ...T.lotOf(id));
+var snapTo = (rect, x, z) => {
+  const r = rect(x, z);
+  return [+(x + Math.round(r.x0 / GRID) * GRID - r.x0).toFixed(2), +(z + Math.round(r.z0 / GRID) * GRID - r.z0).toFixed(2)];
+};
+var obsName = (k) => k === "road" ? "V\u01B0\u1EDBng \u0111\u01B0\u1EDDng \u0111i" : k === "water" ? "V\u01B0\u1EDBng s\xF4ng h\u1ED3" : /^b\d+$/.test(k) ? "\u0110\xE8 l\xEAn " + (BUILD_BY[S.build[+k.slice(1)]?.id]?.n || "c\xF4ng tr\xECnh") : /^f\d$/.test(k) ? "\u0110\xE8 l\xEAn ru\u1ED9ng" : k === "home" ? "\u0110\xE8 l\xEAn nh\xE0 c\u1EE7a b\u1EA1n" : MK[k] ? "\u0110\xE8 l\xEAn " + MK[k].n : k === "stall" ? "S\xE1t qu\u1EA7y ven \u0111\u01B0\u1EDDng qu\xE1" : k === "plaza" ? "\u0110\xE2y l\xE0 qu\u1EA3ng tr\u01B0\u1EDDng" : "V\u01B0\u1EDBng c\xF4ng tr\xECnh kh\xE1c";
+function whyNot(r, skip = null) {
+  if (r.x0 < -104 || r.x1 > 104 || r.z0 < -88 || r.z1 > 47) return "Ra ngo\xE0i thung l\u0169ng m\u1EA5t r\u1ED3i";
+  for (const [px, pz] of [[r.x0, r.z0], [r.x1, r.z0], [r.x0, r.z1], [r.x1, r.z1], [(r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2]]) {
+    if (!W.isWood(px, pz)) continue;
+    const i = W.LANDS.findIndex((L) => px >= L.x0 - 1 && px <= L.x1 + 1 && pz >= L.z0 - 1 && pz <= L.z1 + 1);
+    if (i < 0 || !S.land[i] || zoneLeft(i) > 0) return i >= 0 && S.land[i] ? "Ch\u1EDD m\xE8o \u0111\u1ED1n h\u1EBFt c\xE2y \u1EDF khu n\xE0y \u0111\xE3" : "\u0110\xE2y l\xE0 r\u1EEBng: mua \u0111\u1EA5t m\u1EDBi \u0111\u1EC3 m\u1EDF r\u1ED9ng nh\xE9";
   }
+  const k = W.blocked(r, skip);
+  return k ? obsName(k) : "";
 }
-S.build.forEach((b) => clearAround(b.x, b.z, BUILD_BY[b.id]?.r || 2));
+var cellTex = (() => {
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d");
+  g.fillStyle = "rgba(255,255,255,0.45)";
+  g.fillRect(0, 0, 64, 64);
+  g.strokeStyle = "rgba(255,255,255,0.95)";
+  g.lineWidth = 4;
+  g.strokeRect(2, 2, 60, 60);
+  const t = new THREE4.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE4.RepeatWrapping;
+  t.colorSpace = THREE4.SRGBColorSpace;
+  return t;
+})();
+var footMat = new THREE4.MeshBasicMaterial({ color: "#4fae5a", map: cellTex, transparent: true, opacity: 0.6, depthWrite: false });
+var foot = new THREE4.Mesh(new THREE4.PlaneGeometry(1, 1), footMat);
+foot.rotation.x = -Math.PI / 2;
+foot.renderOrder = 3;
+foot.visible = false;
+H.scene.add(foot);
+var gridMesh = (() => {
+  const t = cellTex.clone();
+  t.needsUpdate = true;
+  t.repeat.set(28, 28);
+  const m = new THREE4.Mesh(new THREE4.PlaneGeometry(56, 56), new THREE4.MeshBasicMaterial({ color: "#ffffff", map: t, transparent: true, opacity: 0.22, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2;
+  m.renderOrder = 2;
+  m.visible = false;
+  H.scene.add(m);
+  return m;
+})();
+function clearRect(r) {
+  for (const e of fillByUid.values()) if (!e.keepTree && W.inRect(e.x, e.z, r, 0.8)) cutFill(e);
+}
+function findSpot(rect, x, z, skip = null) {
+  for (let ring = 0; ring < 50; ring++) for (let i = -ring; i <= ring; i++) for (const [dx, dz] of [[i, -ring], [i, ring], [-ring, i], [ring, i]]) {
+    const [sx, sz] = snapTo(rect, x + dx * GRID, z + dz * GRID);
+    if (!whyNot(rect(sx, sz), skip)) return [sx, sz];
+  }
+  return [x, z];
+}
+S.build = S.build.filter((b) => BUILD_BY[b.id]);
+S.build.forEach((b, i) => {
+  const rect = (x, z) => lotR(b.id, x, z);
+  [b.x, b.z] = snapTo(rect, b.x, b.z);
+  if (whyNot(rect(b.x, b.z))) [b.x, b.z] = findSpot(rect, b.x, b.z);
+  W.setObs("b" + i, rect(b.x, b.z));
+  clearRect(rect(b.x, b.z));
+});
+var buildEnts = S.build.map((b, i) => T.addBuild(b.id, b.x, b.z, { bi: i }));
+var HOME_UP = [
+  null,
+  { lv: 2, cost: 3e3, wood: 10, gold: 0 },
+  { lv: 4, cost: 8e3, wood: 25, gold: 2 },
+  { lv: 7, cost: 2e4, wood: 40, gold: 5 },
+  { lv: 10, cost: 5e4, wood: 60, gold: 12 }
+];
+var homeR = (t, x, z) => rectWH(x, z, ...T.HOME_TIERS[t].lot);
+if (!S.home || typeof S.home !== "object") S.home = { tier: 0, x: 15, z: 28, f: {}, own: {} };
+S.home.f ||= {};
+S.home.own ||= {};
+{
+  const rect = (x, z) => homeR(S.home.tier, x, z);
+  [S.home.x, S.home.z] = snapTo(rect, S.home.x, S.home.z);
+  if (whyNot(rect(S.home.x, S.home.z), "home")) [S.home.x, S.home.z] = findSpot(rect, S.home.x, S.home.z, "home");
+  W.setObs("home", rect(S.home.x, S.home.z));
+  clearRect(rect(S.home.x, S.home.z));
+}
+var homeEnt = T.addHome(S.home.tier, S.home.x, S.home.z);
 var cam = { x: 4, z: -6, vx: 0, vz: 0, dist: BASE_DIST, tdist: BASE_DIST, goal: null };
 if (Array.isArray(S.cam)) [cam.x, cam.z] = S.cam;
 var PITCH = THREE4.MathUtils.degToRad(50);
@@ -8212,6 +9232,7 @@ function wantOf(e, h) {
     case "decor":
       return (S.decor[e.id] || 0) > e.idx;
     case "build":
+    case "home":
       return !e.hidden;
     case "lumber":
       return e.state !== "home";
@@ -8227,7 +9248,7 @@ function build(e) {
     h.group.userData.ent = e;
     h._want = false;
   }
-  if (["wander", "visitor", "car", "lumber", "build"].includes(e.kind)) for (const h of e.hs) h.group.position.set(e.x, h.group.position.y, e.z);
+  if (["wander", "visitor", "car", "lumber"].includes(e.kind)) for (const h of e.hs) h.group.position.set(e.x, h.group.position.y, e.z);
 }
 var pending = [];
 var scanN = 0;
@@ -8252,6 +9273,7 @@ function manage(t) {
     if (p.z < 1 && ax < 0.88 && p.y > -0.9 && p.y < 0.86) e.seen = true;
     else if (p.z >= 1 || ax > 0.99 || p.y < -1 || p.y > 0.97) e.seen = false;
     if (e.kind === "plot") syncPlot(e);
+    if (e.flats && e.hidden !== void 0) for (const m of e.flats) m.visible = !e.hidden;
     for (const h of e.hs) {
       const ok = wantOf(e, h), want = !!e.seen && ok;
       if (want !== h._want) {
@@ -8365,7 +9387,7 @@ function bell(midi) {
 }
 var $ = (s) => document.querySelector(s);
 var esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-var ui = { coins: $("#coins"), lvl: $("#lvl"), xpbar: $("#xpbar i"), tags: $("#tags"), fx: $("#fx"), sheet: $("#sheet"), sheetBody: $("#sheet-body"), sheetTitle: $("#sheet-title"), toast: $("#toast") };
+var ui = { gold: $("#gold"), coins: $("#coins"), lvl: $("#lvl"), xpbar: $("#xpbar i"), tags: $("#tags"), fx: $("#fx"), sheet: $("#sheet"), sheetBody: $("#sheet-body"), sheetTitle: $("#sheet-title"), toast: $("#toast") };
 function float(text, wx, wy, wz, cls = "") {
   const p = project(wx, wy, wz);
   if (!p) return;
@@ -8428,11 +9450,180 @@ function addXP(n, x, z) {
     LV = L;
     bell(79);
     setTimeout(() => bell(84), 220);
+    S.gold = (S.gold || 0) + 1;
+    news.push("\u{1F7E1} Th\u01B0\u1EDFng 1 v\xE0ng");
     showModal(`L\xEAn c\u1EA5p ${L}! \u{1F389}`, news.length ? "\u0110\xE3 m\u1EDF kho\xE1:<br>\u2022 " + news.map(esc).join("<br>\u2022 ") : "L\xE0ng m\xE8o ng\xE0y c\xE0ng nh\u1ED9n nh\u1ECBp!", "Tuy\u1EC7t qu\xE1");
   }
 }
 function earn(n) {
   S.coins += n;
+}
+var GOLD_RATE = 1e3;
+function gainGold(n, x, z, why = "") {
+  S.gold = (S.gold || 0) + n;
+  if (x !== void 0) float(`+${n} \u{1F7E1}`, x, 5.4, z, "coin");
+  bell(86);
+  if (why) toast(`\u{1F7E1} ${why} +${n} v\xE0ng!`);
+}
+function spendGold(n) {
+  if ((S.gold || 0) < n) {
+    toast("Ch\u01B0a \u0111\u1EE7 v\xE0ng \u{1F7E1} \xB7 l\xE0m \u0111\u01A1n h\xE0ng v\xE0 b\xE1n \u1EDF qu\u1EA7y \u0111\u1EC3 ki\u1EBFm v\xE0ng");
+    return false;
+  }
+  S.gold -= n;
+  return true;
+}
+var AXES = [
+  { i: "\u{1FA93}", n: "R\xECu g\u1ED7", gold: 1, uses: 10, desc: "C\xE1n g\u1ED7, l\u01B0\u1EE1i s\u1EAFt nh\u1ECF" },
+  { i: "\u2692\uFE0F", n: "R\xECu th\xE9p", gold: 3, uses: 40, desc: "L\u01B0\u1EE1i th\xE9p b\xE9n, ch\u1EB7t nhanh" }
+];
+function buyAxe(i) {
+  const x = AXES[i];
+  if (!spendGold(x.gold)) return;
+  S.axe = (S.axe || 0) + x.uses;
+  bell(74);
+  toast(`${x.i} \u0110\xE3 mua ${x.n}: +${x.uses} l\u01B0\u1EE3t ch\u1EB7t. B\u1EA5m n\xFAt \u{1FA93} r\u1ED3i ch\u1EA1m v\xE0o c\xE2y`);
+  save();
+  refreshSheet();
+}
+var chopMode = false;
+function setChop(on) {
+  chopMode = on && S.axe > 0;
+  document.body.classList.toggle("chop", chopMode);
+  if (chopMode) toast("\u{1FA93} Ch\u1EA1m v\xE0o c\xE2y trong l\xE0ng \u0111\u1EC3 ch\u1EB7t \xB7 b\u1EA5m \u{1FA93} l\u1EA7n n\u1EEFa \u0111\u1EC3 th\xF4i");
+}
+function chopAt(x, z) {
+  let best = null, bd = 2.6;
+  for (const e of fillByUid.values()) {
+    if (e.cut || !e.tree || e.keepTree || !e.built) continue;
+    const d = Math.hypot(e.x - x, (e.z - z) * 1.2);
+    if (d < bd) {
+      bd = d;
+      best = e;
+    }
+  }
+  if (!best) {
+    toast("Ch\u1EA1m g\u1EA7n g\u1ED1c c\xE2y h\u01A1n ch\xFAt nh\xE9 \u{1F333}");
+    return;
+  }
+  if (W.isWood(best.x, best.z)) {
+    const i = W.LANDS.findIndex((L) => best.x >= L.x0 && best.x <= L.x1 && best.z >= L.z0 && best.z <= L.z1);
+    if (i < 0 || !S.land[i]) {
+      toast("\u{1F332} \u0110\xE2y l\xE0 r\u1EEBng hoang: mua \u0111\u1EA5t \u1EDF m\u1EE5c \u{1FA93} \u0110\u1EA5t m\u1EDBi m\u1EDBi \u0111\u01B0\u1EE3c ch\u1EB7t");
+      return;
+    }
+  }
+  const g = best.hs?.[0]?.group, t0 = performance.now();
+  if (g) {
+    const wob = () => {
+      const k = (performance.now() - t0) / 380;
+      g.rotation.z = k < 1 ? Math.sin(k * 30) * 0.06 * (1 - k) : 0;
+      if (k < 1) requestAnimationFrame(wob);
+    };
+    wob();
+  }
+  pluck(58, 0.09);
+  setTimeout(() => pluck(61, 0.08), 140);
+  setTimeout(() => {
+    cutFill(best);
+    give("wood", 1);
+    S.axe--;
+    float("+1 \u{1FAB5}", best.x, 3, best.z, "spark");
+    if (S.axe <= 0) {
+      setChop(false);
+      toast("\u{1FA93} R\xECu \u0111\xE3 m\xF2n, mua r\xECu m\u1EDBi \u1EDF \u{1F3D7}\uFE0F X\xE2y d\u1EF1ng \u203A \u{1F9F0} D\u1EE5ng c\u1EE5");
+    }
+    save();
+  }, 380);
+}
+function homeShopHTML() {
+  const t = S.home.tier, cur = T.HOME_TIERS[t], up = HOME_UP[t + 1], nx = T.HOME_TIERS[t + 1];
+  let h = `<div class="row done"><div class="ico">\u{1F3E1}</div><div class="txt"><b>${cur.n}</b> <small>c\u1EA5p ${t + 1}/5</small><br><span>${roomCount(t)} ph\xF2ng \xB7 l\xF4 \u0111\u1EA5t ${cur.lot[0] / 2}\xD7${cur.lot[1] / 2} \xF4</span></div><div class="btns"><button data-act="hin">V\xE0o nh\xE0</button><button class="ghost" data-act="hgo">T\u1EDBi xem</button></div></div>`;
+  if (up) {
+    const lock = LV < up.lv, pay = S.coins >= up.cost && have("wood") >= up.wood && (S.gold || 0) >= up.gold;
+    h += `<div class="row ${lock ? "locked" : ""}"><div class="ico">\u2B06\uFE0F</div><div class="txt"><b>N\xE2ng c\u1EA5p: ${nx.n}</b><br><span>${lock ? `m\u1EDF \u1EDF c\u1EA5p ${up.lv}` : `${roomCount(t + 1)} ph\xF2ng \xB7 l\xF4 ${nx.lot[0] / 2}\xD7${nx.lot[1] / 2} \xF4${nx.pool ? " \xB7 h\u1ED3 b\u01A1i" : ""}`}</span></div><button data-act="hup" ${lock || !pay ? "disabled" : ""}>N\xE2ng c\u1EA5p<br><small>${fmt(up.cost)} \u{1FA99} \xB7 ${up.wood} \u{1FAB5}${up.gold ? ` \xB7 ${up.gold} \u{1F7E1}` : ""}</small></button></div>`;
+  } else h += '<p class="empty">Bi\u1EC7t th\u1EF1 \u0111\xE3 l\xE0 c\u1EA5p cao nh\u1EA5t \u{1F389}</p>';
+  return h + `<div class="acts"><button class="ghost" data-act="hmove">\u{1F69A} D\u1EDDi nh\xE0 sang ch\u1ED7 kh\xE1c</button></div><p class="empty">B\xEAn trong nh\xE0: \u0111\u1ED5i b\xE0n gh\u1EBF, gi\u01B0\u1EDDng t\u1EE7, gi\u1EA5y d\xE1n t\u01B0\u1EDDng, s\xE0n, c\u1EEDa s\u1ED5 v\xE0 r\xE8m. \u0110\u1ED3 \u0111\u1EB9p mua b\u1EB1ng \u{1FA99}, \u0111\u1ED3 cao c\u1EA5p mua b\u1EB1ng \u{1F7E1}.</p>`;
+}
+function setHome(t, x, z) {
+  removeEnt(homeEnt);
+  S.home.tier = t;
+  S.home.x = x;
+  S.home.z = z;
+  W.setObs("home", homeR(t, x, z));
+  clearRect(homeR(t, x, z));
+  homeEnt = T.addHome(t, x, z);
+}
+function upgradeHome() {
+  const t = S.home.tier + 1, up = HOME_UP[t];
+  if (!up) return;
+  if (LV < up.lv) {
+    toast(`C\u1EA7n \u0111\u1EA1t c\u1EA5p ${up.lv}`);
+    return;
+  }
+  if (have("wood") < up.wood) {
+    toast(`C\u1EA7n th\xEAm ${up.wood - have("wood")} \u{1FAB5} g\u1ED7`);
+    return;
+  }
+  if ((S.gold || 0) < up.gold) {
+    toast(`C\u1EA7n ${up.gold} \u{1F7E1} v\xE0ng`);
+    return;
+  }
+  const rect = (x2, z2) => homeR(t, x2, z2);
+  let [x, z] = snapTo(rect, S.home.x, S.home.z), moved = false;
+  if (whyNot(rect(x, z), "home")) {
+    [x, z] = findSpot(rect, x, z, "home");
+    moved = true;
+    if (whyNot(rect(x, z), "home")) {
+      toast("Ch\u01B0a c\xF3 ch\u1ED7 \u0111\u1EE7 r\u1ED9ng cho nh\xE0 m\u1EDBi \xB7 d\u1EDDi b\u1EDBt c\xF4ng tr\xECnh nh\xE9");
+      return;
+    }
+  }
+  if (!spend(up.cost)) return;
+  S.items.wood -= up.wood;
+  S.gold -= up.gold;
+  setHome(t, x, z);
+  closeSheet();
+  cam.goal = [x, z + 6];
+  bell(74);
+  setTimeout(() => bell(81), 200);
+  float("\u2728", x, 5, z, "spark");
+  addXP(40 * t, x, z);
+  toast(`\u{1F3E1} Nh\xE0 \u0111\xE3 l\xEAn ${T.HOME_TIERS[t].n}!${moved ? " (d\u1EDDi sang ch\u1ED7 r\u1ED9ng h\u01A1n)" : ""}`);
+  save();
+}
+function moveHome() {
+  const t = S.home.tier;
+  homeEnt.hidden = true;
+  beginPlace({
+    name: `\u{1F69A} D\u1EDDi ${T.HOME_TIERS[t].n}`,
+    rect: (x, z) => homeR(t, x, z),
+    skip: "home",
+    from: [S.home.x, S.home.z],
+    ghost: (x, z) => T.addHome(t, x, z, { ghost: true }),
+    undo: () => {
+      homeEnt.hidden = false;
+    },
+    apply: (x, z) => {
+      const e = placing.e;
+      removeEnt(homeEnt);
+      homeEnt = e;
+      e.ghost = false;
+      S.home.x = x;
+      S.home.z = z;
+      W.setObs("home", homeR(t, x, z));
+      toast("\u{1F3E1} \u0110\xE3 d\u1EDDi nh\xE0");
+    }
+  });
+}
+function exchangeGold(n) {
+  if (!spendGold(n)) return;
+  earn(n * GOLD_RATE);
+  float(`+${fmt(n * GOLD_RATE)} \u{1FA99}`, cam.x, 4, cam.z, "coin");
+  bell(76);
+  toast(`\u0110\xE3 \u0111\u1ED5i ${n} \u{1F7E1} l\u1EA5y ${fmt(n * GOLD_RATE)} \u{1FA99}`);
+  save();
+  refreshSheet();
 }
 function spend(n) {
   if (S.coins < n) {
@@ -8592,6 +9783,7 @@ function deliver(i) {
   S.orders[i] = newOrder();
   bell(76);
   toast(`${o.who} c\u1EA3m \u01A1n ${S.name || "b\u1EA1n"}! +${coins} \u{1FA99}`);
+  if (Math.random() < (o.coins >= 300 ? 0.35 : 0.18)) setTimeout(() => gainGold(1, W.BOARD[0], W.BOARD[1], `${o.who} boa th\xEAm`), 700);
   save();
   refreshSheet();
 }
@@ -8697,14 +9889,19 @@ if (!S.seenHelp) {
   if (ready || ripe) toast(`Ch\xE0o m\u1EEBng ${S.name ? S.name + " " : ""}tr\u1EDF l\u1EA1i! ${ripe ? ripe + " lu\u1ED1ng \u0111\xE3 ch\xEDn" : ""}${ripe && ready ? ", " : ""}${ready ? ready + " m\u1EBB h\xE0ng \u0111\xE3 xong" : ""} \u{1F43E}`);
 }
 function showHelp(then = null) {
-  showModal("L\xE0ng M\xE8o Gi\u1EA5y \u{1F431}", "M\u1ED9t thung l\u0169ng gi\u1EA5y g\u1EA5p, n\u01A1i c\xE1c b\xE9 m\xE8o tr\u1ED3ng tr\u1ECDt, nu\xF4i g\xE0 b\xF2 v\xE0 n\u1EA5u m\xF3n ngon.<br><br>\u2022 <b>K\xE9o m\xE0n h\xECnh</b> \u0111\u1EC3 \u0111i kh\u1EAFp thung l\u0169ng; gi\u1EA5y ch\u1EC9 m\u1EDF ra \u1EDF n\u01A1i b\u1EA1n nh\xECn t\u1EDBi.<br>\u2022 <b>Ch\u1EA1m lu\u1ED1ng \u0111\u1EA5t</b> \u0111\u1EC3 gieo h\u1EA1t, ch\u1EA1m l\u1EA7n n\u1EEFa khi ch\xEDn \u0111\u1EC3 thu ho\u1EA1ch.<br>\u2022 <b>Ch\u1EA1m chu\u1ED3ng, m\xE1y xay, qu\u1EA7y b\u1EBFp</b> \u0111\u1EC3 l\xE0m h\xE0ng.<br>\u2022 Mang h\xE0ng t\u1EDBi <b>b\u1EA3ng \u0111\u01A1n h\xE0ng</b> \u0111\u1EC3 \u0111\u1ED5i l\u1EA5y xu v\xE0 sao.<br>\u2022 C\xF3 10 b\xE9 <b>m\xE8o hoang</b> tr\u1ED1n quanh thung l\u0169ng: t\xECm b\xE9 v\xE0 mang m\xF3n b\xE9 th\xEDch \u0111\u1EC3 \u0111\xF3n v\u1EC1 l\xE0ng.<br>\u2022 <b>\u{1F3D7}\uFE0F X\xE2y d\u1EF1ng</b>: mua nh\xE0, s\xE2n v\u01B0\u1EDDn, \u0111\u1ED3 trang tr\xED v\xE0 \u0111\u1EA5t m\u1EDBi. \u0110\xEAm v\u1EC1, m\xE8o s\u1EBD v\xE1c r\xECu ra \u0111\u1ED1n c\xE2y \u1EDF \u0111\u1EA5t m\u1EDBi.<br>\u2022 <b>\u{1F6D2} Qu\u1EA7y ven \u0111\u01B0\u1EDDng</b>: b\xE0y h\xE0ng b\xEAn \u0111\u01B0\u1EDDng l\u1EDBn, xe c\u1ED9 ch\u1EA1y qua s\u1EBD gh\xE9 mua.<br>\u2022 Ch\u1EA1m <b>\u0111\u1ED3ng h\u1ED3</b> \u0111\u1EC3 \u0111\u1ED5i m\xF9a, th\u1EDDi ti\u1EBFt v\xE0 nh\u1EA1c.", "B\u1EAFt \u0111\u1EA7u th\xF4i!", typeof then === "function" ? then : null);
+  showModal("L\xE0ng M\xE8o Gi\u1EA5y \u{1F431}", "M\u1ED9t thung l\u0169ng gi\u1EA5y g\u1EA5p, n\u01A1i c\xE1c b\xE9 m\xE8o tr\u1ED3ng tr\u1ECDt, nu\xF4i g\xE0 b\xF2 v\xE0 n\u1EA5u m\xF3n ngon.<br><br>\u2022 <b>K\xE9o m\xE0n h\xECnh</b> \u0111\u1EC3 \u0111i kh\u1EAFp thung l\u0169ng; gi\u1EA5y ch\u1EC9 m\u1EDF ra \u1EDF n\u01A1i b\u1EA1n nh\xECn t\u1EDBi.<br>\u2022 <b>Ch\u1EA1m lu\u1ED1ng \u0111\u1EA5t</b> \u0111\u1EC3 gieo h\u1EA1t, ch\u1EA1m l\u1EA7n n\u1EEFa khi ch\xEDn \u0111\u1EC3 thu ho\u1EA1ch.<br>\u2022 <b>Ch\u1EA1m chu\u1ED3ng, m\xE1y xay, qu\u1EA7y b\u1EBFp</b> \u0111\u1EC3 l\xE0m h\xE0ng.<br>\u2022 Mang h\xE0ng t\u1EDBi <b>b\u1EA3ng \u0111\u01A1n h\xE0ng</b> \u0111\u1EC3 \u0111\u1ED5i l\u1EA5y xu v\xE0 sao.<br>\u2022 C\xF3 10 b\xE9 <b>m\xE8o hoang</b> tr\u1ED1n quanh thung l\u0169ng: t\xECm b\xE9 v\xE0 mang m\xF3n b\xE9 th\xEDch \u0111\u1EC3 \u0111\xF3n v\u1EC1 l\xE0ng.<br>\u2022 <b>\u{1F3D7}\uFE0F X\xE2y d\u1EF1ng</b>: mua nh\xE0, s\xE2n v\u01B0\u1EDDn, \u0111\u1ED3 trang tr\xED v\xE0 \u0111\u1EA5t m\u1EDBi. \u0110\xEAm v\u1EC1, m\xE8o s\u1EBD v\xE1c r\xECu ra \u0111\u1ED1n c\xE2y \u1EDF \u0111\u1EA5t m\u1EDBi.<br>\u2022 <b>\u{1F6D2} Qu\u1EA7y ven \u0111\u01B0\u1EDDng</b>: b\xE0y h\xE0ng b\xEAn \u0111\u01B0\u1EDDng l\u1EDBn, xe c\u1ED9 ch\u1EA1y qua s\u1EBD gh\xE9 mua.<br>\u2022 Ch\u1EA1m <b>\u0111\u1ED3ng h\u1ED3</b> \u0111\u1EC3 \u0111\u1ED5i m\xF9a, th\u1EDDi ti\u1EBFt v\xE0 nh\u1EA1c.<br>\u2022 <b>\u{1F3E1} Nh\xE0 b\u1EA1n</b> (trong \u{1F3D7}\uFE0F): n\xE2ng c\u1EA5p t\u1EEB nh\xE0 c\u1EA5p 4 l\xEAn bi\u1EC7t th\u1EF1, ch\u1EA1m v\xE0o nh\xE0 \u0111\u1EC3 v\xE0o trong \u0111\u1ED5i n\u1ED9i th\u1EA5t.<br>\u2022 Ch\u1EA1m <b>v\xED ti\u1EC1n</b> \u0111\u1EC3 \u0111\u1ED5i v\xE0ng \u{1F7E1} sang xu (1 \u{1F7E1} = 1.000 \u{1FA99}, ch\u1EC9 m\u1ED9t chi\u1EC1u). V\xE0ng mua r\xECu \u{1FA93} ch\u1EB7t c\xE2y, \u0111\u1ED3 cao c\u1EA5p v\xE0 th\xFA qu\xFD.<br>\u2022 \u0110i t\u1EDBi <b>m\xE9p tr\xE1i b\u1EA3n \u0111\u1ED3</b> \u0111\u1EC3 sang <b>\u{1F981} S\u1EDF th\xFA</b>.", "B\u1EAFt \u0111\u1EA7u th\xF4i!", typeof then === "function" ? then : null);
 }
 var PLAZA = W.PLAZA;
-var rndPlaza = () => {
-  const a = Math.random() * Math.PI * 2, r = 0.25 + Math.random() * 0.55;
-  return [PLAZA.x + Math.cos(a) * PLAZA.rx * r, PLAZA.z + Math.sin(a) * PLAZA.rz * r];
-};
-var roadPts = W.roads.main.pts;
+var rndPlaza = () => [PLAZA.x + (Math.random() - 0.5) * PLAZA.w * 0.75, PLAZA.z + (Math.random() - 0.5) * PLAZA.d * 0.6];
+var roadPts = (() => {
+  const out = [], P = W.visitPath.pts;
+  for (let i = 0; i < P.length - 1; i++) {
+    const [ax, az] = P[i], [bx, bz] = P[i + 1], n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 0.4));
+    for (let k = 0; k < n; k++) out.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]);
+  }
+  out.push(P[P.length - 1]);
+  return out;
+})();
 var moodAt = -1;
 var saveAt = 0;
 var moodFor = (p, d = "day") => {
@@ -8771,7 +9968,7 @@ var flickAt = 0;
 function houseLights(p, n) {
   const tn = performance.now(), houses = [];
   for (const e of W.ents) {
-    if (e.kind !== "build" || !e.built || !e.glows) continue;
+    if (e.kind !== "build" && e.kind !== "home" || !e.built || !e.glows) continue;
     houses.push(e);
     const L = e.lights || (e.lights = { on: 0.6 + Math.random() * 0.1, off: 0.8 + Math.random() * 0.13, dawn: Math.random() < 0.45, flip: 0 });
     let lit = n > 0.15 && p >= L.on && p < L.off || L.dawn && p > 0.93 && p < 0.985;
@@ -8797,6 +9994,22 @@ function paintClock(p, s, w, n) {
 }
 var nightness = (p) => p < 0.6 ? 0 : p < 0.68 ? (p - 0.6) / 0.08 * 0.5 : p < 0.74 ? 0.5 + (p - 0.68) / 0.06 * 0.5 : p < 0.92 ? 1 : 1 - (p - 0.92) / 0.08;
 var posOf = (e, x, z) => {
+  if (e.kind === "build" || e.kind === "home") {
+    const dx = x - e.x, dz = z - e.z;
+    e.x = x;
+    e.z = z;
+    if (e.built) {
+      for (const h of e.hs) {
+        h.group.position.x += dx;
+        h.group.position.z += dz;
+      }
+      for (const m of e.flats || []) {
+        m.position.x += dx;
+        m.position.z += dz;
+      }
+    }
+    return;
+  }
   e.x = x;
   e.z = z;
   if (e.built) for (const h of e.hs) {
@@ -8966,6 +10179,7 @@ function collectSlot(slot) {
   earn(x.price);
   S.stall[slot] = null;
   float(`+${fmt(x.price)} \u{1FA99}`, SX, 5.2, SZ, "coin");
+  if (Math.random() < 0.1) setTimeout(() => gainGold(1, SX, SZ, "Kh\xE1ch quen \u1EDF qu\u1EA7y t\u1EB7ng"), 600);
   addXP(Math.max(1, Math.round(x.price / 25)), SX, SZ);
   bell(76);
   save();
@@ -9132,99 +10346,156 @@ function stepTown(t, dt, p) {
       }
     }
   }
-  if (placing) {
-    posOf(placing.e, cam.x, cam.z);
-    placing.ok = canPlace(placing.id, cam.x, cam.z, placing.moveIdx);
-  }
+  if (placing) stepPlacing();
 }
 var placing = null;
-function canPlace(id, x, z, skip = -1) {
-  const b = BUILD_BY[id], r = b.r;
-  if (x < CAM_BOX.x0 || x > CAM_BOX.x1 || z < -88 || z > 62) return "Ra ngo\xE0i thung l\u0169ng m\u1EA5t r\u1ED3i";
-  for (const [dx, dz] of [[0, 0], [r, 0], [-r, 0], [0, r * 0.6], [0, -r * 0.6]]) {
-    const px = x + dx, pz = z + dz;
-    if (W.isWood(px, pz)) {
-      const i = W.LANDS.findIndex((L) => px >= L.x0 - 1 && px <= L.x1 + 1 && pz >= L.z0 - 1 && pz <= L.z1 + 1);
-      if (i < 0 || !S.land[i] || zoneLeft(i) > 0) return i >= 0 && S.land[i] ? "Ch\u1EDD m\xE8o \u0111\u1ED1n h\u1EBFt c\xE2y \u1EDF khu n\xE0y \u0111\xE3" : "\u0110\xE2y l\xE0 r\u1EEBng: mua \u0111\u1EA5t m\u1EDBi \u0111\u1EC3 m\u1EDF r\u1ED9ng nh\xE9";
-    }
-  }
-  if (!W.free(x, z, Math.min(1.6, r * 0.45))) return "Ch\u1ED7 n\xE0y v\u01B0\u1EDBng \u0111\u01B0\u1EDDng, ru\u1ED9ng ho\u1EB7c c\xF4ng tr\xECnh";
-  if (Math.hypot(x - SX, z - SZ) < r + 4) return "S\xE1t qu\u1EA7y ven \u0111\u01B0\u1EDDng qu\xE1";
-  for (let i = 0; i < S.build.length; i++) {
-    if (i === skip) continue;
-    const o = S.build[i];
-    if (Math.hypot(o.x - x, o.z - z) < (r + BUILD_BY[o.id].r) * 0.82) return "\u0110\xE8 l\xEAn " + BUILD_BY[o.id].n;
-  }
-  return "";
-}
 function startPlacing(id, moveIdx = -1) {
   const b = BUILD_BY[id];
   if (!b) return;
   if (moveIdx < 0 && (S.coins < b.cost || have("wood") < (b.wood || 0))) {
-    toast(b.wood && have("wood") < b.wood ? `C\u1EA7n th\xEAm ${b.wood - have("wood")} \u{1FAB5} g\u1ED7 (mua \u0111\u1EA5t m\u1EDBi \u0111\u1EC3 m\xE8o \u0111\u1ED1n c\xE2y)` : "Ch\u01B0a \u0111\u1EE7 xu r\u1ED3i \u{1FA99}");
+    toast(b.wood && have("wood") < b.wood ? `C\u1EA7n th\xEAm ${b.wood - have("wood")} \u{1FAB5} g\u1ED7 (d\xF9ng r\xECu \u0111\u1ED1n c\xE2y ho\u1EB7c mua \u0111\u1EA5t m\u1EDBi)` : "Ch\u01B0a \u0111\u1EE7 xu r\u1ED3i \u{1FA99}");
     return;
   }
+  const mv = moveIdx >= 0;
+  if (mv) buildEnts[moveIdx].hidden = true;
+  beginPlace({
+    name: `${b.i} ${b.n}`,
+    rect: (x, z) => lotR(id, x, z),
+    skip: mv ? "b" + moveIdx : null,
+    from: mv ? [S.build[moveIdx].x, S.build[moveIdx].z] : null,
+    ghost: (x, z) => T.addBuild(id, x, z, { ghost: true }),
+    undo: () => {
+      if (mv) buildEnts[moveIdx].hidden = false;
+    },
+    apply: (x, z) => {
+      const e = placing.e;
+      if (!mv) {
+        if (have("wood") < (b.wood || 0) || !spend(b.cost)) return false;
+        if (b.wood) S.items.wood -= b.wood;
+        S.build.push({ id, x, z });
+        e.bi = S.build.length - 1;
+        buildEnts.push(e);
+        addXP(Math.max(2, Math.round(b.cost / 60)), x, z);
+        toast(`${b.i} \u0110\xE3 x\xE2y ${b.n}!`);
+      } else {
+        removeEnt(buildEnts[moveIdx]);
+        S.build[moveIdx] = { id, x, z };
+        e.bi = moveIdx;
+        buildEnts[moveIdx] = e;
+        toast(`${b.i} \u0110\xE3 d\u1EDDi ${b.n} t\u1EDBi ch\u1ED7 m\u1EDBi`);
+      }
+      W.setObs("b" + e.bi, lotR(id, x, z));
+      e.ghost = false;
+      if (e.lights) e.lights.v = -1;
+    }
+  });
+}
+function moveMaker(id) {
+  const [ox, oz] = W.MAKER_AT[id];
+  beginPlace({
+    name: `\u{1F69A} D\u1EDDi ${MK[id].n}`,
+    rect: (x, z) => W.MAKER_RECT[id](x, z),
+    skip: id,
+    from: [ox, oz],
+    move: true,
+    apply: (x, z) => {
+      const old = W.makers[id];
+      removeEnt(old);
+      const e = W.moveMaker(id, x, z);
+      const el = tagEls.get(old);
+      if (el) {
+        tagEls.delete(old);
+        tagEls.set(e, el);
+      }
+      (S.layout ||= {})[id] = [x, z];
+      toast(`\u{1F69A} \u0110\xE3 d\u1EDDi ${MK[id].n}`);
+    }
+  });
+}
+function moveField(fi) {
+  const f = W.FIELDS[fi];
+  beginPlace({
+    name: `\u{1F69A} D\u1EDDi ru\u1ED9ng ${fi + 1}`,
+    rect: (x, z) => W.fieldRect(x, z),
+    skip: "f" + fi,
+    from: [f.cx, f.cz],
+    move: true,
+    apply: (x, z) => {
+      for (const e of W.fieldEnts[fi]) removeEnt(e);
+      W.moveField(fi, x, z);
+      (S.layout ||= {})["f" + fi] = [x, z];
+      toast("\u{1F69A} \u0110\xE3 d\u1EDDi ru\u1ED9ng t\u1EDBi ch\u1ED7 m\u1EDBi");
+    }
+  });
+}
+function beginPlace(o) {
   cancelPlacing();
   closeSheet();
-  if (moveIdx >= 0) {
-    const o = buildEnts[moveIdx];
-    o.hidden = true;
-    [cam.x, cam.z] = [S.build[moveIdx].x, S.build[moveIdx].z];
-  }
+  if (o.from) [cam.x, cam.z] = [o.from[0], o.from[1]];
   cam.goal = null;
   cam.vx = cam.vz = 0;
-  const e = T.addBuild(id, cam.x, cam.z, { ghost: true });
-  build(e);
-  e.seen = true;
-  placing = { id, e, moveIdx, ok: "" };
+  const [x, z] = snapTo(o.rect, cam.x, cam.z);
+  placing = { ...o, x, z, ok: "" };
+  if (o.ghost) {
+    const e = o.ghost(x, z);
+    build(e);
+    e.seen = true;
+    placing.e = e;
+  }
   document.body.classList.add("placing");
-  $("#place-name").textContent = `${b.i} ${b.n}`;
+  $("#place-name").textContent = o.name;
+  stepPlacing(true);
+}
+function stepPlacing(force = false) {
+  const p = placing, [x, z] = snapTo(p.rect, cam.x, cam.z);
+  if (force || x !== p.x || z !== p.z) {
+    if (p.e) posOf(p.e, p.e.x + x - p.x, p.e.z + z - p.z);
+    p.x = x;
+    p.z = z;
+    p.ok = whyNot(p.rect(x, z), p.skip);
+    const r = p.rect(x, z), w = r.x1 - r.x0, d = r.z1 - r.z0;
+    foot.scale.set(w, d, 1);
+    foot.position.set((r.x0 + r.x1) / 2, 0.07, (r.z0 + r.z1) / 2);
+    cellTex.repeat.set(w / GRID, d / GRID);
+    footMat.color.set(p.ok ? "#e0603f" : "#4fae5a");
+    foot.visible = true;
+    gridMesh.position.set(Math.round(cam.x / GRID) * GRID, 0.05, Math.round(cam.z / GRID) * GRID);
+    gridMesh.visible = true;
+  }
 }
 function removeEnt(e) {
   for (const h of e.hs || []) {
     h.group.visible = false;
     h.group.parent?.remove(h.group);
   }
+  for (const m of e.flats || []) m.parent?.remove(m);
   const i = W.ents.indexOf(e);
   if (i >= 0) W.ents.splice(i, 1);
 }
+function endPlacing() {
+  placing = null;
+  foot.visible = gridMesh.visible = false;
+  document.body.classList.remove("placing");
+}
 function cancelPlacing() {
   if (!placing) return;
-  removeEnt(placing.e);
-  if (placing.moveIdx >= 0) buildEnts[placing.moveIdx].hidden = false;
-  placing = null;
-  document.body.classList.remove("placing");
+  if (placing.e) removeEnt(placing.e);
+  placing.undo?.();
+  endPlacing();
 }
 function confirmPlacing() {
   if (!placing) return;
-  const { id, e, moveIdx } = placing, b = BUILD_BY[id], why = canPlace(id, cam.x, cam.z, moveIdx);
+  const p = placing, r = p.rect(p.x, p.z), why = whyNot(r, p.skip);
   if (why) {
     toast("\u{1F6AB} " + why);
     pluck(55, 0.06);
     return;
   }
-  if (moveIdx < 0) {
-    if (have("wood") < (b.wood || 0) || !spend(b.cost)) return;
-    if (b.wood) S.items.wood -= b.wood;
-    S.build.push({ id, x: +cam.x.toFixed(2), z: +cam.z.toFixed(2) });
-    e.bi = S.build.length - 1;
-    buildEnts.push(e);
-    addXP(Math.max(2, Math.round(b.cost / 60)), cam.x, cam.z);
-    toast(`${b.i} \u0110\xE3 x\xE2y ${b.n}!`);
-  } else {
-    removeEnt(buildEnts[moveIdx]);
-    S.build[moveIdx] = { id, x: +cam.x.toFixed(2), z: +cam.z.toFixed(2) };
-    e.bi = moveIdx;
-    buildEnts[moveIdx] = e;
-    toast(`${b.i} \u0110\xE3 d\u1EDDi ${b.n} t\u1EDBi ch\u1ED7 m\u1EDBi`);
-  }
-  e.ghost = false;
-  if (e.lights) e.lights.v = -1;
-  clearAround(cam.x, cam.z, b.r);
+  if (p.apply(p.x, p.z) === false) return;
+  clearRect(r);
   bell(74);
-  float("\u2728", cam.x, 3, cam.z, "spark");
-  placing = null;
-  document.body.classList.remove("placing");
+  float("\u2728", (r.x0 + r.x1) / 2, 3, (r.z0 + r.z1) / 2, "spark");
+  endPlacing();
   save();
 }
 function buyLand(i) {
@@ -9330,6 +10601,10 @@ function tap(cx, cy) {
     if (ray.ray.intersectPlane(groundPl, gHit)) cam.goal = [gHit.x, gHit.z];
     return;
   }
+  if (chopMode) {
+    if (ray.ray.intersectPlane(groundPl, gHit)) chopAt(gHit.x, gHit.z);
+    return;
+  }
   const visible = (o) => {
     for (let q = o; q; q = q.parent) if (!q.visible) return false;
     return true;
@@ -9351,6 +10626,11 @@ function act(e) {
   switch (e.kind) {
     case "maker":
       tapMaker(e.id);
+      return true;
+    case "home":
+      if (e.ghost) return false;
+      interior.open();
+      pluck(70, 0.06);
       return true;
     case "plot":
       tapPlot(e);
@@ -9420,6 +10700,21 @@ document.querySelectorAll(".dock button[data-k]").forEach((b) => b.addEventListe
   sheetKind === b.dataset.k ? closeSheet() : openSheet(b.dataset.k);
   pluck(67, 0.06);
 }));
+$("#wallet").addEventListener("click", () => {
+  unlockAudio();
+  pluck(67, 0.05);
+  openSheet("bank");
+});
+$("#axebtn").addEventListener("click", () => {
+  unlockAudio();
+  pluck(64, 0.05);
+  setChop(!chopMode);
+});
+$("#zoogo").addEventListener("click", () => {
+  unlockAudio();
+  save();
+  location.href = "zoo.html";
+});
 $("#btn-home").addEventListener("click", () => {
   unlockAudio();
   cam.goal = [4, -6];
@@ -9431,6 +10726,18 @@ ui.sheetBody.addEventListener("click", (e) => {
   if (!b || b.disabled) return;
   const a = b.dataset.act, v = b.dataset.v;
   if (a === "plant") plantField(+sheetKind.split(":")[1], v);
+  else if (a === "mmove") moveMaker(v);
+  else if (a === "xgold") exchangeGold(+v);
+  else if (a === "hin") {
+    closeSheet();
+    interior.open();
+  } else if (a === "hgo") {
+    closeSheet();
+    cam.goal = [S.home.x, S.home.z + 6];
+  } else if (a === "hup") upgradeHome();
+  else if (a === "hmove") moveHome();
+  else if (a === "axe") buyAxe(+v);
+  else if (a === "fmove") moveField(+v);
   else if (a === "start") startJob(v);
   else if (a === "collect") collect(v);
   else if (a === "deliver") deliver(+v);
@@ -9502,12 +10809,14 @@ function refreshSheet(force = false) {
     html = S.orders.map((o, i) => `<div class="row"><div class="ico">${o.who.split(" ")[0]}</div><div class="txt"><b>${esc(o.who.slice(o.who.indexOf(" ") + 1))}</b><br><span class="need">${o.lines.map(([k, q]) => `<span class="${have(k) >= q ? "" : "miss"}">${ITEMS[k].i} ${have(k)}/${q}</span>`).join(" ")}</span><br><span>th\u01B0\u1EDFng ${fmt(Math.round(o.coins * catMult()))} \u{1FA99} \xB7 ${o.xp} \u2B50</span></div><div class="btns"><button data-act="deliver" data-v="${i}" ${canDeliver(o) ? "" : "disabled"}>Giao</button><button class="ghost" data-act="skip" data-v="${i}">\u0110\u1ED5i</button></div></div>`).join("");
   } else if (kind === "shop") {
     title = "X\xE2y d\u1EF1ng & trang tr\xED";
-    const tabs = [["house", "\u{1F3E0} Nh\xE0"], ["yard", "\u{1F33C} S\xE2n v\u01B0\u1EDDn"], ["decor", "\u{1F333} Trang tr\xED"], ["land", "\u{1FA93} \u0110\u1EA5t m\u1EDBi"], ["village", "\u{1F3EE} L\xE0ng"]];
+    const tabs = [["myhome", "\u{1F3E1} Nh\xE0 b\u1EA1n"], ["house", "\u{1F3E0} Nh\xE0"], ["yard", "\u{1F33C} S\xE2n v\u01B0\u1EDDn"], ["decor", "\u{1F333} Trang tr\xED"], ["tools", "\u{1F9F0} D\u1EE5ng c\u1EE5"], ["land", "\u{1FA93} \u0110\u1EA5t m\u1EDBi"], ["village", "\u{1F3EE} L\xE0ng"]];
     html = `<div class="chips tabs">${tabs.map(([k, n]) => `<button data-act="tab" data-v="${k}" class="${shopTab === k ? "on" : ""}">${n}</button>`).join("")}</div>`;
     if (shopTab === "village") html += DECOR.map((d, i) => {
       const n = decorCount(d.id), full = n >= d.max, cost = decorCost(d);
       return `<div class="row ${full ? "done" : ""}"><div class="ico">${d.icon}</div><div class="txt"><b>${d.name}</b> <small>${n}/${d.max}</small><br><span>${d.desc}</span></div><button data-act="decor" data-v="${i}" ${full || S.coins < cost ? "disabled" : ""}>${full ? "\u0110\xE3 c\xF3 \u2713" : `\u0110\u1EB7t<br><small>${fmt(cost)} \u{1FA99}</small>`}</button></div>`;
     }).join("");
+    else if (shopTab === "tools") html += AXES.map((x, i) => `<div class="row"><div class="ico">${x.i}</div><div class="txt"><b>${x.n}</b><br><span>${x.desc} \xB7 ch\u1EB7t \u0111\u01B0\u1EE3c ${x.uses} c\xE2y</span></div><button data-act="axe" data-v="${i}" ${(S.gold || 0) < x.gold ? "disabled" : ""}>Mua<br><small>${x.gold} \u{1F7E1}</small></button></div>`).join("") + `<p class="empty">\u0110ang c\xF3: \u{1FA93} ${S.axe} l\u01B0\u1EE3t ch\u1EB7t. B\u1EA5m n\xFAt \u{1FA93} \u1EDF g\xF3c ph\u1EA3i r\u1ED3i ch\u1EA1m v\xE0o c\xE2y trong l\xE0ng (ho\u1EB7c tr\xEAn \u0111\u1EA5t \u0111\xE3 mua) \u0111\u1EC3 ch\u1EB7t l\u1EA5y g\u1ED7.<br>V\xE0ng \u{1F7E1} ki\u1EBFm \u0111\u01B0\u1EE3c khi giao \u0111\u01A1n h\xE0ng, b\xE1n \u1EDF qu\u1EA7y v\xE0 l\xEAn c\u1EA5p.</p>`;
+    else if (shopTab === "myhome") html += homeShopHTML();
     else if (shopTab === "land") html += W.LANDS.map((L, i) => {
       const own = !!S.land[i], tot = zoneTrees[i].length, left = zoneLeft(i), lock = LV < L.lv, [cx, cz] = zoneCentre(i);
       const st = !own ? lock ? `m\u1EDF \u1EDF c\u1EA5p ${L.lv}` : `${tot} c\xE2y \xB7 mua xong, \u0111\xEAm xu\u1ED1ng m\xE8o s\u1EBD \u0111\u1ED1n gi\xFAp` : left ? `\u{1FA93} \u0111\xE3 \u0111\u1ED1n ${tot - left}/${tot} c\xE2y \xB7 m\xE8o l\xE0m vi\u1EC7c khi tr\u1EDDi t\u1ED1i` : "\u0110\xE3 khai hoang \u2713 \xB7 x\xE2y nh\xE0 \u0111\u01B0\u1EE3c r\u1ED3i";
@@ -9525,6 +10834,11 @@ function refreshSheet(force = false) {
     title = "Ch\u1ECDn h\xE0ng \u0111\u1EC3 b\xE0y b\xE1n";
     const ks = Object.keys(ITEMS).filter((k) => have(k) > 0);
     html = (ks.length ? ks.map((k) => `<div class="row"><div class="ico">${ITEMS[k].i}</div><div class="txt"><b>${ITEMS[k].n}</b> <small>\xD7${have(k)}</small><br><span>qu\u1EA7y b\xE1n ${stallPrice(k, 1)} \u{1FA99} m\u1ED9t c\xE1i</span></div><div class="btns row-h">${[1, 5, 10].filter((n) => n === 1 || have(k) >= n).map((n) => `<button data-act="slist" data-v="${arg},${k},${n}">\xD7${n}<br><small>${fmt(stallPrice(k, n))} \u{1FA99}</small></button>`).join("")}</div></div>`).join("") : '<p class="empty">Kho \u0111ang tr\u1ED1ng, thu ho\u1EA1ch r\u1ED3i quay l\u1EA1i nh\xE9!</p>') + '<div class="acts"><button data-act="stall">\u2190 Quay l\u1EA1i qu\u1EA7y</button></div>';
+  } else if (kind === "bank") {
+    title = "V\xED ti\u1EC1n \xB7 \u0111\u1ED5i v\xE0ng";
+    html = `<div class="bank"><div class="big">\u{1F7E1} ${fmt(S.gold || 0)} &nbsp; \u{1FA99} ${fmt(S.coins)}</div><p>1 v\xE0ng \u{1F7E1} \u0111\u1ED5i \u0111\u01B0\u1EE3c <b>${fmt(GOLD_RATE)} \u{1FA99}</b>. Ch\u1EC9 \u0111\u1ED5i \u0111\u01B0\u1EE3c t\u1EEB v\xE0ng sang b\u1EA1c, kh\xF4ng \u0111\u1ED5i ng\u01B0\u1EE3c l\u1EA1i, n\xEAn v\xE0ng r\u1EA5t qu\xFD!</p>
+      <div class="acts">${[1, 5, 10].map((n) => `<button data-act="xgold" data-v="${n}" ${(S.gold || 0) < n ? "disabled" : ""}>\u0110\u1ED5i ${n} \u{1F7E1}<br><small>\u2192 ${fmt(n * GOLD_RATE)} \u{1FA99}</small></button>`).join("")}</div>
+      <p><small>Ki\u1EBFm v\xE0ng: giao \u0111\u01A1n h\xE0ng (\u0111\u01A1n l\u1EDBn d\u1EC5 \u0111\u01B0\u1EE3c boa h\u01A1n), b\xE1n h\xE0ng \u1EDF qu\u1EA7y ven \u0111\u01B0\u1EDDng, l\xEAn c\u1EA5p (+1 \u{1F7E1} m\u1ED7i c\u1EA5p).<br>V\xE0ng d\xF9ng \u0111\u1EC3 mua r\xECu \u{1FA93}, \u0111\u1ED3 n\u1ED9i th\u1EA5t cao c\u1EA5p v\xE0 c\xE1c con v\u1EADt qu\xFD \u1EDF s\u1EDF th\xFA.</small></p></div>`;
   } else if (kind === "world") {
     const p = S.clock / DAY % 1, s = seasonNow(), w = weatherNow();
     title = "Th\u1EDDi ti\u1EBFt & \xE2m nh\u1EA1c";
@@ -9549,11 +10863,11 @@ function refreshSheet(force = false) {
     });
     for (let j = st.q.length; j < m.cap; j++) slots.push('<div class="slot empty"><span>\uFF0B</span></div>');
     html = `<div class="recipe"><div>${Object.keys(m.r.in).length ? costLine(m.r.in) + " \u279C " : "Kh\xF4ng c\u1EA7n nguy\xEAn li\u1EC7u \u279C "}<b>${itemStr(m.r.out, m.r.k)}</b> \xB7 ${fmtT(m.r.t)}</div></div><div class="slots">${slots.join("")}</div>
-      <div class="acts"><button data-act="start" data-v="${arg}" ${st.q.length < m.cap && canStart(arg) ? "" : "disabled"}>L\xE0m m\u1ED9t m\u1EBB</button><button data-act="collect" data-v="${arg}" ${jobsDone(arg) ? "" : "disabled"}>Thu ${jobsDone(arg) ? "\xD7" + jobsDone(arg) * m.r.k : ""}</button></div>`;
+      <div class="acts"><button data-act="start" data-v="${arg}" ${st.q.length < m.cap && canStart(arg) ? "" : "disabled"}>L\xE0m m\u1ED9t m\u1EBB</button><button data-act="collect" data-v="${arg}" ${jobsDone(arg) ? "" : "disabled"}>Thu ${jobsDone(arg) ? "\xD7" + jobsDone(arg) * m.r.k : ""}</button>${W.MAKER_RECT[arg] ? `<button class="ghost" data-act="mmove" data-v="${arg}">\u{1F69A} D\u1EDDi ch\u1ED7</button>` : ""}</div>`;
   } else if (kind === "seed") {
     const f = +arg;
     title = `Gieo h\u1EA1t \xB7 ${FIELD[f].n}`;
-    html = Object.entries(CROPS).map(([k, c]) => `<div class="row ${LV < c.lv ? "locked" : ""}"><div class="ico">${ITEMS[k].i}</div><div class="txt"><b>${ITEMS[k].n}</b><br><span>${LV < c.lv ? `m\u1EDF \u1EDF c\u1EA5p ${c.lv}` : `ch\xEDn sau ${fmtT(c.t)} \xB7 thu ${c.y} m\u1ED7i lu\u1ED1ng`}</span></div><button data-act="plant" data-v="${k}" ${LV < c.lv ? "disabled" : ""}>Gieo c\u1EA3 ru\u1ED9ng</button></div>`).join("");
+    html = Object.entries(CROPS).map(([k, c]) => `<div class="row ${LV < c.lv ? "locked" : ""}"><div class="ico">${ITEMS[k].i}</div><div class="txt"><b>${ITEMS[k].n}</b><br><span>${LV < c.lv ? `m\u1EDF \u1EDF c\u1EA5p ${c.lv}` : `ch\xEDn sau ${fmtT(c.t)} \xB7 thu ${c.y} m\u1ED7i lu\u1ED1ng`}</span></div><button data-act="plant" data-v="${k}" ${LV < c.lv ? "disabled" : ""}>Gieo c\u1EA3 ru\u1ED9ng</button></div>`).join("") + `<div class="acts"><button class="ghost" data-act="fmove" data-v="${f}">\u{1F69A} D\u1EDDi ru\u1ED9ng sang ch\u1ED7 kh\xE1c</button></div>`;
   }
   ui.sheetTitle.textContent = title;
   if (force || ui.sheetBody.dataset.html !== html) {
@@ -9586,6 +10900,10 @@ var hudAt = 0;
 function frameUI(tms) {
   requestAnimationFrame(frameUI);
   ui.coins.textContent = fmt(S.coins);
+  ui.gold.textContent = fmt(S.gold);
+  $("#axe-n").textContent = S.axe;
+  $("#axebtn").classList.toggle("show", S.axe > 0 || chopMode);
+  $("#zoogo").classList.toggle("show", cam.x < -84 && !placing);
   const slow = tms - hudAt > 250;
   for (const [e, el] of tagEls) {
     if (e.kind === "zone") {
@@ -9648,14 +10966,6 @@ function frameUI(tms) {
     }
   }
   if (placing) {
-    const p = project(cam.x, 0, cam.z), ring = $("#ring"), b = BUILD_BY[placing.id];
-    if (p) {
-      const k = unitsPerPx(), w = b.r * 2 / k;
-      ring.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`;
-      ring.style.width = w + "px";
-      ring.style.height = w * Math.sin(PITCH) + "px";
-    }
-    ring.classList.toggle("bad", !!placing.ok);
     $("#place-msg").textContent = placing.ok || "Ch\u1ED7 n\xE0y \u0111\u1EB9p \u0111\u1EA5y! B\u1EA5m \u0110\u1EB7t \u1EDF \u0111\xE2y";
     $("#place-ok").disabled = !!placing.ok;
   }
@@ -9713,15 +11023,19 @@ miniBase.height = MH;
   g.ellipse(mx(W.LAKE.x), mz(W.LAKE.z), W.LAKE.rx / (MB.x1 - MB.x0) * MW, W.LAKE.rz / (MB.z1 - MB.z0) * MH, 0, 0, 7);
   g.fill();
   g.fillStyle = "#efe0c2";
-  g.beginPath();
-  g.ellipse(mx(W.PLAZA.x), mz(W.PLAZA.z), 4, 3, 0, 0, 7);
-  g.fill();
+  {
+    const P = W.PLAZA;
+    g.fillRect(mx(P.x - P.w / 2), mz(P.z - P.d / 2), mx(P.x + P.w / 2) - mx(P.x - P.w / 2), mz(P.z + P.d / 2) - mz(P.z - P.d / 2));
+  }
 }
 function drawMini() {
   mg.drawImage(miniBase, 0, 0);
   W.FIELDS.forEach((f, i) => {
     mg.fillStyle = fieldOwned(i) ? "#9a6a48" : "rgba(154,106,72,.35)";
-    mg.fillRect(mx(f.cx - 8), mz(f.cz - 4), mx(f.cx + 8) - mx(f.cx - 8), mz(f.cz + 4) - mz(f.cz - 4));
+    {
+      const r = W.fieldRect(f.cx, f.cz);
+      mg.fillRect(mx(r.x0), mz(r.z0), mx(r.x1) - mx(r.x0), mz(r.z1) - mz(r.z0));
+    }
   });
   for (const [id, e] of Object.entries(W.makers)) {
     mg.fillStyle = S.mk[id].own ? jobsDone(id) ? "#f2b24a" : MK[id].c || "#6f9a72" : "rgba(90,58,40,.35)";
@@ -9742,9 +11056,9 @@ function drawMini() {
     }
   });
   for (const b of S.build) {
-    const d = BUILD_BY[b.id];
+    const d = BUILD_BY[b.id], r = lotR(b.id, b.x, b.z);
     mg.fillStyle = d.tab === "house" ? "#c9483a" : "#6f9a52";
-    mg.fillRect(mx(b.x) - (d.tab === "house" ? 2.5 : 1.2), mz(b.z) - (d.tab === "house" ? 2.5 : 1.2), d.tab === "house" ? 5 : 2.4, d.tab === "house" ? 5 : 2.4);
+    mg.fillRect(mx(r.x0), mz(r.z0), Math.max(2, mx(r.x1) - mx(r.x0)), Math.max(2, mz(r.z1) - mz(r.z0)));
   }
   mg.fillStyle = stallSold() ? "#f2b24a" : "#3f8a6a";
   mg.beginPath();
@@ -10060,7 +11374,8 @@ document.addEventListener("visibilitychange", () => {
     pushNow(true);
   }
 });
-window.__game = { S, ITEMS, MK, W, H, T, cam, K, startPlacing, confirmPlacing, cancelPlacing, canPlace, buyLand, zoneLeft, zoneTrees, listItem, sellSlot, worldTick, seasonNow, weatherNow, give, addXP, startJob, collect, plantField, harvestField, deliver, adopt, levelInfo, plotState, built: () => W.ents.filter((e) => e.built).length, reset: () => {
+var interior = createInterior({ S, save, spend, spendGold, toast, bell: (n) => bell(n), fmt, night: () => nightness(S.clock / DAY % 1), tiers: T.HOME_TIERS });
+window.__game = { S, ITEMS, MK, W, H, T, cam, K, startPlacing, confirmPlacing, cancelPlacing, upgradeHome, moveHome, interior, gainGold, setChop, chopAt, whyNot, lotR, snapTo, moveMaker, moveField, placing: () => placing, buyLand, zoneLeft, zoneTrees, listItem, sellSlot, worldTick, seasonNow, weatherNow, give, addXP, startJob, collect, plantField, harvestField, deliver, adopt, levelInfo, plotState, built: () => W.ents.filter((e) => e.built).length, reset: () => {
   noSave = true;
   try {
     localStorage.removeItem(SAVE_KEY);
