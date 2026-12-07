@@ -44,7 +44,7 @@
   .bank h3, #acct-body h3 { margin: 12px 0 4px; font-size: 16px; } .chips button small { font-weight: 600; opacity: .8; }
   #visitbar { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 20; display: flex; gap: 8px; align-items: center; background: #fff3c4; border: 2px solid var(--edge); border-radius: 14px; padding: 6px 10px; box-shadow: var(--shadow); font-size: 15px; max-width: 94vw; flex-wrap: wrap; justify-content: center; }
   #visitbar button { border: 2px solid var(--edge); border-radius: 10px; background: var(--paper); padding: 3px 10px; font-weight: 800; }
-  body.visiting .dock, body.visiting #placesbtn, body.visiting #axebtn, body.visiting #catbtn, body.visiting #zoogo, body.visiting #btn-acct { display: none !important; }
+  body.visiting .dock, body.visiting #placesbtn, body.visiting #questbtn, body.visiting #axebtn, body.visiting #catbtn, body.visiting #zoogo, body.visiting #btn-acct { display: none !important; }
   .bank { text-align: center; } .bank .big { font-size: 34px; font-weight: 800; } .bank p { margin: 6px 0 10px; color: var(--ink2); }
   #coins { font-size: 28px; font-weight: 800; line-height: 1; letter-spacing: .01em; min-width: 2ch; }
   #level { pointer-events: auto; display: flex; align-items: center; gap: 6px; padding: 4px 10px 3px 6px; transform: rotate(.8deg); margin-top: 6px; }
@@ -162,6 +162,14 @@
   #clock { pointer-events: auto; margin-top: 6px; padding: 3px 11px 1px; font-weight: 800; font-size: 13.5px; transform: rotate(-.5deg); white-space: nowrap; }
   #clock:active { transform: translateY(2px); }
   #placesbtn { pointer-events: auto; margin-top: 6px; padding: 4px 11px 2px; font-weight: 800; font-size: 14px; display: block; white-space: nowrap; }
+  #questbtn { pointer-events: auto; margin-top: 6px; padding: 4px 11px 2px; font-weight: 800; font-size: 14px; display: block; white-space: nowrap; position: relative; }
+  #qdot { position: absolute; top: -7px; right: -9px; min-width: 20px; height: 20px; border-radius: 10px; background: #e0503a; color: #fff; font-size: 12px; line-height: 21px; text-align: center; padding: 0 4px; border: 2px solid #fff; animation: gGlow2 1s ease-in-out infinite; }
+  @keyframes gGlow2 { 0%,100% { transform: scale(1) } 50% { transform: scale(1.15) } }
+  .login { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 4px 0 6px; }
+  .lday { border: 2px solid rgba(90,58,40,.22); border-radius: 10px; padding: 3px 2px; text-align: center; background: var(--paper2, #fbf3e3); display: flex; flex-direction: column; align-items: center; }
+  .lday small { font-size: 10px; font-weight: 800; color: var(--ink2, #7a5a44); } .lday span { font-size: 20px; } .lday b { font-size: 9.5px; line-height: 1.15; }
+  .lday.now { border-color: #f2a930; background: #fff3cf; box-shadow: 0 0 0 2px #ffd66b; } .lday.got { opacity: .5; } .lday.got span::after { content: ' ✓'; font-size: 12px; }
+  .qbar { height: 7px; border-radius: 4px; background: rgba(90,58,40,.14); overflow: hidden; margin: 3px 0 2px; } .qbar i { display: block; height: 100%; background: #6fbf73; }
   #places { position: fixed; left: 10px; top: calc(170px + env(safe-area-inset-top)); bottom: 96px; width: min(300px, calc(100vw - 20px)); z-index: 14; display: none; flex-direction: column; padding: 8px 8px 6px; pointer-events: auto; }
   #places.on { display: flex; }
   #places .ph { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 16px; margin: 0 2px 6px; }
@@ -228,6 +236,7 @@
     <div id="level" class="card"><div class="star" id="lvl">1</div><div><div id="pname" title="Tài khoản">Khách</div><div id="xpbar"><i></i></div></div></div>
     <button id="clock" class="card" title="Mùa, thời tiết và nhạc">🌸 Xuân · 06:00</button>
     <button id="placesbtn" class="card" title="Danh sách công trình: chạm để tới">📍 Công trình</button>
+    <button id="questbtn" class="card" title="Quà và nhiệm vụ hằng ngày">📅 Nhiệm vụ <b id="qdot">0</b></button>
   </div>
   <div class="title">Làng Mèo Giấy</div>
   <div id="right">
@@ -10818,6 +10827,7 @@ function addXP(n, x, z) {
 }
 function earn(n) {
   S.coins += n;
+  if (n > 0) guideMark("coins", n);
 }
 var GOLD_RATE2 = 1e3;
 function gainGold(n, x, z, why = "") {
@@ -11117,6 +11127,7 @@ function collect(id) {
   st.q = st.q.filter((e2) => e2 > now());
   give(m.r.out, m.r.k * done);
   guideMark("collect:" + id);
+  guideMark("make:" + m.r.out, m.r.k * done);
   const e = W.makers[id], [x, y, z] = e.labelAt || [e.x, 4, e.z];
   float(`+${m.r.k * done} ${ITEMS[m.r.out].i}`, x, y - 1.2, z);
   addXP(Math.max(1, Math.round(ITEMS[m.r.out].v / 6)) * done, x, z);
@@ -11198,6 +11209,7 @@ function catCycle(id, t, tally = null) {
   if (done) {
     st.q = st.q.filter((e) => e > t);
     give(m.r.out, m.r.k * done);
+    guideMark("make:" + m.r.out, m.r.k * done);
     if (tally) tally[m.r.out] = (tally[m.r.out] || 0) + m.r.k * done;
     S.xp += Math.max(1, Math.round(ITEMS[m.r.out].v / 6)) * done;
   }
@@ -11321,6 +11333,7 @@ function adopt(k) {
   save();
 }
 function pickShroom(k) {
+  guideMark("shroom");
   if (now() < (S.shrooms[k] || 0)) return;
   S.shrooms[k] = now() + SHROOM_REGROW * 1e3;
   give("shroom", 2);
@@ -11387,9 +11400,9 @@ H.setCameraController((t, dt, c) => {
     c.fitShadow(c.lights, c.shadowAt);
   }
 });
-function guideMark(k) {
+function guideMark(k, n = 1) {
   const g = S.gstat ||= {};
-  g[k] = (g[k] || 0) + 1;
+  g[k] = (g[k] || 0) + n;
 }
 var gs = (k) => S.gstat?.[k] || 0;
 var gsAny = (pre) => Object.entries(S.gstat || {}).reduce((a, [k, n]) => a + (k.startsWith(pre) ? n : 0), 0);
@@ -11505,6 +11518,149 @@ if (!VISIT && S.tipBase === void 0) {
   S.tipBase = S.guide?.village === "done" ? LV : 0;
   save();
 }
+var dayKey = (t = Date.now()) => new Date(t).toDateString();
+var baseCoins = () => 50 + 20 * LV;
+var LOGIN = [
+  { i: "\u{1FA99}", n: (b) => `${fmt(b)} \u{1FA99}`, give: (b) => earn(b) },
+  { i: "\u{1F33E}", n: () => "\u{1F33E} \xD710 + \u{1F33D} \xD710", give: () => {
+    give("wheat", 10);
+    give("corn", 10);
+  } },
+  { i: "\u{1FA99}", n: (b) => `${fmt(b * 2)} \u{1FA99}`, give: (b) => earn(b * 2) },
+  { i: "\u{1F963}", n: () => "\u{1F963} \xD712 c\xE1m", give: () => give("feed", 12) },
+  { i: "\u{1FA99}", n: (b) => `${fmt(b * 3)} \u{1FA99}`, give: (b) => earn(b * 3) },
+  { i: "\u{1F344}", n: () => "\u{1F344} \xD76 + \u{1F95A} \xD76", give: () => {
+    give("shroom", 6);
+    give("egg", 6);
+  } },
+  { i: "\u{1F381}", n: (b) => `${fmt(b * 5)} \u{1FA99} + 1 \u{1F7E1}`, give: (b) => {
+    earn(b * 5);
+    if (!takeGold(S, 1)) return " (h\xF4m nay \u0111\xE3 \u0111\u1EE7 5 \u{1F7E1}, kh\xF4ng nh\u1EADn th\xEAm v\xE0ng)";
+  } }
+];
+var QUESTS = [
+  { k: "harvest", i: "\u{1F33E}", t: (n) => `Thu ho\u1EA1ch ru\u1ED9ng ${n} l\u1EA7n`, n: [2, 4] },
+  { k: "deliver", i: "\u{1F4CB}", t: (n) => `Giao ${n} \u0111\u01A1n h\xE0ng`, n: [2, 5] },
+  { k: "collect:", any: true, i: "\u{1F4E6}", t: (n) => `Thu h\xE0ng \u1EDF m\xE1y, chu\u1ED3ng ${n} l\u1EA7n`, n: [4, 8] },
+  { k: "list", i: "\u{1F6D2}", t: (n) => `B\xE0y ${n} m\xF3n l\xEAn qu\u1EA7y ven \u0111\u01B0\u1EDDng`, n: [2, 4] },
+  { k: "sold", i: "\u{1F4B0}", t: (n) => `B\xE1n \u0111\u01B0\u1EE3c ${n} m\xF3n \u1EDF qu\u1EA7y ven \u0111\u01B0\u1EDDng`, n: [2, 4] },
+  { k: "coins", i: "\u{1FA99}", t: (n) => `Ki\u1EBFm \u0111\u01B0\u1EE3c ${fmt(n)} \u{1FA99}`, n: [1, 1], scale: true },
+  { k: "make:", item: true, i: "\u{1F3ED}", t: (n, it) => `L\xE0m ra ${n} ${ITEMS[it].i} ${ITEMS[it].n}`, n: [6, 15] },
+  { k: "shroom", lv: 2, i: "\u{1F344}", t: (n) => `H\xE1i n\u1EA5m trong r\u1EEBng ${n} l\u1EA7n`, n: [2, 3] }
+];
+var qStat = (q) => q.any ? gsAny(q.k) : gs(q.k + (q.it || ""));
+function newQuest(skip = []) {
+  const pool = QUESTS.filter((q2) => (q2.lv || 1) <= LV && !skip.includes(q2.k));
+  const T2 = pool[Math.floor(Math.random() * pool.length)], q = { k: T2.k, any: !!T2.any };
+  if (T2.item) {
+    const outs = [...new Set(Object.keys(MK).filter((id) => S.mk[id].own).map((id) => MK[id].r.out))];
+    q.it = outs[Math.floor(Math.random() * outs.length)] || "egg";
+  }
+  const [a, b] = T2.n;
+  q.need = T2.scale ? Math.round(baseCoins() * 6 / 50) * 50 : a + Math.floor(Math.random() * (b - a + 1));
+  q.base = qStat(q);
+  q.coins = Math.round(baseCoins() * (1 + q.need / (T2.scale ? 9999 : b)));
+  q.xp = 8 + 2 * LV;
+  q.got = false;
+  return q;
+}
+function questText(q) {
+  const T2 = QUESTS.find((x) => x.k === q.k);
+  return { i: q.it ? ITEMS[q.it].i : T2.i, t: T2.t(q.need, q.it) };
+}
+var qProg = (q) => Math.min(q.need, qStat(q) - q.base);
+function dailyRoll() {
+  if (VISIT) return;
+  const D2 = S.daily ||= { d: "", streak: 0, got: true };
+  if (D2.d !== dayKey()) {
+    D2.streak = D2.d === dayKey(Date.now() - 864e5) ? D2.streak + 1 : 1;
+    D2.d = dayKey();
+    D2.got = false;
+  }
+  const Q = S.quests;
+  if (!Q || Q.d !== dayKey()) {
+    const list = [];
+    for (let i = 0; i < 3; i++) list.push(newQuest(list.map((q) => q.k)));
+    S.quests = { d: dayKey(), list, roll: 1, chest: false };
+  }
+  save();
+}
+var questsReady = () => (S.daily && !S.daily.got ? 1 : 0) + (S.quests?.list || []).filter((q) => !q.got && qProg(q) >= q.need).length + (S.quests && !S.quests.chest && S.quests.list.every((q) => q.got) ? 1 : 0);
+function claimLogin() {
+  const D2 = S.daily;
+  if (!D2 || D2.got) return;
+  const R = LOGIN[(D2.streak - 1) % 7], note = R.give(baseCoins()) || "";
+  D2.got = true;
+  bell(84);
+  toast(`\u{1F381} Qu\xE0 ng\xE0y ${D2.streak}: ${R.n(baseCoins())}${note}`);
+  float("\u{1F381}", cam.x, 4, cam.z, "spark");
+  save();
+  refreshSheet(true);
+}
+function claimQuest(i) {
+  const q = S.quests?.list[i];
+  if (!q || q.got || qProg(q) < q.need) return;
+  q.got = true;
+  earn(q.coins);
+  addXP(q.xp);
+  bell(81);
+  toast(`\u2705 Xong nhi\u1EC7m v\u1EE5! +${fmt(q.coins)} \u{1FA99} +${q.xp} \u2B50`);
+  save();
+  refreshSheet(true);
+}
+function rerollQuest(i) {
+  const Q = S.quests;
+  if (!Q || Q.roll < 1 || Q.list[i].got) return;
+  Q.roll--;
+  Q.list[i] = newQuest(Q.list.map((q) => q.k));
+  pluck(64, 0.06);
+  save();
+  refreshSheet(true);
+}
+function claimChest() {
+  const Q = S.quests;
+  if (!Q || Q.chest || !Q.list.every((q) => q.got)) return;
+  Q.chest = true;
+  earn(baseCoins() * 3);
+  give("wood", 5);
+  const g = takeGold(S, 1);
+  bell(86);
+  toast(`\u{1F9F0} R\u01B0\u01A1ng nhi\u1EC7m v\u1EE5: +${fmt(baseCoins() * 3)} \u{1FA99} + 5 \u{1FAB5}${g ? " + 1 \u{1F7E1}" : ""}`);
+  save();
+  refreshSheet(true);
+}
+function questsHTML() {
+  const D2 = S.daily, Q = S.quests, day = (D2.streak - 1) % 7;
+  const cal = LOGIN.map((R, j) => `<div class="lday ${j < day || j === day && D2.got ? "got" : ""} ${j === day ? "now" : ""}"><small>Ng\xE0y ${j + 1}</small><span>${R.i}</span><b>${R.n(baseCoins())}</b></div>`).join("");
+  const qs = Q.list.map((q, i) => {
+    const x = questText(q), p = qProg(q), ok = p >= q.need;
+    return `<div class="row ${q.got ? "done" : ""}"><div class="ico">${x.i}</div><div class="txt"><b>${x.t}</b><div class="qbar"><i style="width:${p / q.need * 100}%"></i></div><span>${q.got ? "\u0110\xE3 nh\u1EADn th\u01B0\u1EDFng \u2713" : `${fmt(p)}/${fmt(q.need)} \xB7 th\u01B0\u1EDFng ${fmt(q.coins)} \u{1FA99} + ${q.xp} \u2B50`}</span></div><div class="btns">${q.got ? "" : `<button data-act="qclaim" data-v="${i}" ${ok ? "" : "disabled"}>Nh\u1EADn</button>${Q.roll > 0 && !ok ? `<button class="ghost" data-act="qroll" data-v="${i}">\u{1F504} \u0110\u1ED5i</button>` : ""}`}</div></div>`;
+  }).join("");
+  const all = Q.list.every((q) => q.got);
+  return `<h3>\u{1F381} Qu\xE0 \u0111\u0103ng nh\u1EADp \xB7 chu\u1ED7i ${D2.streak} ng\xE0y li\xEAn ti\u1EBFp</h3><div class="login">${cal}</div>
+    <div class="acts"><button data-act="login" ${D2.got ? "disabled" : ""}>${D2.got ? "\u0110\xE3 nh\u1EADn qu\xE0 h\xF4m nay \u2713 \xB7 mai quay l\u1EA1i nh\xE9" : `Nh\u1EADn qu\xE0 ng\xE0y ${day + 1}`}</button></div>
+    <p class="empty">V\xE0o game m\u1ED7i ng\xE0y \u0111\u1EC3 nh\u1EADn qu\xE0 l\u1EDBn d\u1EA7n, ng\xE0y 7 c\xF3 \u{1F7E1} v\xE0ng. B\u1ECF m\u1ED9t ng\xE0y l\xE0 chu\u1ED7i b\u1EAFt \u0111\u1EA7u l\u1EA1i.</p>
+    <h3>\u{1F4CB} Nhi\u1EC7m v\u1EE5 h\xF4m nay</h3>${qs}
+    <div class="row ${Q.chest ? "done" : ""}"><div class="ico">\u{1F9F0}</div><div class="txt"><b>R\u01B0\u01A1ng nhi\u1EC7m v\u1EE5</b><br><span>${Q.chest ? "\u0110\xE3 m\u1EDF \u2713" : `Xong c\u1EA3 3 nhi\u1EC7m v\u1EE5: ${fmt(baseCoins() * 3)} \u{1FA99} + 5 \u{1FAB5} + 1 \u{1F7E1}`}</span></div>${Q.chest ? "" : `<button data-act="chest" ${all ? "" : "disabled"}>M\u1EDF</button>`}</div>
+    <p class="empty">Nhi\u1EC7m v\u1EE5 m\u1EDBi m\u1ED7i ng\xE0y. \u0110\u01B0\u1EE3c \u0111\u1ED5i ${Q.roll} nhi\u1EC7m v\u1EE5 kh\xF3. H\xE0ng m\xE8o l\xE0m ra c\u0169ng \u0111\u01B0\u1EE3c t\xEDnh.</p>`;
+}
+dailyRoll();
+setInterval(() => {
+  if (S.quests?.d !== dayKey()) dailyRoll();
+  const n = questsReady(), b = document.getElementById("qdot");
+  if (b) {
+    b.textContent = n;
+    b.style.display = n ? "" : "none";
+  }
+}, 1e3);
+document.getElementById("questbtn")?.addEventListener("click", () => {
+  unlockAudio();
+  pluck(67, 0.05);
+  sheetKind === "quests" ? closeSheet() : openSheet("quests");
+});
+if (!VISIT && S.guide?.village === "done" && !S.daily.got) setTimeout(() => {
+  if (!sheetKind && !document.querySelector("#gtips.on, #modal.on, #guide.on")) openSheet("quests");
+}, 2500);
 if (!VISIT && S.guide?.village !== "done") startVillageGuide();
 else if (!S.seenHelp) {
   showHelp(() => {
@@ -11858,6 +12014,7 @@ function sellSlot(who) {
   if (!open.length) return false;
   const i = open[Math.floor(Math.random() * open.length)], x = S.stall[i];
   x.sold = true;
+  guideMark("sold");
   float("\u{1F4B0}", SX, 5, SZ, "spark");
   bell(81);
   toast(`${who} v\u1EEBa mua ${itemStr(x.k, x.n)} \u1EDF qu\u1EA7y ven \u0111\u01B0\u1EDDng! \u{1F4B0}`);
@@ -12544,6 +12701,10 @@ ui.sheetBody.addEventListener("click", (e) => {
   else if (a === "cats") openSheet("cats");
   else if (a === "mmove") moveMaker(v);
   else if (a === "cskip") skipCons(v);
+  else if (a === "login") claimLogin();
+  else if (a === "qclaim") claimQuest(+v);
+  else if (a === "qroll") rerollQuest(+v);
+  else if (a === "chest") claimChest();
   else if (a === "pen") buyPen(v);
   else if (a === "pgo") {
     const e2 = W.makers[v];
@@ -12689,6 +12850,9 @@ function refreshSheet(force = false) {
       ${(S.more?.[arg] || 0) < MORE_MAX ? `<div class="row"><div class="ico">\u2B06\uFE0F</div><div class="txt"><b>${moreLabel(arg)}</b><br><span>+1 m\u1EBB l\xE0m c\xF9ng l\xFAc (${capOf(arg)} \u2192 ${capOf(arg) + 1}) \xB7 m\xE8o l\xE0m vi\u1EC7c \u1EDF \u0111\xE2y ki\u1EBFm th\xEAm 25%</span></div><button data-act="more" data-v="${arg}" ${S.coins >= moreCost(arg) ? "" : "disabled"}>Mua<br><small>${fmt(moreCost(arg))} \u{1FA99}</small></button></div>` : ""}
       ${workHTML(arg)}`;
     if (S.cons["mk:" + arg]) html = consHTML("mk:" + arg);
+  } else if (kind === "quests") {
+    title = "\u{1F4C5} Qu\xE0 & nhi\u1EC7m v\u1EE5 h\u1EB1ng ng\xE0y";
+    html = questsHTML();
   } else if (kind === "cons") {
     const k = sheetKind.slice(5);
     title = "\u{1F477} C\xF4ng tr\xECnh \u0111ang x\xE2y";
@@ -13334,7 +13498,7 @@ if (VISIT) {
 }
 var interior = createInterior({ S, save, spend, spendGold, toast, bell: (n) => bell(n), fmt, night: () => nightness(S.clock / DAY2 % 1), tiers: T.HOME_TIERS });
 if (!VISIT) mountTravel({ here: "village", level: () => levelInfo().L, save });
-window.__game = { bank, setWork, collectWork, catCycle, prepPlan, startCons, finishCons, skipCons, buyPen, buyLand, landCost, landOpen, buyMore, capOf, longPress, pickAt, S, ITEMS, MK, W, H, T, cam, K, startPlacing, confirmPlacing, cancelPlacing, upgradeHome, moveHome, interior, gainGold, setChop, chopAt, whyNot, lotR, snapTo, moveMaker, moveField, placing: () => placing, buyLand, zoneLeft, zoneTrees, listItem, sellSlot, worldTick, seasonNow, weatherNow, give, addXP, startJob, collect, plantField, harvestField, deliver, adopt, levelInfo, plotState, built: () => W.ents.filter((e) => e.built).length, reset: () => {
+window.__game = { bank, setWork, collectWork, catCycle, dailyRoll, claimLogin, claimQuest, questsReady, prepPlan, startCons, finishCons, skipCons, buyPen, landCost, landOpen, buyMore, capOf, longPress, pickAt, S, ITEMS, MK, W, H, T, cam, K, startPlacing, confirmPlacing, cancelPlacing, upgradeHome, moveHome, interior, gainGold, setChop, chopAt, whyNot, lotR, snapTo, moveMaker, moveField, placing: () => placing, buyLand, zoneLeft, zoneTrees, listItem, sellSlot, worldTick, seasonNow, weatherNow, give, addXP, startJob, collect, plantField, harvestField, deliver, adopt, levelInfo, plotState, built: () => W.ents.filter((e) => e.built).length, reset: () => {
   noSave = true;
   try {
     localStorage.removeItem(SAVE_KEY);
