@@ -264,6 +264,22 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
+// gold.js
+var GOLD_DAY_MAX = 5;
+var today = () => (/* @__PURE__ */ new Date()).toDateString();
+function goldRoom(S2) {
+  if (S2.gday?.d !== today()) S2.gday = { d: today(), n: 0 };
+  return Math.max(0, GOLD_DAY_MAX - S2.gday.n);
+}
+function takeGold(S2, n = 1) {
+  const k = Math.min(n, goldRoom(S2));
+  if (k > 0) {
+    S2.gday.n += k;
+    S2.gold = (S2.gold || 0) + k;
+  }
+  return k;
+}
+
 // harness.js
 import * as THREE2 from "three";
 
@@ -8627,8 +8643,7 @@ function collectTill() {
   Z.gcol = (Z.gcol || 0) + 1;
   float(`+${fmt(n)} \u{1FA99}`, 8, 5, 30.4, "coin");
   bell(76);
-  if (n >= 300 && Math.random() < 0.12) {
-    S.gold = (S.gold || 0) + 1;
+  if (n >= 300 && Math.random() < 0.12 && takeGold(S, 1)) {
     setTimeout(() => {
       float("+1 \u{1F7E1}", 8, 6, 30.4, "coin");
       toast("\u{1F7E1} M\u1ED9t v\u1ECB kh\xE1ch qu\xFD t\u1EB7ng 1 v\xE0ng!");

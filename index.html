@@ -44,7 +44,7 @@
   .bank h3, #acct-body h3 { margin: 12px 0 4px; font-size: 16px; } .chips button small { font-weight: 600; opacity: .8; }
   #visitbar { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 20; display: flex; gap: 8px; align-items: center; background: #fff3c4; border: 2px solid var(--edge); border-radius: 14px; padding: 6px 10px; box-shadow: var(--shadow); font-size: 15px; max-width: 94vw; flex-wrap: wrap; justify-content: center; }
   #visitbar button { border: 2px solid var(--edge); border-radius: 10px; background: var(--paper); padding: 3px 10px; font-weight: 800; }
-  body.visiting .dock, body.visiting #axebtn, body.visiting #catbtn, body.visiting #zoogo, body.visiting #btn-acct { display: none !important; }
+  body.visiting .dock, body.visiting #placesbtn, body.visiting #axebtn, body.visiting #catbtn, body.visiting #zoogo, body.visiting #btn-acct { display: none !important; }
   .bank { text-align: center; } .bank .big { font-size: 34px; font-weight: 800; } .bank p { margin: 6px 0 10px; color: var(--ink2); }
   #coins { font-size: 28px; font-weight: 800; line-height: 1; letter-spacing: .01em; min-width: 2ch; }
   #level { pointer-events: auto; display: flex; align-items: center; gap: 6px; padding: 4px 10px 3px 6px; transform: rotate(.8deg); margin-top: 6px; }
@@ -161,6 +161,22 @@
   body[data-night="1"] .title { color: #ffe7c0; }
   #clock { pointer-events: auto; margin-top: 6px; padding: 3px 11px 1px; font-weight: 800; font-size: 13.5px; transform: rotate(-.5deg); white-space: nowrap; }
   #clock:active { transform: translateY(2px); }
+  #placesbtn { pointer-events: auto; margin-top: 6px; padding: 4px 11px 2px; font-weight: 800; font-size: 14px; display: block; white-space: nowrap; }
+  #places { position: fixed; left: 10px; top: calc(170px + env(safe-area-inset-top)); bottom: 96px; width: min(300px, calc(100vw - 20px)); z-index: 14; display: none; flex-direction: column; padding: 8px 8px 6px; pointer-events: auto; }
+  #places.on { display: flex; }
+  #places .ph { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 16px; margin: 0 2px 6px; }
+  #places .ph button { border: 0; background: none; font-size: 18px; font-weight: 800; }
+  #places .pl { overflow-y: auto; flex: 1; }
+  #places h4 { margin: 8px 4px 3px; font-size: 12.5px; color: var(--ink2, #7a5a44); text-transform: uppercase; letter-spacing: .03em; }
+  #places .pi { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 2px solid rgba(90,58,40,.25); background: var(--paper2, #fbf3e3); border-radius: 10px; padding: 5px 8px 3px; margin: 3px 0; font-weight: 800; font-size: 14px; }
+  #places .pi:active { transform: translateY(1px); }
+  #places .pi i { font-style: normal; font-size: 19px; width: 24px; text-align: center; }
+  #places .pi span { flex: 1; } #places .pi small { font-size: 11.5px; color: var(--ink2, #7a5a44); font-weight: 700; }
+  #places .pi.ready { border-color: #6fbf73; background: #eaf7e4; } #places .pi.cons { border-color: #f2c230; background: #fff6d6; }
+  table.prep { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 4px 0; }
+  table.prep th { text-align: left; font-size: 11.5px; color: var(--ink2, #7a5a44); padding: 3px 4px; border-bottom: 2px solid rgba(90,58,40,.2); }
+  table.prep td { padding: 4px; border-bottom: 1px solid rgba(90,58,40,.12); font-weight: 700; }
+  table.prep tr.miss td:last-child { color: #c0392b; } table.prep tr.ok td:last-child { color: #3f8a4a; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 2px 8px; }
   .chips.col { flex-direction: column; }
   .chips button { border: 2px solid var(--edge); background: var(--paper2); border-radius: 11px; padding: 3px 10px 1px; font-weight: 800; font-size: 14px; box-shadow: 0 2px 0 rgba(90,58,40,.3); text-align: left; }
@@ -192,7 +208,9 @@
     .bar { width: 64px; height: 7px; }
     .tag-btn { font-size: 11.5px; padding: 0 6px; }
     .dock { gap: 4px; padding: 4px; }
-    .dock button { min-width: 0; padding: 3px 6px 1px; font-size: 11.5px; white-space: nowrap; }
+    .dock { width: calc(100vw - 8px); justify-content: space-between; }
+    .dock button { min-width: 0; flex: 1 1 0; padding: 3px 1px 1px; font-size: 10.5px; white-space: nowrap; letter-spacing: -.02em; }
+    #places { top: calc(150px + env(safe-area-inset-top)); bottom: 84px; }
     .dock button span { font-size: 19px; }
     #mini { width: 120px; height: 79px; }
     #xpbar { width: 64px; }
@@ -209,6 +227,7 @@
     <button id="wallet" class="card" title="Ví tiền: chạm để đổi vàng"><div class="fish">🪙</div><div id="coins">0</div><div class="goldc"><span>🟡</span><b id="gold">0</b></div></button>
     <div id="level" class="card"><div class="star" id="lvl">1</div><div><div id="pname" title="Tài khoản">Khách</div><div id="xpbar"><i></i></div></div></div>
     <button id="clock" class="card" title="Mùa, thời tiết và nhạc">🌸 Xuân · 06:00</button>
+    <button id="placesbtn" class="card" title="Danh sách công trình: chạm để tới">📍 Công trình</button>
   </div>
   <div class="title">Làng Mèo Giấy</div>
   <div id="right">
@@ -229,16 +248,18 @@
     <button id="sheet-close" aria-label="Đóng">✕</button></div>
   <div id="sheet-body"></div>
 </div>
+<div id="places" class="card"><div class="ph"><span>📍 Công trình của bạn</span><button id="places-x" aria-label="Đóng">✕</button></div><div class="pl"></div></div>
 <div class="dock card">
   <button data-k="store"><span>📦</span>Kho</button>
   <button data-k="orders"><span>📋</span>Đơn hàng</button>
   <button data-k="shop"><span>🏗️</span>Xây dựng</button>
   <button data-k="stall"><span>🛒</span>Quầy</button>
+  <button data-k="farm"><span>🐄</span>Trại</button>
   <button data-k="cats"><span>🐱</span>Mèo</button>
   <button id="btn-home"><span>🏡</span>Về làng</button>
 </div>
 
-<button id="catbtn" class="card">🐾 <span id="cattill">0</span> 🪙</button>
+<button id="catbtn" class="card">🐱 <span id="cattill">0</span> đang làm</button>
 <button id="axebtn" class="card">🪓 <span id="axe-n">0</span></button>
 <button id="zoogo" class="card">⬅ 🦁 Sở thú</button>
 <div id="place" class="card"><b id="place-name"></b><div id="place-msg">Kéo bản đồ để chọn chỗ</div><div class="acts"><button id="place-ok">✓ Đặt ở đây</button><button id="place-no">✕ Huỷ</button></div></div>
@@ -279,6 +300,23 @@ var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, { get: all[name], enumerable: true });
 };
+
+// gold.js
+var GOLD_DAY_MAX = 5;
+var today = () => (/* @__PURE__ */ new Date()).toDateString();
+function goldRoom(S2) {
+  if (S2.gday?.d !== today()) S2.gday = { d: today(), n: 0 };
+  return Math.max(0, GOLD_DAY_MAX - S2.gday.n);
+}
+function takeGold(S2, n = 1) {
+  const k = Math.min(n, goldRoom(S2));
+  if (k > 0) {
+    S2.gday.n += k;
+    S2.gold = (S2.gold || 0) + k;
+  }
+  return k;
+}
+var skipGold = (secsLeft) => Math.max(1, Math.ceil(secsLeft / 1800));
 
 // harness.js
 import * as THREE2 from "three";
@@ -5993,7 +6031,11 @@ function createWorld(H2, layout = null) {
   for (const [id, dz] of Object.entries(DOCK_Z)) MAKER_AT[id] = [riverX(dz) - RIVER_W * 0.55, dz];
   const MORE = { bread: { at: [-20, 26] }, popcorn: { at: [16, 28] }, pig: { at: [-56, -32], beast: "pig" }, sheep: { at: [-30, -32], beast: "sheep" }, dairy: { at: [44, 24] }, loom: { at: [86, 24] } };
   for (const id of Object.keys(MORE)) MAKER_AT[id] = MORE[id].at;
-  const MOVABLE = ["feed", "coop", "cow", ...Object.keys(MORE)];
+  const EXTRA = { coop2: "coop", coop3: "coop", cow2: "cow", cow3: "cow", pig2: "pig", pig3: "pig", sheep2: "sheep" };
+  Object.keys(EXTRA).forEach((id, i) => {
+    MAKER_AT[id] = [-600 - i * 30, -600];
+  });
+  const MOVABLE = ["feed", "coop", "cow", ...Object.keys(MORE), ...Object.keys(EXTRA)];
   for (const id of MOVABLE) if (L0[id]) MAKER_AT[id] = L0[id];
   const SHROOMS = [[-12, -48], [8, -52], [24, -46], [-30, -62], [0, -66], [30, -70], [-44, -50], [16, -86], [-20, -82], [44, -58]];
   const STRAYS = [[-12, 28], [-45, 27], [-26, -55], [-66, -30], [52, -42], [-86, 14], [96, 18], [12, -82], [-88, -66], [90, -66]];
@@ -6022,6 +6064,17 @@ function createWorld(H2, layout = null) {
     { n: "R\u1EEBng \u0110\xF4ng B\u1EAFc", lv: 7, cost: 3500, x0: 48, x1: 80, z0: -66, z1: -46 },
     { n: "R\u1EEBng T\xE2y B\u1EAFc", lv: 9, cost: 5e3, x0: -82, x1: -50, z0: -64, z1: -44 }
   ];
+  const CORE = { x0: -104, x1: 104, z0: -88, z1: 47 };
+  {
+    const xs = [-384, -328, -272, -216, -160, -104, -52, 0, 52, 104, 160, 216, 272, 328, 384], zs = [-232, -184, -136, -88, -20, 47, 95, 143];
+    const ROWN = ["B\u1EAFc xa", "B\u1EAFc", "B\u1EAFc g\u1EA7n", "gi\u1EEFa", "gi\u1EEFa", "Nam", "Nam xa"];
+    for (let r = 0; r + 1 < zs.length; r++) for (let c = 0; c + 1 < xs.length; c++) {
+      const T2 = { x0: xs[c], x1: xs[c + 1], z0: zs[r], z1: zs[r + 1] };
+      if (T2.x0 >= CORE.x0 && T2.x1 <= CORE.x1 && T2.z0 >= CORE.z0 && T2.z1 <= CORE.z1) continue;
+      const side = T2.x1 <= CORE.x0 ? "T\xE2y" : T2.x0 >= CORE.x1 ? "\u0110\xF4ng" : "";
+      LANDS.push({ n: `\u0110\u1EA5t ${ROWN[r] === "gi\u1EEFa" ? side || "gi\u1EEFa" : ROWN[r] + (side ? " " + side.toLowerCase() : "")} ${c + 1}-${r + 1}`, lv: 10, cost: 0, far: true, ...T2 });
+    }
+  }
   const isWood = (x, z) => z < -41 - 6 * Math.sin(x * 0.07) || Math.abs(x) > 106 || z > 48;
   const ROADS = Object.values(roads);
   const roadHalf = (p) => p === HW ? 3.4 : 1.7;
@@ -6037,6 +6090,7 @@ function createWorld(H2, layout = null) {
   for (const id of Object.keys(DOCK_Z)) setObs(id, R4(MAKER_AT[id][0] - 4, MAKER_AT[id][1] - 2.4, MAKER_AT[id][0] + 3, MAKER_AT[id][1] + 2.4));
   setObs("stall", R4(STALL_AT[0] - 4.2, STALL_AT[1] - 2.2, STALL_AT[0] + 4.2, STALL_AT[1] + 2.4));
   for (const id of Object.keys(MORE)) MAKER_RECT[id] = MAKER_RECT.bread;
+  for (const [id, base] of Object.entries(EXTRA)) MAKER_RECT[id] = MAKER_RECT[base];
   for (const id of MOVABLE) setObs(id, MAKER_RECT[id](...MAKER_AT[id]));
   FIELDS.forEach((f, i) => setObs("f" + i, fieldRect(f.cx, f.cz)));
   for (const [k, spots] of Object.entries(DECOR_AT)) spots.forEach(([x, z], i) => {
@@ -6264,29 +6318,29 @@ function createWorld(H2, layout = null) {
   const hooks = {};
   const makers = { tea: stations[0], bun: stations[1], grill: stations[2], cookie: stations[3], berry: stations[4], hotpot: stations[5] };
   const MAKER_BUILD = {
-    feed: (x, z) => ent("maker", x, z, () => {
+    feed: (x, z, id = "feed") => ent("maker", x, z, () => {
       const yard = flat(9.4, 4.6, "#dccaa0", x + 1.3, z - 1.2);
       const mill = role(hooks.box ? hooks.box("feed", x, z + 1.4) : H2.popup(...feedMill(), { x, z, yaw: 0, scale: 1.1 }), "own");
       const bale = role(pop("hay", hay, { x: x + 4.2, z: z + 1.2, yaw: 0, scale: 1.1 }), "own");
       const sign = role(pop("sale", saleSign, { x, z: z + 2.5, yaw: 0, scale: 1.2 }), "sale");
       return { hs: [mill, bale, sign], flats: [yard] };
-    }, { id: "feed", labelAt: [x - 0.5, 5.8, z] }),
-    coop: (x, z) => ent("maker", x, z, () => {
+    }, { id, labelAt: [x - 0.5, 5.8, z] }),
+    coop: (x, z, id = "coop") => ent("maker", x, z, () => {
       const yard = flat(12, 9.4, "#d9c39a", x, z - 2.6, { key: "yard-coop" });
       const house = role(hooks.box ? hooks.box("coop", x, z - 0.2) : H2.popup(...coopHouse(), { x, z: z - 1.5, yaw: 0, scale: 1.1 }), "own");
       const fn = role(pop("fence", fence, { x, z: z + 5.4, yaw: 0, scale: 0.95 }), "own");
       const hens = [[-2.6, 1.6], [0.4, 2.6], [2.8, 1.4]].map(([dx, dz], k) => role(pop("hen" + k, hen(k), { x: x + dx, z: z + dz, yaw: 0, scale: 1.05 }), "own"));
       const sign = role(pop("sale", saleSign, { x, z: z + 3.2, yaw: 0, scale: 1.2 }), "sale");
       return { hs: [house, fn, ...hens, sign], critters: hens, flats: [yard] };
-    }, { id: "coop", labelAt: [x, 6, z - 1.5] }),
-    cow: (x, z) => ent("maker", x, z, () => {
+    }, { id, labelAt: [x, 6, z - 1.5] }),
+    cow: (x, z, id = "cow") => ent("maker", x, z, () => {
       const yard = flat(14.4, 10.6, "#cdbb8a", x, z - 2.8, { key: "yard-cow" });
       const shed = role(hooks.box ? hooks.box("cow", x, z - 0.2) : H2.popup(...cowShed(), { x, z: z - 2, yaw: 0, scale: 1.1 }), "own");
       const fn = role(pop("fence", fence, { x: x - 1, z: z + 6.2, yaw: 0, scale: 1.15 }), "own");
       const cows = [[-3.2, 2.4], [2.6, 3]].map(([dx, dz], k) => role(pop("cow" + k, cow(k), { x: x + dx, z: z + dz, yaw: 0, scale: 1.1 }), "own"));
       const sign = role(pop("sale", saleSign, { x, z: z + 4, yaw: 0, scale: 1.2 }), "sale");
       return { hs: [shed, fn, ...cows, sign], critters: cows, flats: [yard] };
-    }, { id: "cow", labelAt: [x, 6.4, z - 2] })
+    }, { id, labelAt: [x, 6.4, z - 2] })
   };
   const beast = (kind, k) => () => drawnPiece((gg, ink) => {
     if (kind === "pig") {
@@ -6321,14 +6375,15 @@ function createWorld(H2, layout = null) {
       D.ell(gg, 1.12, 1.02, 0.05, 0.05);
     }
   }, { w: 3, h: 1.8, name: kind });
-  for (const id of Object.keys(MORE)) MAKER_BUILD[id] = (x, z) => ent("maker", x, z, () => {
+  for (const id of Object.keys(MORE)) MAKER_BUILD[id] = (x, z, eid = id) => ent("maker", x, z, () => {
     const yard = flat(10, 7.8, MORE[id].beast ? "#cdbb8a" : "#dccaa0", x, z - 3.4, { key: "yard-more" + !!MORE[id].beast });
     const house = role(hooks.box(id, x, z - 0.6), "own");
     const critters = MORE[id].beast ? [[-2.8, 1.8], [0.2, 2.9], [2.9, 1.7]].map(([dx, dz], k) => role(pop(id + k, beast(MORE[id].beast, k), { x: x + dx, z: z + dz, yaw: 0, scale: 1.05 }), "own")) : [];
     const fn = MORE[id].beast ? [role(pop("fence", fence, { x, z: z + 4.2, yaw: 0, scale: 1.3 }), "own")] : [];
     const sign = role(pop("sale", saleSign, { x, z: z + 3.2, yaw: 0, scale: 1.2 }), "sale");
     return { hs: [house, ...critters, ...fn, sign], critters, flats: [yard] };
-  }, { id, labelAt: [x, 6.4, z - 1.5] });
+  }, { id: eid, labelAt: [x, 6.4, z - 1.5] });
+  for (const [id, base] of Object.entries(EXTRA)) MAKER_BUILD[id] = (x, z) => MAKER_BUILD[base](x, z, id);
   for (const id of MOVABLE) makers[id] = MAKER_BUILD[id](...MAKER_AT[id]);
   for (const id of Object.keys(DOCK_Z)) {
     const [x, z] = MAKER_AT[id];
@@ -6624,7 +6679,16 @@ function createWorld(H2, layout = null) {
       }
     }
   }
+  for (let gz = -230; gz <= 140; gz += 8) for (let gx = -382; gx <= 382; gx += 8) {
+    if (gx > -140 && gx < 140 && gz > -134 && gz < 70) continue;
+    const r = R(cellSeed(gx, gz, 41)), x = gx + (r() - 0.5) * 5, z = gz + (r() - 0.5) * 5;
+    if (r() > 0.78 || !free(x, z, 1.2)) continue;
+    const keys2 = ["pineA", "pineB", "pineA", "elder", "maple", "cypress", "blossom"], key = keys2[Math.floor(r() * keys2.length)];
+    fillTree(x, z, key, !key.startsWith("pine") || r() < 0.25, cellSeed(gx, gz, 43), 1.3, 0.5);
+  }
   return {
+    EXTRA,
+    CORE,
     stepWater,
     hooks,
     DOCK_Z,
@@ -7529,7 +7593,20 @@ function createTown(H2, W2) {
     const h = role(H2.popup(null, null, { node: doll, height: 3, x: -300, z: 0, yaw: 0, scale: 0.9 }), "lumber");
     return { hs: [h], doll };
   }, { k, state: "home", tree: null, t: 0, tx: 0, tz: 0 }));
-  return { bankEnt: bankEnt2, houseNode, depthOf, addBuild, addHome, buildNode, HOUSE, HOUSE_IDS, HOME_TIERS, BUILD_LOOK, lotOf, stallEnt, vehicles, lumberjacks, PIECES };
+  const hammer = () => P2.drawnPiece((gg, ink) => {
+    gg.fillStyle = ink("#a86c40");
+    D2.rect(gg, -0.06, 0, 0.12, 1.2, 0.04);
+    gg.fillStyle = ink("#6a7480");
+    D2.rect(gg, -0.36, 1.08, 0.72, 0.3, 0.05);
+  }, { w: 1, h: 1.4, name: "hammer" });
+  const builders = [3, 6, 2].map((coat, k) => ent("builder", -300, 0, () => {
+    const doll = catDoll(coat, ["bandana", "beret", "bandana"][k], "#f2c230", 760 + k);
+    const hm = card(hammer(), { parent: doll.userData.arm, y: -0.62, z: 0.04, T: 0.04 });
+    hm.rotation.z = -0.35;
+    const h = role(H2.popup(null, null, { node: doll, height: 3, x: -300, z: 0, yaw: 0, scale: 0.9 }), "builder");
+    return { hs: [h], doll };
+  }, { k, state: "home", t: 0, tx: 0, tz: 0, site: null }));
+  return { bankEnt: bankEnt2, houseNode, depthOf, addBuild, addHome, buildNode, HOUSE, HOUSE_IDS, HOME_TIERS, BUILD_LOOK, lotOf, stallEnt, vehicles, lumberjacks, builders, PIECES };
 }
 
 // papercraft/lib/paper-life.js
@@ -10013,6 +10090,16 @@ MK.cow.beast = "\u{1F404} b\xF2";
 ["tea", "bun", "grill", "cookie", "berry", "hotpot"].forEach((id, i) => {
   MK[id].c = STATION_LOOK[i].awn;
 });
+MK.coop.n = "Chu\u1ED3ng g\xE0 1";
+MK.cow.n = "Chu\u1ED3ng b\xF2 1";
+MK.pig.n = "Chu\u1ED3ng heo 1";
+MK.sheep.n = "Chu\u1ED3ng c\u1EEBu 1";
+var EXTRA_MK = { coop2: ["Chu\u1ED3ng g\xE0 2", 4, 1500], coop3: ["Chu\u1ED3ng g\xE0 3", 10, 6e3], cow2: ["Chu\u1ED3ng b\xF2 2", 6, 4e3], cow3: ["Chu\u1ED3ng b\xF2 3", 12, 12e3], pig2: ["Chu\u1ED3ng heo 2", 8, 6500], pig3: ["Chu\u1ED3ng heo 3", 14, 16e3], sheep2: ["Chu\u1ED3ng c\u1EEBu 2", 9, 9e3] };
+for (const [id, [n, lv, cost]] of Object.entries(EXTRA_MK)) {
+  const b = id.replace(/\d$/, "");
+  MK[id] = { ...MK[b], n, lv, cost, extra: b };
+}
+var PENS = ["coop", "coop2", "coop3", "cow", "cow2", "cow3", "pig", "pig2", "pig3", "sheep", "sheep2"];
 var FIELD = [{ n: "Ru\u1ED9ng nh\xE0", lv: 1, cost: 0 }, { n: "Ru\u1ED9ng \u0111\xF4ng b\u1EAFc", lv: 3, cost: 250 }, { n: "Ru\u1ED9ng ven h\u1ED3", lv: 5, cost: 1200 }, { n: "Ru\u1ED9ng b\xEAn kia s\xF4ng", lv: 7, cost: 3500 }];
 var STRAY = [
   { n: "M\u01B0\u1EDBp", like: "egg", hint: "\u0111\u1ED3ng c\u1ECF ph\xEDa nam, g\u1EA7n h\u1ED3" },
@@ -10117,6 +10204,7 @@ try {
 } catch {
 }
 var noSave = false;
+var LAST_SEEN = S.last || Date.now();
 var VISIT = (() => {
   if (!/[?&]visit\b/.test(location.search)) return null;
   try {
@@ -10215,6 +10303,14 @@ var { THREE: THREE4 } = H;
 var W = createWorld(H, S.layout || null);
 var T = createTown(H, W);
 var CAM_BOX = { x0: -100, x1: 102, z0: -90, z1: 50 };
+function growBox() {
+  for (const [i, L] of W.LANDS.entries()) if (L.far && (S.land[i] || landOpen(i))) {
+    CAM_BOX.x0 = Math.min(CAM_BOX.x0, L.x0 + 10);
+    CAM_BOX.x1 = Math.max(CAM_BOX.x1, L.x1 - 10);
+    CAM_BOX.z0 = Math.min(CAM_BOX.z0, L.z0 + 10);
+    CAM_BOX.z1 = Math.max(CAM_BOX.z1, L.z1 - 6);
+  }
+}
 var fillByUid = new Map(W.ents.filter((e) => e.kind === "fill").map((e) => [e.uid, e]));
 for (const id of S.cutIds) {
   const e = fillByUid.get(id);
@@ -10230,6 +10326,14 @@ var zoneEntry = (i) => {
   const L = W.LANDS[i];
   return [(L.x0 + L.x1) / 2, L.z0 > 0 ? L.z0 - 2.5 : L.z1 + 2.5];
 };
+var farOwned = () => W.LANDS.filter((L, i) => L.far && S.land[i]).length;
+var landCost = (i) => W.LANDS[i].far ? Math.round(4e3 * 1.09 ** farOwned() / 100) * 100 : W.LANDS[i].cost;
+var touches = (a, b) => a.x0 <= b.x1 + 0.5 && b.x0 <= a.x1 + 0.5 && a.z0 <= b.z1 + 0.5 && b.z0 <= a.z1 + 0.5 && (Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 4 || Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0) > 4);
+var landOpen = (i) => {
+  const L = W.LANDS[i];
+  return !L.far || touches(L, W.CORE) || W.LANDS.some((M, j) => j !== i && M.far && S.land[j] && touches(L, M));
+};
+growBox();
 var cutFill = (e) => {
   if (e.cut) return;
   e.cut = true;
@@ -10246,7 +10350,7 @@ var snapTo = (rect, x, z) => {
 };
 var obsName = (k) => k === "road" ? "V\u01B0\u1EDBng \u0111\u01B0\u1EDDng \u0111i" : k === "water" ? "V\u01B0\u1EDBng s\xF4ng h\u1ED3" : /^b\d+$/.test(k) ? "\u0110\xE8 l\xEAn " + (BUILD_BY[S.build[+k.slice(1)]?.id]?.n || "c\xF4ng tr\xECnh") : /^f\d$/.test(k) ? "\u0110\xE8 l\xEAn ru\u1ED9ng" : k === "home" ? "\u0110\xE8 l\xEAn nh\xE0 c\u1EE7a b\u1EA1n" : MK[k] ? "\u0110\xE8 l\xEAn " + MK[k].n : k === "stall" ? "S\xE1t qu\u1EA7y ven \u0111\u01B0\u1EDDng qu\xE1" : k === "plaza" ? "\u0110\xE2y l\xE0 qu\u1EA3ng tr\u01B0\u1EDDng" : k === "bank" ? "V\u01B0\u1EDBng ng\xE2n h\xE0ng" : "V\u01B0\u1EDBng c\xF4ng tr\xECnh kh\xE1c";
 function whyNot(r, skip = null) {
-  if (r.x0 < -104 || r.x1 > 104 || r.z0 < -88 || r.z1 > 47) return "Ra ngo\xE0i thung l\u0169ng m\u1EA5t r\u1ED3i";
+  if (r.x0 < -384 || r.x1 > 384 || r.z0 < -232 || r.z1 > 143) return "Ra ngo\xE0i b\u1EA3n \u0111\u1ED3 m\u1EA5t r\u1ED3i";
   for (const [px, pz] of [[r.x0, r.z0], [r.x1, r.z0], [r.x0, r.z1], [r.x1, r.z1], [(r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2]]) {
     if (!W.isWood(px, pz)) continue;
     const i = W.LANDS.findIndex((L) => px >= L.x0 - 1 && px <= L.x1 + 1 && pz >= L.z0 - 1 && pz <= L.z1 + 1);
@@ -10336,6 +10440,79 @@ for (const id of W.MORE ? Object.keys(W.MORE) : []) {
   W.moveMaker(id, x, z);
   (S.layout ||= {})[id] = [x, z];
 }
+for (const id of Object.keys(W.EXTRA || {})) {
+  if (!S.mk[id]?.own) {
+    W.delObs(id);
+    continue;
+  }
+  if (S.layout?.[id]) continue;
+  const b = W.EXTRA[id], rect = (x2, z2) => W.MAKER_RECT[id](x2, z2), [bx, bz] = W.MAKER_AT[b];
+  const [x, z] = findSpot(rect, bx + 18, bz, id);
+  removeEnt(W.makers[id]);
+  W.moveMaker(id, x, z);
+  (S.layout ||= {})[id] = [x, z];
+  clearRect(rect(x, z));
+}
+S.cons ||= {};
+var consLeft = (k) => S.cons[k] ? Math.max(0, (S.cons[k].end - now()) / 1e3) : 0;
+var underCons = (k) => !!S.cons[k];
+var clampS = (v, a, b) => Math.max(a, Math.min(b, Math.round(v)));
+var consSecs = { mk: (c) => clampS(c / 8, 30, 4 * 3600), house: (c) => clampS(c / 5, 20, 3 * 3600), field: (c) => clampS(c / 6, 20, 3600) };
+var consEnts = /* @__PURE__ */ new Map();
+function scaffoldEnt(k) {
+  const c = S.cons[k];
+  if (!c) return null;
+  const { ent, pop, role, P2: P, D: D2 } = W.kit;
+  const piece = () => P.drawnPiece((g, ink) => {
+    g.fillStyle = ink("#a8743e");
+    for (const x of [-1.6, -0.55, 0.55, 1.6]) D2.rect(g, x - 0.07, 0, 0.14, 2.6);
+    g.fillStyle = ink("#c99a5a");
+    for (const y of [0.9, 1.8]) D2.rect(g, -1.8, y, 3.6, 0.16);
+    g.fillStyle = ink("#f2c230");
+    D2.rect(g, -1.1, 2.05, 2.2, 0.55, 0.06);
+    g.fillStyle = ink("#3b2a1e", "print");
+    for (let i = 0; i < 5; i++) D2.poly(g, [[-1 + i * 0.44, 2.05], [-0.8 + i * 0.44, 2.05], [-0.56 + i * 0.44, 2.6], [-0.76 + i * 0.44, 2.6]]);
+  }, { w: 4, h: 2.8, name: "scaffold" });
+  const e = ent("scaf", c.x, c.z, () => ({ hs: [role(pop("scaffold", piece, { x: c.x, z: c.z + 1.5, yaw: 0, scale: 1.25 }), "scaf")] }), { key: k });
+  consEnts.set(k, e);
+  return e;
+}
+function startCons(k, secs, x, z, n) {
+  S.cons[k] = { end: now() + secs * 1e3, secs, x, z, n };
+  scaffoldEnt(k);
+  guideMark("cons");
+  toast(`\u{1F477} \u0110\u1ED9i m\xE8o th\u1EE3 x\xE2y \u0111ang t\u1EDBi d\u1EF1ng ${n} \xB7 xong sau ${fmtT(secs)} (ho\u1EB7c d\xF9ng \u{1F7E1} \u0111\u1EC3 x\xE2y ngay)`);
+}
+function finishCons(k, quiet = false) {
+  const c = S.cons[k];
+  if (!c) return;
+  delete S.cons[k];
+  const e = consEnts.get(k);
+  if (e) {
+    removeEnt(e);
+    consEnts.delete(k);
+  }
+  if (!quiet) {
+    toast(`\u{1F389} \u0110\u1ED9i th\u1EE3 \u0111\xE3 x\xE2y xong ${c.n}!`);
+    bell(79);
+    float("\u{1F389}", c.x, 5, c.z, "spark");
+  }
+  addXP(Math.max(3, Math.round(c.secs / 20)), quiet ? void 0 : c.x, c.z);
+  save();
+}
+function skipCons(k) {
+  const g = skipGold(consLeft(k));
+  if (!spendGold(g)) return;
+  finishCons(k);
+  refreshSheet(true);
+}
+var consHTML = (k) => {
+  const c = S.cons[k], left = consLeft(k), g = skipGold(left), k1 = 1 - left / c.secs;
+  return `<div class="bank"><div class="big">\u{1F477} \u0110ang x\xE2y ${esc(c.n)}</div><div class="slots"><div class="slot"><span>\u{1F528}</span><i style="width:${Math.max(0, Math.min(1, k1)) * 100}%"></i><small>c\xF2n ${fmtT(left)}</small></div></div>
+  <p>\u0110\u1ED9i m\xE8o th\u1EE3 x\xE2y \u0111ang l\xE0m vi\u1EC7c. X\xE2y xong m\u1EDBi d\xF9ng \u0111\u01B0\u1EE3c.</p><div class="acts"><button data-act="cskip" data-v="${k}" ${(S.gold || 0) >= g ? "" : "disabled"}>\u26A1 X\xE2y ngay \xB7 ${g} \u{1F7E1}</button></div>
+  <p class="empty">1 \u{1F7E1} b\u1ECF qua t\u1ED1i \u0111a 30 ph\xFAt x\xE2y. V\xE0ng hi\u1EBFm: m\u1ED7i ng\xE0y ch\u1EC9 nh\u1EB7t \u0111\u01B0\u1EE3c t\u1ED1i \u0111a ${GOLD_DAY_MAX} \u{1F7E1} (h\xF4m nay c\xF2n ${goldRoom(S)}).</p></div>`;
+};
+for (const k of Object.keys(S.cons)) scaffoldEnt(k);
 var BANK_AT = (() => {
   const rect = (x2, z2) => rectWH(x2, z2, 8, 6);
   let [x, z] = snapTo(rect, 22, -27);
@@ -10397,9 +10574,13 @@ var ndc = (x, z, y = 0.6) => _p.set(x, y, z).project(H.camera);
 function wantOf(e, h) {
   switch (h.role) {
     case "own":
-      return S.mk[e.id].own;
+      return S.mk[e.id].own && !S.cons["mk:" + e.id];
     case "sale":
-      return e.kind === "fieldSign" ? !fieldOwned(e.field) : !S.mk[e.id].own;
+      return e.kind === "fieldSign" ? !fieldOwned(e.field) : !S.mk[e.id].own && !MK[e.id].extra;
+    case "scaf":
+      return !!S.cons[e.key];
+    case "builder":
+      return e.state !== "home";
     case "sprout":
       return plotState(e.plot) === "grow";
     case "ripe":
@@ -10414,7 +10595,7 @@ function wantOf(e, h) {
       return (S.decor[e.id] || 0) > e.idx;
     case "build":
     case "home":
-      return !e.hidden;
+      return !e.hidden && !(e.bi !== void 0 && !e.ghost && S.cons["b:" + e.bi]);
     case "lumber":
       return e.state !== "home";
     default:
@@ -10429,7 +10610,7 @@ function build(e) {
     h.group.userData.ent = e;
     h._want = false;
   }
-  if (["wander", "visitor", "car", "lumber"].includes(e.kind)) for (const h of e.hs) h.group.position.set(e.x, h.group.position.y, e.z);
+  if (["wander", "visitor", "car", "lumber", "builder"].includes(e.kind)) for (const h of e.hs) h.group.position.set(e.x, h.group.position.y, e.z);
 }
 var pending = [];
 var scanN = 0;
@@ -10631,8 +10812,7 @@ function addXP(n, x, z) {
     LV = L;
     bell(79);
     setTimeout(() => bell(84), 220);
-    S.gold = (S.gold || 0) + 1;
-    news.push("\u{1F7E1} Th\u01B0\u1EDFng 1 v\xE0ng");
+    if (takeGold(S, 1)) news.push("\u{1F7E1} Th\u01B0\u1EDFng 1 v\xE0ng");
     showModal(`L\xEAn c\u1EA5p ${L}! \u{1F389}`, news.length ? "\u0110\xE3 m\u1EDF kho\xE1:<br>\u2022 " + news.map(esc).join("<br>\u2022 ") : "L\xE0ng m\xE8o ng\xE0y c\xE0ng nh\u1ED9n nh\u1ECBp!", "Tuy\u1EC7t qu\xE1");
   }
 }
@@ -10641,7 +10821,8 @@ function earn(n) {
 }
 var GOLD_RATE2 = 1e3;
 function gainGold(n, x, z, why = "") {
-  S.gold = (S.gold || 0) + n;
+  n = takeGold(S, n);
+  if (!n) return;
   if (x !== void 0) float(`+${n} \u{1F7E1}`, x, 5.4, z, "coin");
   bell(86);
   if (why) toast(`\u{1F7E1} ${why} +${n} v\xE0ng!`);
@@ -10864,6 +11045,7 @@ var FIELD_CENTER = (f) => [W.FIELDS[f].cx, W.FIELDS[f].cz];
 function tapPlot(e) {
   const f = e.field;
   if (!fieldOwned(f)) return askField(f);
+  if (underCons("f:" + f)) return openSheet("cons:f:" + f);
   const st = plotState(e.plot);
   if (st === "ripe") return harvestField(f);
   if (st === "grow") {
@@ -10879,17 +11061,16 @@ function askField(f) {
     toast(`${F.n}: c\u1EA7n \u0111\u1EA1t c\u1EA5p ${F.lv} \u0111\u1EC3 mua`);
     return;
   }
-  showModal(F.n, `Mua m\u1EA3nh ru\u1ED9ng n\xE0y v\u1EDBi <b>${fmt(F.cost)} \u{1FA99}</b>? C\xF3 th\xEAm 8 lu\u1ED1ng \u0111\u1EC3 gieo tr\u1ED3ng.`, "Mua ru\u1ED9ng", () => {
+  showModal(F.n, `Mua m\u1EA3nh ru\u1ED9ng n\xE0y v\u1EDBi <b>${fmt(F.cost)} \u{1FA99}</b>? C\xF3 th\xEAm 8 lu\u1ED1ng \u0111\u1EC3 gieo tr\u1ED3ng. \u0110\u1ED9i m\xE8o th\u1EE3 s\u1EBD c\xE0y x\u1EDBi trong ${fmtT(consSecs.field(F.cost))}.`, "Mua ru\u1ED9ng", () => {
     if (!spend(F.cost)) return;
     S.fields[f] = true;
     bell(74);
-    addXP(10, ...FIELD_CENTER(f));
-    toast(`\u{1F331} ${F.n} l\xE0 c\u1EE7a b\u1EA1n r\u1ED3i!`);
+    startCons("f:" + f, consSecs.field(F.cost), ...FIELD_CENTER(f), F.n);
     save();
   }, "\u0110\u1EC3 sau");
 }
 var capOf = (id) => MK[id].cap + (S.more?.[id] || 0);
-var MORE_MAX = 3;
+var MORE_MAX = 5;
 var moreCost = (id) => Math.round(Math.max(300, MK[id].cost || 300) * 0.6 * ((S.more?.[id] || 0) + 1));
 var moreLabel = (id) => MK[id].beast ? `${MK[id].beast.split(" ")[0]} Mua th\xEAm ${MK[id].beast.split(" ")[1]}` : id.startsWith("pond") ? "\u{1F3A3} Th\xEAm c\u1EA7n c\xE2u" : "\u2699\uFE0F N\xE2ng c\u1EA5p m\xE1y";
 function buyMore(id) {
@@ -10908,7 +11089,7 @@ function canStart(id) {
 }
 function startJob(id) {
   const m = MK[id], st = S.mk[id];
-  if (!st.own) return;
+  if (!st.own || underCons("mk:" + id)) return;
   if (bank.sealed("mk:" + id)) {
     toast("\u{1F512} Ng\xE2n h\xE0ng \u0111ang ni\xEAm phong ch\u1ED7 n\xE0y v\xEC n\u1EE3 qu\xE1 h\u1EA1n");
     return;
@@ -10950,38 +11131,90 @@ function askMaker(id) {
     toast(`${m.n}: c\u1EA7n \u0111\u1EA1t c\u1EA5p ${m.lv}`);
     return;
   }
-  showModal(m.n, `X\xE2y <b>${esc(m.n)}</b> v\u1EDBi <b>${fmt(m.cost)} \u{1FA99}</b>?<br><small>L\xE0m ra ${itemStr(m.r.out, m.r.k)}${Object.keys(m.r.in).length ? " t\u1EEB " + Object.entries(m.r.in).map(([k, n]) => itemStr(k, n)).join(" + ") : ""}.</small>`, "X\xE2y ngay", () => {
+  showModal(m.n, `X\xE2y <b>${esc(m.n)}</b> v\u1EDBi <b>${fmt(m.cost)} \u{1FA99}</b>? \u0110\u1ED9i m\xE8o th\u1EE3 x\xE2y s\u1EBD d\u1EF1ng trong <b>${fmtT(consSecs.mk(m.cost))}</b>.<br><small>L\xE0m ra ${itemStr(m.r.out, m.r.k)}${Object.keys(m.r.in).length ? " t\u1EEB " + Object.entries(m.r.in).map(([k, n]) => itemStr(k, n)).join(" + ") : ""}.</small>`, "X\xE2y ngay", () => {
     if (!spend(m.cost)) return;
     S.mk[id].own = true;
     bell(74);
-    addXP(15, W.makers[id].x, W.makers[id].z);
-    toast(`\u{1F389} ${m.n} \u0111\xE3 m\u1EDF!`);
+    const e = W.makers[id];
+    startCons("mk:" + id, consSecs.mk(m.cost), e.x, e.z, m.n);
+    cam.goal = [e.x, e.z + 4];
+    closeSheet();
     save();
   }, "\u0110\u1EC3 sau");
 }
 function tapMaker(id) {
-  if (!S.mk[id].own) return askMaker(id);
+  if (!S.mk[id].own) return MK[id].extra ? openSheet("farm") : askMaker(id);
+  if (underCons("mk:" + id)) return openSheet("cons:mk:" + id);
   if (collect(id)) return;
   openSheet("mk:" + id);
 }
-var WORK_CAP_MIN = 300;
-var workMin = (id) => id.startsWith("pond") ? 3 : 5;
-var workRate = (id) => {
+function buyPen(id) {
   const m = MK[id];
-  return ITEMS[m.r.out].v * m.r.k * 1.6 * (1 + 0.25 * (S.more?.[id] || 0)) * catMult() / workMin(id);
-};
+  if (LV < m.lv) {
+    toast(`${m.n}: c\u1EA7n \u0111\u1EA1t c\u1EA5p ${m.lv}`);
+    return;
+  }
+  if (!m.extra) {
+    closeSheet();
+    askMaker(id);
+    return;
+  }
+  if (S.coins < m.cost) {
+    toast("Ch\u01B0a \u0111\u1EE7 xu r\u1ED3i \u{1FA99}");
+    return;
+  }
+  const [bx, bz] = W.MAKER_AT[m.extra];
+  [cam.x, cam.z] = findSpot((x, z) => W.MAKER_RECT[id](x, z), bx + 16, bz, id);
+  beginPlace({
+    name: `${m.beast.split(" ")[0]} \u0110\u1EB7t ${m.n}`,
+    rect: (x, z) => W.MAKER_RECT[id](x, z),
+    skip: id,
+    apply: (x, z) => {
+      if (!spend(m.cost)) return false;
+      const old = W.makers[id];
+      removeEnt(old);
+      const e = W.moveMaker(id, x, z);
+      const el = tagEls.get(old);
+      if (el) {
+        tagEls.delete(old);
+        tagEls.set(e, el);
+      }
+      S.mk[id].own = true;
+      (S.layout ||= {})[id] = [x, z];
+      startCons("mk:" + id, consSecs.mk(m.cost), x, z, m.n);
+    }
+  });
+}
+var CAT_AWAY_H = 5;
+var catSecs = (id) => Math.max(MK[id].r.t * 3, id.startsWith("pond") ? 180 : 300);
 S.work ||= {};
 S.wtill ||= 0;
 for (const [id, k] of Object.entries(S.work)) if (!MK[id] || !S.cats.includes(k)) delete S.work[id];
 var jobOf = (k) => Object.keys(S.work).find((id) => S.work[id] === k) || null;
-var working = () => Object.keys(S.work).filter((id) => S.mk[id]?.own && !bank.sealed("mk:" + id));
-var workRateAll = () => working().reduce((a, id) => a + workRate(id), 0);
+var working = () => Object.keys(S.work).filter((id) => S.mk[id]?.own && !S.cons["mk:" + id] && !bank.sealed("mk:" + id));
+function catCycle(id, t, tally = null) {
+  const m = MK[id], st = S.mk[id];
+  const done = st.q.filter((e) => e <= t).length;
+  if (done) {
+    st.q = st.q.filter((e) => e > t);
+    give(m.r.out, m.r.k * done);
+    if (tally) tally[m.r.out] = (tally[m.r.out] || 0) + m.r.k * done;
+    S.xp += Math.max(1, Math.round(ITEMS[m.r.out].v / 6)) * done;
+  }
+  while (st.q.length < capOf(id) && canStart(id)) {
+    for (const [k, n] of Object.entries(m.r.in)) S.items[k] -= n;
+    const start = Math.max(t, st.q.length ? st.q[st.q.length - 1] : 0);
+    st.q.push(start + catSecs(id) * 1e3);
+  }
+  return done;
+}
 function workHTML(id) {
   if (!S.mk[id].own) return "";
-  const k = S.work[id];
-  if (k !== void 0) return `<div class="row done"><div class="ico">\u{1F431}</div><div class="txt"><b>${esc(STRAY[k].n)} \u0111ang l\xE0m vi\u1EC7c \u1EDF \u0111\xE2y</b><br><span>+${fmt(workRate(id))} \u{1FA99}/ph\xFAt \xB7 m\u1ED7i ${workMin(id)} ph\xFAt m\u1ED9t l\u01B0\u1EE3t \xB7 d\u1ED3n v\xE0o \u{1F43E} Qu\u1EF9 m\xE8o (t\u1ED1i \u0111a 5 gi\u1EDD)</span></div><button class="ghost" data-act="unwork" data-v="${id}">Cho ngh\u1EC9</button></div>`;
+  const k = S.work[id], m = MK[id];
+  const what = `${Object.keys(m.r.in).length ? Object.entries(m.r.in).map(([q, n]) => itemStr(q, n)).join(" + ") + " \u279C " : ""}${itemStr(m.r.out, m.r.k)} m\u1ED7i ${fmtT(catSecs(id))}`;
+  if (k !== void 0) return `<div class="row done"><div class="ico">\u{1F431}</div><div class="txt"><b>${esc(STRAY[k].n)} \u0111ang l\xE0m \u1EDF \u0111\xE2y</b><br><span>T\u1EF1 l\u1EA5y nguy\xEAn li\u1EC7u trong kho v\xE0 c\u1EA5t h\xE0ng v\xE0o kho: ${what}</span></div><button class="ghost" data-act="unwork" data-v="${id}">Cho ngh\u1EC9</button></div>`;
   const free = S.cats.filter((c) => !jobOf(c));
-  return `<h3>\u{1F431} Giao vi\u1EC7c cho m\xE8o (t\u1EF1 \u0111\u1ED9ng ki\u1EBFm +${fmt(workRate(id))} \u{1FA99}/ph\xFAt)</h3>` + (free.length ? `<div class="chips">${free.map((c) => `<button data-act="work" data-v="${id},${c}">\u{1F431} ${esc(STRAY[c].n)}</button>`).join("")}</div>` : `<p class="empty">${S.cats.length ? "C\xE1c b\xE9 m\xE8o \u0111\u1EC1u \u0111ang b\u1EADn vi\u1EC7c." : "\u0110\xF3n m\xE8o hoang v\u1EC1 l\xE0ng (\u{1F431} M\xE8o) \u0111\u1EC3 giao vi\u1EC7c t\u1EF1 \u0111\u1ED9ng."}</p>`);
+  return `<h3>\u{1F431} Giao vi\u1EC7c cho m\xE8o: t\u1EF1 l\xE0m ${what}</h3>` + (free.length ? `<div class="chips">${free.map((c) => `<button data-act="work" data-v="${id},${c}">\u{1F431} ${esc(STRAY[c].n)}</button>`).join("")}</div>` : `<p class="empty">${S.cats.length ? "C\xE1c b\xE9 m\xE8o \u0111\u1EC1u \u0111ang b\u1EADn vi\u1EC7c." : "\u0110\xF3n m\xE8o hoang v\u1EC1 l\xE0ng (\u{1F431} M\xE8o) \u0111\u1EC3 giao vi\u1EC7c t\u1EF1 \u0111\u1ED9ng."}</p>`);
 }
 function setWork(id, k) {
   for (const j of Object.keys(S.work)) if (S.work[j] === k) delete S.work[j];
@@ -10994,21 +11227,41 @@ function setWork(id, k) {
 }
 function collectWork() {
   const n = Math.floor(S.wtill);
-  if (n < 1) {
-    toast(working().length ? "Qu\u1EF9 m\xE8o ch\u01B0a c\xF3 g\xEC, ch\u1EDD c\xE1c b\xE9 l\xE0m th\xEAm nh\xE9" : "Giao vi\u1EC7c cho m\xE8o \u1EDF c\xE1c nh\xE0 m\xE1y, b\u1EBFn c\xE2u \u0111\u1EC3 c\xF3 thu nh\u1EADp t\u1EF1 \u0111\u1ED9ng");
-    return;
-  }
+  if (n < 1) return;
   earn(n);
   S.wtill -= n;
   float(`+${fmt(n)} \u{1FA99}`, cam.x, 4, cam.z, "coin");
   bell(76);
-  toast(`\u{1F43E} C\xE1c b\xE9 m\xE8o mang v\u1EC1 ${fmt(n)} \u{1FA99}`);
+  toast(`\u{1F43E} Qu\u1EF9 m\xE8o c\u0169: +${fmt(n)} \u{1FA99}`);
   save();
   refreshSheet();
 }
-{
-  const away = Math.max(0, (Date.now() - (S.last || Date.now())) / 6e4);
-  S.wtill = Math.min(workRateAll() * WORK_CAP_MIN, S.wtill + workRateAll() * away);
+function prepPlan(hours = CAT_AWAY_H) {
+  const need = {}, make = {}, rows = [];
+  for (const id of working()) {
+    const m = MK[id], n = Math.floor(hours * 3600 / catSecs(id));
+    for (const [k, q] of Object.entries(m.r.in)) need[k] = (need[k] || 0) + q * n;
+    make[m.r.out] = (make[m.r.out] || 0) + m.r.k * n;
+    rows.push({ id, n });
+  }
+  const items = Object.keys(need).map((k) => ({ k, need: need[k], made: make[k] || 0, have: have(k), miss: Math.max(0, need[k] - (make[k] || 0) - have(k)) }));
+  return { rows, items, make };
+}
+function prepHTML() {
+  const P = prepPlan();
+  if (!P.rows.length) return '<p class="empty">Ch\u01B0a b\xE9 n\xE0o \u0111i l\xE0m. Ch\u1EA1m v\xE0o m\u1ED9t nh\xE0 m\xE1y, chu\u1ED3ng hay b\u1EBFn c\xE2u \u0111\u1EC3 giao vi\u1EC7c.</p>';
+  const rows = P.rows.map(({ id, n }) => {
+    const m = MK[id];
+    return `<div class="row"><div class="ico">${m.beast ? m.beast.split(" ")[0] : id.startsWith("pond") ? "\u{1F3A3}" : "\u{1F3ED}"}</div><div class="txt"><b>${m.n}</b> \xB7 \u{1F431} ${esc(STRAY[S.work[id]].n)}<br><span>${n} m\u1EBB trong ${CAT_AWAY_H} gi\u1EDD: ${Object.keys(m.r.in).length ? "c\u1EA7n " + Object.entries(m.r.in).map(([k, q]) => itemStr(k, q * n)).join(" + ") + " \xB7 " : ""}ra ${itemStr(m.r.out, m.r.k * n)}</span></div><button class="ghost" data-act="pgo" data-v="${id}">T\u1EDBi</button></div>`;
+  }).join("");
+  const tbl = P.items.length ? `<table class="prep"><tr><th>Nguy\xEAn li\u1EC7u</th><th>C\u1EA7n</th><th>M\xE8o t\u1EF1 l\xE0m</th><th>Trong kho</th><th>C\xF2n thi\u1EBFu</th></tr>${P.items.map((x) => `<tr class="${x.miss ? "miss" : "ok"}"><td>${ITEMS[x.k].i} ${ITEMS[x.k].n}</td><td>${fmt(x.need)}</td><td>${x.made ? fmt(x.made) : "\u2013"}</td><td>${fmt(x.have)}</td><td>${x.miss ? "\u26A0\uFE0F " + fmt(x.miss) : "\u2713 \u0111\u1EE7"}</td></tr>`).join("")}</table>` : "";
+  const short = P.items.filter((x) => x.miss);
+  return `<h3>\u{1F4CB} Chu\u1EA9n b\u1ECB cho ${CAT_AWAY_H} gi\u1EDD v\u1EAFng nh\xE0</h3>${tbl}<p class="empty">${short.length ? `Chu\u1EA9n b\u1ECB th\xEAm ${short.map((x) => itemStr(x.k, x.miss)).join(", ")} \u0111\u1EC3 c\xE1c b\xE9 l\xE0m \u0111\u1EE7 ${CAT_AWAY_H} gi\u1EDD. Thi\u1EBFu nguy\xEAn li\u1EC7u th\xEC b\xE9 s\u1EBD ng\u1ED3i ch\u1EDD.` : `\u0110\u1EE7 nguy\xEAn li\u1EC7u cho ${CAT_AWAY_H} gi\u1EDD r\u1ED3i, y\xEAn t\xE2m \u0111i ch\u01A1i nh\xE9! \u{1F389}`}</p>${rows}`;
+}
+var awayMade = {};
+if (!VISIT) {
+  const t1 = now(), t0 = Math.max(LAST_SEEN, t1 - CAT_AWAY_H * 36e5);
+  if (working().length && t1 - t0 > 2e4) for (let t = t0; t <= t1; t += 15e3) for (const id of working()) catCycle(id, Math.min(t, t1), awayMade);
 }
 function itemsUnlocked() {
   const out = Object.keys(CROPS).filter((k) => CROPS[k].lv <= LV);
@@ -11202,11 +11455,12 @@ function startVillageGuide() {
 }
 function featureTips() {
   if (VISIT || S.guide?.village !== "done") return;
+  const NEWS = ["land", "builders", "farm", "catwork", "places", "land10"];
   const T2 = (id, title, pages, lv = 1) => {
-    if (lv <= (S.tipBase || 0) && id !== "land") return;
+    if (lv <= (S.tipBase || 0) && !NEWS.includes(id)) return;
     queueTips(S, save, id, title, pages);
   };
-  for (const [id, m] of Object.entries(MK)) if (m.lv > 1 && LV >= m.lv && !S.mk[id].own) {
+  for (const [id, m] of Object.entries(MK)) if (m.lv > 1 && LV >= m.lv && !S.mk[id].own && !m.extra) {
     const ins = Object.entries(m.r.in).map(([k, n]) => itemStr(k, n)).join(" + ");
     T2("mk:" + id, `M\u1EDBi m\u1EDF: ${m.n}`, [{ icon: m.beast ? m.beast.split(" ")[0] : id.startsWith("pond") ? "\u{1F3A3}" : "\u{1F3ED}", text: `<b>${esc(m.n)}</b> l\xE0m ra <b>${itemStr(m.r.out, m.r.k)}</b>${ins ? " t\u1EEB " + ins : ""}, m\u1ED7i m\u1EBB ${fmtT(m.r.t)}.<br><br>T\xECm bi\u1EC3n <b>${esc(m.n)}</b> trong l\xE0ng, ch\u1EA1m v\xE0o \u0111\u1EC3 x\xE2y v\u1EDBi <b>${fmt(m.cost)} \u{1FA99}</b>. H\xE0ng l\xE0m ra d\xF9ng \u0111\u1EC3 giao \u0111\u01A1n ho\u1EB7c b\xE0y qu\u1EA7y.` }], m.lv);
   }
@@ -11219,15 +11473,34 @@ function featureTips() {
     { icon: "\u{1F431}\u{1FA93}", text: "Mua xong, <b>\u0111\u1ED9i 5 b\xE9 m\xE8o th\u1EE3 \u0111\u1ED1n</b> t\u1EDBi ngay, \u0111\u1ED1n h\u1EBFt c\xE2y v\xE0 bi\u1EBFn khu \u0111\xF3 th\xE0nh <b>\u0111\u1EA5t tr\u1ED1ng</b>. B\u1EA1n kh\xF4ng ph\u1EA3i tr\u1EA3 th\xEAm g\xEC, m\u1ED7i c\xE2y c\xF2n \u0111\u01B0\u1EE3c 1 \u{1FAB5} g\u1ED7." },
     { icon: "\u{1FA93}", text: "<b>R\xECu</b> (\u{1F3D7}\uFE0F \u203A \u{1F9F0} D\u1EE5ng c\u1EE5) ch\u1EC9 d\xF9ng \u0111\u1EC3 ch\u1EB7t <b>c\xE2y l\u1EBB c\xF3 s\u1EB5n trong l\xE0ng</b> \u0111ang chi\u1EBFm ch\u1ED7 b\u1EA1n mu\u1ED1n x\xE2y. B\u1EA5m n\xFAt \u{1FA93} r\u1ED3i ch\u1EA1m v\xE0o c\xE2y." }
   ]);
+  T2("places", "B\u1EA3ng c\xF4ng tr\xECnh", [{ icon: "\u{1F4CD}", text: "B\u1EA5m <b>\u{1F4CD} C\xF4ng tr\xECnh</b> \u1EDF g\xF3c tr\xE1i \u0111\u1EC3 xem danh s\xE1ch chu\u1ED3ng, nh\xE0 m\xE1y, ru\u1ED9ng, nh\xE0 c\u1EE7a b\u1EA1n c\xF9ng tr\u1EA1ng th\xE1i (\u0111ang l\xE0m, \u0111\xE3 xong, \u0111ang x\xE2y). <b>Ch\u1EA1m v\xE0o m\u1ED9t d\xF2ng</b> l\xE0 camera bay t\u1EDBi \u0111\xF3 ngay." }]);
+  if (LV >= 2) T2("builders", "\u0110\u1ED9i m\xE8o th\u1EE3 x\xE2y", [
+    { icon: "\u{1F477}", text: "X\xE2y nh\xE0, mua m\xE1y, mua chu\u1ED3ng hay mua ru\u1ED9ng gi\u1EDD <b>kh\xF4ng xong ngay</b>: m\u1ED9t <b>\u0111\u1ED9i 3 b\xE9 m\xE8o th\u1EE3 x\xE2y</b> s\u1EBD t\u1EDBi d\u1EF1ng gi\xE0n gi\xE1o v\xE0 l\xE0m trong m\u1ED9t l\xFAc. C\xF4ng tr\xECnh l\u1EDBn x\xE2y l\xE2u h\u01A1n." },
+    { icon: "\u{1F7E1}", text: "V\u1ED9i th\xEC d\xF9ng <b>v\xE0ng</b>: m\u1ED7i \u{1F7E1} b\u1ECF qua t\u1ED1i \u0111a <b>30 ph\xFAt</b> x\xE2y. Ch\u1EA1m v\xE0o gi\xE0n gi\xE1o \u0111\u1EC3 xem c\xF2n bao l\xE2u v\xE0 b\u1EA5m <b>\u26A1 X\xE2y ngay</b>." },
+    { icon: "\u{1F4C5}", text: `V\xE0ng r\u1EA5t hi\u1EBFm: m\u1ED7i ng\xE0y ch\u1EC9 nh\u1EB7t \u0111\u01B0\u1EE3c <b>t\u1ED1i \u0111a ${GOLD_DAY_MAX} \u{1F7E1}</b> (l\xEAn c\u1EA5p, kh\xE1ch boa, kh\xE1ch quen \u1EDF qu\u1EA7y, kh\xE1ch s\u1ED9p \u1EDF th\xE0nh ph\u1ED1). H\xE3y \u0111\u1EC3 d\xE0nh cho l\xFAc c\u1EA7n!` }
+  ], 2);
+  if (LV >= 3) T2("land10", "\u0110\u1EA5t l\xE0ng r\u1ED9ng g\u1EA5p 10 l\u1EA7n", [{ icon: "\u{1F5FA}\uFE0F", text: "Ngo\xE0i thung l\u0169ng c\xF2n <b>90 khu \u0111\u1EA5t r\u1EEBng</b>. V\xE0o <b>\u{1F3D7}\uFE0F X\xE2y d\u1EF1ng \u203A \u{1FA93} \u0110\u1EA5t m\u1EDBi</b> ho\u1EB7c ch\u1EA1m bi\u1EC3n t\xEAn khu r\u1EEBng \u0111\u1EC3 mua. Ch\u1EC9 mua \u0111\u01B0\u1EE3c khu <b>s\xE1t \u0111\u1EA5t c\u1EE7a b\u1EA1n</b>, v\xE0 <b>m\u1ED7i khu sau \u0111\u1EAFt h\u01A1n khu tr\u01B0\u1EDBc</b>. Mua xong \u0111\u1ED9i m\xE8o th\u1EE3 \u0111\u1ED1n t\u1EDBi d\u1ECDn c\xE2y." }], 3);
+  if (LV >= 4) T2("farm", "Tr\u1EA1i M\xE8o: mua th\xEAm chu\u1ED3ng & v\u1EADt nu\xF4i", [
+    { icon: "\u{1F404}", text: "B\u1EA5m <b>\u{1F404} Tr\u1EA1i</b> \u1EDF thanh d\u01B0\u1EDBi: mua th\xEAm <b>chu\u1ED3ng g\xE0 2, 3</b>, <b>chu\u1ED3ng b\xF2 2, 3</b>, <b>chu\u1ED3ng heo</b> (cho \u{1F953} th\u1ECBt heo), <b>chu\u1ED3ng c\u1EEBu</b>. Chu\u1ED3ng m\u1EDBi do b\u1EA1n ch\u1ECDn ch\u1ED7 \u0111\u1EB7t, r\u1ED3i \u0111\u1ED9i th\u1EE3 x\xE2y d\u1EF1ng." },
+    { icon: "\u{1F414}", text: "M\u1ED7i chu\u1ED3ng mua th\xEAm \u0111\u01B0\u1EE3c t\u1EDBi 5 con: c\xE0ng nhi\u1EC1u con, m\u1ED7i l\u01B0\u1EE3t cho \u0103n c\xE0ng nhi\u1EC1u m\u1EBB." }
+  ], 4);
+  if (S.cats.length) T2("catwork", "M\xE8o \u0111i l\xE0m: t\u1EF1 s\u1EA3n xu\u1EA5t", [
+    { icon: "\u{1F431}", text: "Giao vi\u1EC7c cho m\xE8o \u1EDF m\u1ED9t nh\xE0 m\xE1y hay chu\u1ED3ng: b\xE9 s\u1EBD <b>t\u1EF1 l\xE0m th\u1EADt</b>. L\u1EA5y nguy\xEAn li\u1EC7u trong kho, l\xE0m ra h\xE0ng v\xE0 <b>c\u1EA5t v\xE0o kho</b>. \u1EDE chu\u1ED3ng b\xE9 t\u1EF1 cho \u0103n, nh\u1EB7t tr\u1EE9ng, v\u1EAFt s\u1EEFa. M\u1ED7i m\u1EBB c\u1EE7a m\xE8o m\u1EA5t \xEDt nh\u1EA5t 5 ph\xFAt." },
+    { icon: "\u{1F4CB}", text: `M\xE8o l\xE0m c\u1EA3 khi b\u1EA1n v\u1EAFng nh\xE0 (t\u1ED1i \u0111a ${CAT_AWAY_H} gi\u1EDD). M\u1EDF <b>\u{1F431} M\xE8o</b> \u0111\u1EC3 xem <b>b\u1EA3ng chu\u1EA9n b\u1ECB nguy\xEAn li\u1EC7u</b>: c\u1EA7n bao nhi\xEAu, kho c\xF3 bao nhi\xEAu, c\xF2n thi\u1EBFu g\xEC cho ${CAT_AWAY_H} gi\u1EDD.` }
+  ], 1);
   if (LV >= 2) T2("build", "X\xE2y nh\xE0 & trang tr\xED", [{ icon: "\u{1F3D7}\uFE0F", text: "Trong <b>\u{1F3D7}\uFE0F X\xE2y d\u1EF1ng</b> c\xF3 nh\xE0, s\xE2n v\u01B0\u1EDDn, \u0111\u1ED3 trang tr\xED. Ch\u1ECDn m\xF3n r\u1ED3i k\xE9o m\xE0n h\xECnh \u0111\u1EC3 \u0111\u1EB7t, b\u1EA5m \u2713 \u0111\u1EC3 x\xE2y. <b>Gi\u1EEF l\xE2u</b> v\xE0o c\xF4ng tr\xECnh \u0111\u1EC3 d\u1EDDi ch\u1ED7. M\u1ED9t s\u1ED1 nh\xE0 c\u1EA7n \u{1FAB5} g\u1ED7 t\u1EEB \u0111\u1EA5t m\u1EDBi." }], 2);
   if (LV >= 3) T2("cats", "M\xE8o hoang & m\xE8o \u0111i l\xE0m", [
     { icon: "\u{1F408}", text: "C\xF3 10 b\xE9 <b>m\xE8o hoang</b> tr\u1ED1n quanh thung l\u0169ng. M\u1EDF <b>\u{1F431} M\xE8o</b> \u0111\u1EC3 xem g\u1EE3i \xFD ch\u1ED7 tr\u1ED1n v\xE0 m\xF3n b\xE9 th\xEDch." },
-    { icon: "\u{1F4BC}", text: "Mang \u0111\xFAng m\xF3n, b\xE9 v\u1EC1 l\xE0ng: m\u1ED7i b\xE9 <b>t\u0103ng 5% xu</b> m\u1ECDi \u0111\u01A1n h\xE0ng, v\xE0 c\xF3 th\u1EC3 <b>\u0111i l\xE0m</b> \u1EDF m\xE1y, chu\u1ED3ng \u0111\u1EC3 ki\u1EBFm xu c\u1EA3 khi b\u1EA1n v\u1EAFng nh\xE0." }
+    { icon: "\u{1F4BC}", text: "Mang \u0111\xFAng m\xF3n, b\xE9 v\u1EC1 l\xE0ng: m\u1ED7i b\xE9 <b>t\u0103ng 5% xu</b> m\u1ECDi \u0111\u01A1n h\xE0ng, v\xE0 c\xF3 th\u1EC3 <b>\u0111i l\xE0m</b> \u1EDF m\xE1y, chu\u1ED3ng: t\u1EF1 s\u1EA3n xu\u1EA5t h\xE0ng c\u1EA5t v\xE0o kho, c\u1EA3 khi b\u1EA1n v\u1EAFng nh\xE0." }
   ], 3);
   if (LV >= 5) T2("bank", "Ng\xE2n h\xE0ng & v\xE0ng", [{ icon: "\u{1F3E6}", text: "Ch\u1EA1m <b>v\xED ti\u1EC1n</b> ho\u1EB7c <b>\u{1F3E6} Ng\xE2n h\xE0ng</b> trong l\xE0ng: \u0111\u1ED5i \u{1F7E1} v\xE0ng ra xu (1 \u{1F7E1} = 1.000 \u{1FA99}), ho\u1EB7c vay xu \u0111\u1EC3 x\xE2y nhanh. Nh\u1EDB tr\u1EA3 n\u1EE3 \u0111\xFAng h\u1EA1n, qu\xE1 h\u1EA1n ng\xE2n h\xE0ng s\u1EBD ni\xEAm phong t\xE0i s\u1EA3n." }], 5);
   if (LV >= 30) T2("q1", "\u0110\xE3 m\u1EDF Qu\u1EADn 1!", [{ icon: "\u{1F3D9}\uFE0F", text: "B\u1EA5m <b>\u{1F5FA}\uFE0F \u0110i ch\u01A1i \u203A Qu\u1EADn 1</b>: thu\xEA m\u1EB7t b\u1EB1ng kinh doanh quanh ph\u1ED1 \u0111i b\u1ED9 Nguy\u1EC5n Hu\u1EC7, ch\u1EE3 B\u1EBFn Th\xE0nh, m\u1EDF nh\xE0 h\xE0ng, kh\xE1ch s\u1EA1n. V\xE0o t\u1EDBi n\u01A1i s\u1EBD c\xF3 h\u01B0\u1EDBng d\u1EABn t\u1EEBng b\u01B0\u1EDBc." }], 30);
   if (LV >= 50) T2("sea", "\u0110\xE3 m\u1EDF V\u0169ng T\xE0u!", [{ icon: "\u{1F3D6}\uFE0F", text: "B\u1EA5m <b>\u{1F5FA}\uFE0F \u0110i ch\u01A1i \u203A V\u0169ng T\xE0u</b>: qu\u1EA7y h\xE0ng tr\xEAn b\xE3i bi\u1EC3n, kh\xE1ch s\u1EA1n, ghe ra kh\u01A1i c\xE2u c\xE1. V\xE0o t\u1EDBi n\u01A1i s\u1EBD c\xF3 h\u01B0\u1EDBng d\u1EABn t\u1EEBng b\u01B0\u1EDBc." }], 50);
 }
+if (!VISIT && Object.keys(awayMade).length) setTimeout(() => {
+  const ls = Object.entries(awayMade).map(([k, n]) => itemStr(k, n));
+  queueTips(S, save, "away" + Date.now(), "\u{1F431} L\xFAc b\u1EA1n v\u1EAFng nh\xE0", [{ icon: "\u{1F4E6}", text: `C\xE1c b\xE9 m\xE8o \u0111\xE3 l\xE0m v\xE0 c\u1EA5t v\xE0o kho:<br><b>${ls.join("<br>")}</b><br><br>M\u1EDF <b>\u{1F431} M\xE8o</b> \u0111\u1EC3 xem c\u1EA7n chu\u1EA9n b\u1ECB g\xEC cho l\u1EA7n sau.` }]);
+}, 3e3);
 if (!VISIT && S.tipBase === void 0) {
   S.tipBase = S.guide?.village === "done" ? LV : 0;
   save();
@@ -11389,7 +11662,7 @@ H.onStep((t, dt) => {
       s.m.scale.setScalar(0.6 + Math.sin(Math.PI * k) * 0.6);
     }
   }
-  for (const id of ["coop", "cow", "pig", "sheep"]) {
+  for (const id of PENS) {
     const e = W.makers[id];
     if (!e?.built || !e.critters) continue;
     const busy2 = jobRunning(id);
@@ -11507,14 +11780,19 @@ H.onStep((t, dt) => {
   for (const d of W.decor.windmill) if (d.extra && d.hs[0].group.visible) d.extra.rotation.z -= dt * 0.7;
   W.stepWater(t, dt, cam.x, cam.z);
   if (!VISIT) {
-    const wr = workRateAll();
-    S.wtill = Math.min(wr * WORK_CAP_MIN, S.wtill + wr * dt / 60);
-    for (const id of working()) {
-      workT[id] = (workT[id] || 0) + dt;
-      if (workT[id] < workMin(id) * 60) continue;
-      workT[id] = 0;
-      const e = W.makers[id], [x, y, z] = e.labelAt || [e.x, 4, e.z];
-      if (e.built) float(`\u{1F431} +${fmt(workRate(id) * workMin(id))} \u{1FA99}`, x, y - 1, z, "coin");
+    workT.all = (workT.all || 0) + dt;
+    if (workT.all > 1) {
+      workT.all = 0;
+      const tn = now();
+      for (const id of working()) {
+        const m = MK[id], n = catCycle(id, tn);
+        if (n) {
+          const e = W.makers[id], [x, y, z] = e.labelAt || [e.x, 4, e.z];
+          if (e.built && e.seen) float(`\u{1F431} +${m.r.k * n} ${ITEMS[m.r.out].i}`, x, y - 1, z);
+        }
+      }
+      for (const k of Object.keys(S.cons)) if (S.cons[k].end <= tn) finishCons(k);
+      if (LV < levelInfo().L) addXP(0);
     }
     bank.tick();
   }
@@ -11736,6 +12014,56 @@ function stepTown(t, dt, p) {
       }
     }
   }
+  const sites = Object.keys(S.cons);
+  for (const B of T.builders) {
+    const u = B.built ? B.doll.userData : null;
+    if (!sites.length) {
+      if (B.state !== "home") {
+        B.state = "home";
+        posOf(B, -300, 0);
+      }
+      continue;
+    }
+    if (B.state === "home" || !S.cons[B.site]) {
+      B.site = sites[B.k % sites.length];
+      const c = S.cons[B.site];
+      if (B.state === "home") posOf(B, c.x + 6 + B.k * 1.2, c.z + 6);
+      B.state = "walk";
+      B.tx = c.x + (B.k - 1) * 2.2;
+      B.tz = c.z + 3.2;
+    }
+    const dx = B.tx - B.x, dz = B.tz - B.z, d = Math.hypot(dx, dz);
+    if (B.state === "walk") {
+      if (d < 0.25) {
+        B.state = "work";
+        B.t = 2 + Math.random() * 3;
+      } else {
+        const sp = 5 * dt;
+        posOf(B, B.x + dx / d * Math.min(sp, d), B.z + dz / d * Math.min(sp, d));
+        B.walked = (B.walked || 0) + sp;
+        if (u) {
+          u.body.position.y = Math.abs(Math.sin(B.walked * 2.6)) * 0.2;
+          u.arm.rotation.z = 0.2;
+        }
+      }
+    } else {
+      B.t -= dt;
+      if (u) {
+        u.arm.rotation.z = 1.2 + Math.sin(t * 11 + B.k) * 0.9;
+        u.body.position.y = 0;
+      }
+      if (B.t <= 0) {
+        const c = S.cons[B.site];
+        B.state = "walk";
+        B.tx = c.x + (Math.random() - 0.5) * 6;
+        B.tz = c.z + 2 + Math.random() * 2.5;
+        if (B.seen && Math.random() < 0.5) {
+          float("\u{1F528}", B.x, 3.2, B.z, "spark");
+          pluck(70 + B.k * 2, 0.04);
+        }
+      }
+    }
+  }
   if (placing) stepPlacing();
 }
 var placing = null;
@@ -11765,8 +12093,11 @@ function startPlacing(id, moveIdx = -1) {
         S.build.push({ id, x, z });
         e.bi = S.build.length - 1;
         buildEnts.push(e);
-        addXP(Math.max(2, Math.round(b.cost / 60)), x, z);
-        toast(`${b.i} \u0110\xE3 x\xE2y ${b.n}!`);
+        if (b.tab === "house") startCons("b:" + e.bi, consSecs.house(b.cost), x, z, b.n);
+        else {
+          addXP(Math.max(2, Math.round(b.cost / 60)), x, z);
+          toast(`${b.i} \u0110\xE3 x\xE2y ${b.n}!`);
+        }
       } else {
         removeEnt(buildEnts[moveIdx]);
         S.build[moveIdx] = { id, x, z };
@@ -11899,11 +12230,17 @@ function buyLand(i) {
     toast(`${L.n}: c\u1EA7n \u0111\u1EA1t c\u1EA5p ${L.lv}`);
     return;
   }
-  showModal(`\u{1FA93} ${L.n}`, `Mua khu r\u1EEBng n\xE0y v\u1EDBi <b>${fmt(L.cost)} \u{1FA99}</b>?<br><small>Mua xong, <b>\u0111\u1ED9i m\xE8o th\u1EE3 \u0111\u1ED1n</b> s\u1EBD t\u1EDBi ngay v\xE0 \u0111\u1ED1n h\u1EBFt ${zoneTrees[i].length} c\xE2y, bi\u1EBFn khu r\u1EEBng th\xE0nh \u0111\u1EA5t tr\u1ED1ng \u0111\u1EC3 x\xE2y nh\xE0. Mi\u1EC5n ph\xED, kh\xF4ng c\u1EA7n r\xECu, m\u1ED7i c\xE2y c\xF2n \u0111\u01B0\u1EE3c 1 \u{1FAB5} g\u1ED7.</small>`, "Mua \u0111\u1EA5t", () => {
-    if (!spend(L.cost)) return;
+  if (!landOpen(i)) {
+    toast("Khu n\xE0y c\xF2n xa qu\xE1 \xB7 mua \u0111\u1EA5t s\xE1t l\xE0ng tr\u01B0\u1EDBc \u0111\xE3");
+    return;
+  }
+  const cost = landCost(i);
+  showModal(`\u{1FA93} ${L.n}`, `Mua khu r\u1EEBng n\xE0y v\u1EDBi <b>${fmt(cost)} \u{1FA99}</b>?${L.far ? " <small>(m\u1ED7i khu \u0111\u1EA5t xa mua sau \u0111\u1EAFt h\u01A1n khu tr\u01B0\u1EDBc)</small>" : ""}<br><small>Mua xong, <b>\u0111\u1ED9i m\xE8o th\u1EE3 \u0111\u1ED1n</b> s\u1EBD t\u1EDBi ngay v\xE0 \u0111\u1ED1n h\u1EBFt ${zoneTrees[i].length} c\xE2y, bi\u1EBFn khu r\u1EEBng th\xE0nh \u0111\u1EA5t tr\u1ED1ng \u0111\u1EC3 x\xE2y nh\xE0. Mi\u1EC5n ph\xED, kh\xF4ng c\u1EA7n r\xECu, m\u1ED7i c\xE2y c\xF2n \u0111\u01B0\u1EE3c 1 \u{1FAB5} g\u1ED7.</small>`, "Mua \u0111\u1EA5t", () => {
+    if (!spend(landCost(i))) return;
     S.land[i] = true;
     bell(74);
     addXP(20);
+    growBox();
     save();
     toast(`\u{1F332} ${L.n} l\xE0 c\u1EE7a b\u1EA1n! \u0110\u1ED9i m\xE8o th\u1EE3 \u0111\u1ED1n \u0111ang t\u1EDBi d\u1ECDn \u0111\u1EA5t`);
     guideMark("land");
@@ -12124,6 +12461,13 @@ function act(e) {
       float("\u{1FA93}", e.x, 3.4, e.z, "spark");
       pluck(67, 0.06);
       return true;
+    case "builder":
+      float("\u{1F528}", e.x, 3.4, e.z, "spark");
+      pluck(70, 0.06);
+      return true;
+    case "scaf":
+      openSheet("cons:" + e.key);
+      return true;
     case "build": {
       const b = BUILD_BY[e.id];
       if (e.bi === void 0 || !b) return false;
@@ -12136,6 +12480,7 @@ function act(e) {
 }
 var sheetKind = null;
 function openSheet(kind) {
+  document.getElementById("places")?.classList.remove("on");
   sheetKind = kind;
   ui.sheet.classList.add("on");
   document.querySelectorAll(".dock button[data-k]").forEach((b) => b.classList.toggle("on", b.dataset.k === kind));
@@ -12198,7 +12543,13 @@ ui.sheetBody.addEventListener("click", (e) => {
   else if (a === "wcollect") collectWork();
   else if (a === "cats") openSheet("cats");
   else if (a === "mmove") moveMaker(v);
-  else if (a === "xgold") exchangeGold(+v);
+  else if (a === "cskip") skipCons(v);
+  else if (a === "pen") buyPen(v);
+  else if (a === "pgo") {
+    const e2 = W.makers[v];
+    cam.goal = [e2.x, e2.z + 4];
+    closeSheet();
+  } else if (a === "xgold") exchangeGold(+v);
   else if (a === "hin") {
     closeSheet();
     interior.open();
@@ -12289,10 +12640,10 @@ function refreshSheet(force = false) {
     }).join("");
     else if (shopTab === "tools") html += AXES.map((x, i) => `<div class="row"><div class="ico">${x.i}</div><div class="txt"><b>${x.n}</b><br><span>${x.desc} \xB7 ch\u1EB7t \u0111\u01B0\u1EE3c ${x.uses} c\xE2y</span></div><button data-act="axe" data-v="${i}" ${(S.gold || 0) < x.gold ? "disabled" : ""}>Mua<br><small>${x.gold} \u{1F7E1}</small></button></div>`).join("") + `<p class="empty">\u0110ang c\xF3: \u{1FA93} ${S.axe} l\u01B0\u1EE3t ch\u1EB7t. B\u1EA5m n\xFAt \u{1FA93} \u1EDF g\xF3c ph\u1EA3i r\u1ED3i ch\u1EA1m v\xE0o c\xE2y trong l\xE0ng (ho\u1EB7c tr\xEAn \u0111\u1EA5t \u0111\xE3 mua) \u0111\u1EC3 ch\u1EB7t l\u1EA5y g\u1ED7.<br>V\xE0ng \u{1F7E1} ki\u1EBFm \u0111\u01B0\u1EE3c khi giao \u0111\u01A1n h\xE0ng, b\xE1n \u1EDF qu\u1EA7y v\xE0 l\xEAn c\u1EA5p.</p>`;
     else if (shopTab === "myhome") html += homeShopHTML();
-    else if (shopTab === "land") html += W.LANDS.map((L, i) => {
+    else if (shopTab === "land") html += `<p class="empty">L\xE0ng c\xF3 th\u1EC3 m\u1EDF r\u1ED9ng g\u1EA5p ${Math.round(W.LANDS.reduce((a, L) => a + (L.x1 - L.x0) * (L.z1 - L.z0), 0) / ((W.CORE.x1 - W.CORE.x0) * (W.CORE.z1 - W.CORE.z0)))} l\u1EA7n thung l\u0169ng hi\u1EC7n t\u1EA1i. \u0110\xE3 mua ${Object.keys(S.land).filter((i) => S.land[i]).length}/${W.LANDS.length} khu. Ch\u1EC9 mua \u0111\u01B0\u1EE3c khu s\xE1t \u0111\u1EA5t c\u1EE7a b\u1EA1n; khu sau \u0111\u1EAFt h\u01A1n khu tr\u01B0\u1EDBc.</p>` + W.LANDS.map((L, i) => [L, i]).filter(([L, i]) => S.land[i] || landOpen(i)).sort((a, b) => !!S.land[a[1]] - !!S.land[b[1]] || Math.hypot(...zoneCentre(a[1])) - Math.hypot(...zoneCentre(b[1]))).map(([L, i]) => {
       const own = !!S.land[i], tot = zoneTrees[i].length, left = zoneLeft(i), lock = LV < L.lv, [cx, cz] = zoneCentre(i);
       const st = !own ? lock ? `m\u1EDF \u1EDF c\u1EA5p ${L.lv}` : `${tot} c\xE2y \xB7 mua xong, \u0111\u1ED9i m\xE8o t\u1EDBi \u0111\u1ED1n ngay` : left ? `\u{1FA93} \u0111\xE3 \u0111\u1ED1n ${tot - left}/${tot} c\xE2y \xB7 \u0111\u1ED9i m\xE8o \u0111ang d\u1ECDn \u0111\u1EA5t` : "\u0110\xE3 khai hoang \u2713 \xB7 x\xE2y nh\xE0 \u0111\u01B0\u1EE3c r\u1ED3i";
-      return `<div class="row ${lock && !own ? "locked" : ""} ${own && !left ? "done" : ""}"><div class="ico">${own ? left ? "\u{1FA93}" : "\u{1F3E1}" : "\u{1F332}"}</div><div class="txt"><b>${L.n}</b><br><span>${st}</span></div>${own ? `<button data-act="go" data-v="${cx},${cz}">T\u1EDBi xem</button>` : `<button data-act="land" data-v="${i}" ${lock || S.coins < L.cost ? "disabled" : ""}>Mua \u0111\u1EA5t<br><small>${fmt(L.cost)} \u{1FA99}</small></button>`}</div>`;
+      return `<div class="row ${lock && !own ? "locked" : ""} ${own && !left ? "done" : ""}"><div class="ico">${own ? left ? "\u{1FA93}" : "\u{1F3E1}" : "\u{1F332}"}</div><div class="txt"><b>${L.n}</b><br><span>${st}</span></div>${own ? `<button data-act="go" data-v="${cx},${cz}">T\u1EDBi xem</button>` : `<button data-act="land" data-v="${i}" ${lock || S.coins < landCost(i) ? "disabled" : ""}>Mua \u0111\u1EA5t<br><small>${fmt(landCost(i))} \u{1FA99}</small></button>`}</div>`;
     }).join("") + '<p class="empty">\u0110\u1EA5t m\u1EDBi m\u1EDF r\u1ED9ng ch\u1ED7 x\xE2y nh\xE0. G\u1ED7 \u{1FAB5} d\xF9ng \u0111\u1EC3 x\xE2y nh\xE0 l\u1EDBn.</p>';
     else html += BUILD.filter((b) => b.tab === shopTab).map((b) => {
       const lock = LV < b.lv, cnt = S.build.filter((x) => x.id === b.id).length, pay = S.coins >= b.cost && have("wood") >= (b.wood || 0);
@@ -12322,9 +12673,9 @@ function refreshSheet(force = false) {
     title = `M\xE8o hoang \xB7 ${S.cats.length}/${STRAY.length} \u0111\xE3 v\u1EC1 l\xE0ng`;
     html = STRAY.map((c, k) => {
       const home = S.cats.includes(k), seen = S.found.includes(k), [x, z] = W.STRAYS[k];
-      return `<div class="row ${home ? "done" : ""}"><div class="ico">${home ? "\u{1F431}" : seen ? "\u{1F43E}" : "\u2754"}</div><div class="txt"><b>${seen || home ? c.n : "???"}</b><br><span>${home ? jobOf(k) ? `\u0111ang l\xE0m \u1EDF ${MK[jobOf(k)].n} \xB7 +${fmt(workRate(jobOf(k)))} \u{1FA99}/ph\xFAt` : "\u0111ang d\u1EA1o ch\u01A1i \xB7 ch\u1EA1m v\xE0o nh\xE0 m\xE1y, b\u1EBFn c\xE2u \u0111\u1EC3 giao vi\u1EC7c" : seen ? `th\xEDch ${itemStr(c.like, 1)} \xB7 ${c.hint}` : "g\u1EE3i \xFD: " + c.hint}</span></div>${seen && !home ? `<button data-act="go" data-v="${x},${z}">T\u1EDBi ch\u1ED7 b\xE9</button>` : ""}</div>`;
+      return `<div class="row ${home ? "done" : ""}"><div class="ico">${home ? "\u{1F431}" : seen ? "\u{1F43E}" : "\u2754"}</div><div class="txt"><b>${seen || home ? c.n : "???"}</b><br><span>${home ? jobOf(k) ? `\u0111ang l\xE0m \u1EDF ${MK[jobOf(k)].n} \xB7 t\u1EF1 l\xE0m ${ITEMS[MK[jobOf(k)].r.out].i} c\u1EA5t v\xE0o kho` : "\u0111ang d\u1EA1o ch\u01A1i \xB7 ch\u1EA1m v\xE0o nh\xE0 m\xE1y, b\u1EBFn c\xE2u \u0111\u1EC3 giao vi\u1EC7c" : seen ? `th\xEDch ${itemStr(c.like, 1)} \xB7 ${c.hint}` : "g\u1EE3i \xFD: " + c.hint}</span></div>${seen && !home ? `<button data-act="go" data-v="${x},${z}">T\u1EDBi ch\u1ED7 b\xE9</button>` : ""}</div>`;
     }).join("") + `<p class="empty">M\u1ED7i b\xE9 v\u1EC1 l\xE0ng: \u0111\u01A1n h\xE0ng +${Math.round(CAT_BONUS * 100)}% xu.</p>`;
-    html = `<div class="bank"><div class="big">\u{1F43E} Qu\u1EF9 m\xE8o: ${fmt(Math.floor(S.wtill))} \u{1FA99}</div><p>${working().length} b\xE9 \u0111ang l\xE0m vi\u1EC7c \xB7 +${fmt(workRateAll())} \u{1FA99}/ph\xFAt \xB7 ch\u1EA1y t\u1EEBng gi\xE2y, t\u1ED1i \u0111a 5 gi\u1EDD.</p><div class="acts"><button data-act="wcollect" ${S.wtill >= 1 ? "" : "disabled"}>Thu ti\u1EC1n</button></div></div>` + html;
+    html = `<div class="bank"><div class="big">\u{1F431} ${working().length} b\xE9 \u0111ang l\xE0m vi\u1EC7c</div><p>M\xE8o \u0111i l\xE0m s\u1EBD <b>t\u1EF1 s\u1EA3n xu\u1EA5t</b>: l\u1EA5y nguy\xEAn li\u1EC7u trong kho, l\xE0m ra h\xE0ng v\xE0 c\u1EA5t v\xE0o kho, k\u1EC3 c\u1EA3 khi b\u1EA1n v\u1EAFng nh\xE0 (t\u1ED1i \u0111a ${CAT_AWAY_H} gi\u1EDD).</p>${S.wtill >= 1 ? `<div class="acts"><button data-act="wcollect">Thu qu\u1EF9 m\xE8o c\u0169 \xB7 ${fmt(Math.floor(S.wtill))} \u{1FA99}</button></div>` : ""}</div>` + prepHTML() + "<h3>C\xE1c b\xE9 m\xE8o</h3>" + html;
   } else if (kind === "mk") {
     const m = MK[arg], st = S.mk[arg], tn = now();
     title = m.n;
@@ -12337,6 +12688,25 @@ function refreshSheet(force = false) {
       <div class="acts"><button data-act="start" data-v="${arg}" ${st.q.length < capOf(arg) && canStart(arg) ? "" : "disabled"}>L\xE0m m\u1ED9t m\u1EBB</button><button data-act="collect" data-v="${arg}" ${jobsDone(arg) ? "" : "disabled"}>Thu ${jobsDone(arg) ? "\xD7" + jobsDone(arg) * m.r.k : ""}</button>${W.MAKER_RECT[arg] ? `<button class="ghost" data-act="mmove" data-v="${arg}">\u{1F69A} D\u1EDDi ch\u1ED7</button>` : ""}</div>
       ${(S.more?.[arg] || 0) < MORE_MAX ? `<div class="row"><div class="ico">\u2B06\uFE0F</div><div class="txt"><b>${moreLabel(arg)}</b><br><span>+1 m\u1EBB l\xE0m c\xF9ng l\xFAc (${capOf(arg)} \u2192 ${capOf(arg) + 1}) \xB7 m\xE8o l\xE0m vi\u1EC7c \u1EDF \u0111\xE2y ki\u1EBFm th\xEAm 25%</span></div><button data-act="more" data-v="${arg}" ${S.coins >= moreCost(arg) ? "" : "disabled"}>Mua<br><small>${fmt(moreCost(arg))} \u{1FA99}</small></button></div>` : ""}
       ${workHTML(arg)}`;
+    if (S.cons["mk:" + arg]) html = consHTML("mk:" + arg);
+  } else if (kind === "cons") {
+    const k = sheetKind.slice(5);
+    title = "\u{1F477} C\xF4ng tr\xECnh \u0111ang x\xE2y";
+    if (!S.cons[k]) {
+      closeSheet();
+      return;
+    }
+    html = consHTML(k);
+  } else if (kind === "farm") {
+    title = "\u{1F404} Tr\u1EA1i M\xE8o \xB7 v\u1EADt nu\xF4i & chu\u1ED3ng tr\u1EA1i";
+    html = `<p class="empty">Mua th\xEAm chu\u1ED3ng \u0111\u1EC3 nu\xF4i nhi\u1EC1u g\xE0, b\xF2, heo, c\u1EEBu c\xF9ng l\xFAc. G\xE0 \u0111\u1EBB \u{1F95A} tr\u1EE9ng, b\xF2 cho \u{1F95B} s\u1EEFa, heo cho \u{1F953} th\u1ECBt heo, c\u1EEBu cho \u{1F9F6} len. Giao vi\u1EC7c cho m\xE8o \u1EDF chu\u1ED3ng, b\xE9 s\u1EBD t\u1EF1 cho \u0103n v\xE0 thu ho\u1EA1ch.</p>` + ["coop", "cow", "pig", "sheep"].map((b) => {
+      const pens = PENS.filter((id) => id === b || MK[id].extra === b), beast = MK[b].beast.split(" ");
+      return `<h3>${beast[0]} ${MK[b].n.replace(/ 1$/, "")} \xB7 ${itemStr(MK[b].r.out, MK[b].r.k)} t\u1EEB ${Object.entries(MK[b].r.in).map(([k, n]) => itemStr(k, n)).join(" + ")}</h3>` + pens.map((id) => {
+        const m = MK[id], st = S.mk[id], lock = LV < m.lv, cons = S.cons["mk:" + id];
+        if (st.own) return `<div class="row ${cons ? "" : "done"}"><div class="ico">${beast[0]}</div><div class="txt"><b>${m.n}</b> \xB7 ${capOf(id)} con<br><span>${cons ? `\u{1F477} \u0111ang x\xE2y \xB7 c\xF2n ${fmtT(consLeft("mk:" + id))}` : S.work[id] !== void 0 ? `\u{1F431} ${esc(STRAY[S.work[id]].n)} \u0111ang ch\u0103m` : "\u0111ang nu\xF4i"}</span></div><div class="btns">${!cons && (S.more?.[id] || 0) < MORE_MAX ? `<button data-act="more" data-v="${id}" ${S.coins >= moreCost(id) ? "" : "disabled"}>+1 ${beast[1]}<br><small>${fmt(moreCost(id))} \u{1FA99}</small></button>` : ""}<button class="ghost" data-act="pgo" data-v="${id}">T\u1EDBi</button></div></div>`;
+        return `<div class="row ${lock ? "locked" : ""}"><div class="ico">${beast[0]}</div><div class="txt"><b>${m.n}</b><br><span>${lock ? `m\u1EDF \u1EDF c\u1EA5p ${m.lv}` : `nu\xF4i ${MK[b].cap} con, mua th\xEAm \u0111\u01B0\u1EE3c ${MORE_MAX} con \xB7 x\xE2y trong ${fmtT(consSecs.mk(m.cost))}`}</span></div><button data-act="pen" data-v="${id}" ${lock || S.coins < m.cost ? "disabled" : ""}>Mua<br><small>${fmt(m.cost)} \u{1FA99}</small></button></div>`;
+      }).join("");
+    }).join("");
   } else if (kind === "seed") {
     const f = +arg;
     title = `Gieo h\u1EA1t \xB7 ${FIELD[f].n}`;
@@ -12348,6 +12718,63 @@ function refreshSheet(force = false) {
     ui.sheetBody.dataset.html = html;
   }
 }
+var placesEl = $("#places");
+var placesList = placesEl.querySelector(".pl");
+var mkIcon = (id) => MK[id].beast ? MK[id].beast.split(" ")[0] : id.startsWith("pond") ? "\u{1F3A3}" : "\u{1F3ED}";
+function placesHTML() {
+  const tn = now(), row = (ic, n2, st, x, z, cls = "") => `<button class="pi ${cls}" data-x="${x}" data-z="${z}"><i>${ic}</i><span>${esc(n2)}<br><small>${st}</small></span></button>`;
+  const mkRow = (id) => {
+    const m = MK[id], e = W.makers[id], c = S.cons["mk:" + id];
+    if (c) return row(mkIcon(id), m.n, `\u{1F477} \u0111ang x\xE2y \xB7 c\xF2n ${fmtT(consLeft("mk:" + id))}`, e.x, e.z, "cons");
+    const done = jobsDone(id), run = S.mk[id].q.find((x) => x > tn), cat = S.work[id] !== void 0 ? "\u{1F431} " : "";
+    return row(mkIcon(id), m.n, cat + (done ? `\u2713 xong ${ITEMS[m.r.out].i} \xD7${done * m.r.k}` : run ? `\u0111ang l\xE0m \xB7 ${fmtT((run - tn) / 1e3)}` : "\u0111ang r\u1EA3nh"), e.x, e.z, done ? "ready" : "");
+  };
+  const own = Object.keys(MK).filter((id) => S.mk[id].own);
+  const g = [];
+  const pens = PENS.filter((id) => S.mk[id].own);
+  if (pens.length) g.push("<h4>\u{1F404} Chu\u1ED3ng tr\u1EA1i</h4>" + pens.map(mkRow).join(""));
+  const works = own.filter((id) => !PENS.includes(id) && !id.startsWith("pond"));
+  if (works.length) g.push("<h4>\u{1F3ED} Nh\xE0 m\xE1y & b\u1EBFp</h4>" + works.map(mkRow).join(""));
+  const docks = own.filter((id) => id.startsWith("pond"));
+  if (docks.length) g.push("<h4>\u{1F3A3} B\u1EBFn c\xE2u</h4>" + docks.map(mkRow).join(""));
+  const fl = FIELD.map((f, i) => S.fields[i] ? S.cons["f:" + i] ? row("\u{1F33E}", f.n, `\u{1F477} \u0111ang c\xE0y \xB7 c\xF2n ${fmtT(consLeft("f:" + i))}`, W.FIELDS[i].cx, W.FIELDS[i].cz, "cons") : (() => {
+    const ps = S.plots.slice(i * 8, i * 8 + 8), ripe = ps.filter((p, j) => plotState(i * 8 + j) === "ripe").length, grow = ps.filter((p, j) => plotState(i * 8 + j) === "grow").length;
+    return row("\u{1F33E}", f.n, ripe ? `\u2713 ${ripe} lu\u1ED1ng \u0111\xE3 ch\xEDn` : grow ? `${grow} lu\u1ED1ng \u0111ang l\u1EDBn` : "\u0111\u1EA5t tr\u1ED1ng, gieo h\u1EA1t n\xE0o", W.FIELDS[i].cx, W.FIELDS[i].cz, ripe ? "ready" : "");
+  })() : "").join("");
+  if (fl) g.push("<h4>\u{1F33E} Ru\u1ED9ng</h4>" + fl);
+  const hs = S.build.map((b, i) => BUILD_BY[b.id]?.tab === "house" ? row(BUILD_BY[b.id].i, BUILD_BY[b.id].n, S.cons["b:" + i] ? `\u{1F477} \u0111ang x\xE2y \xB7 c\xF2n ${fmtT(consLeft("b:" + i))}` : "nh\xE0 trong l\xE0ng", b.x, b.z, S.cons["b:" + i] ? "cons" : "") : "").join("");
+  if (hs) g.push("<h4>\u{1F3E0} Nh\xE0</h4>" + hs);
+  const n = S.orders.filter(canDeliver).length;
+  g.push("<h4>\u{1F3EE} Kh\xE1c</h4>" + row("\u{1F4CB}", "B\u1EA3ng \u0111\u01A1n h\xE0ng", n ? `${n} \u0111\u01A1n giao \u0111\u01B0\u1EE3c` : "ch\u01B0a \u0111\u1EE7 h\xE0ng", W.BOARD[0], W.BOARD[1], n ? "ready" : "") + row("\u{1F6D2}", "Qu\u1EA7y ven \u0111\u01B0\u1EDDng", stallSold() ? `\u{1F4B0} ${stallSold()} m\xF3n \u0111\xE3 b\xE1n` : `${stallListed()} m\xF3n \u0111ang b\xE0y`, SX, SZ, stallSold() ? "ready" : "") + row("\u{1F3E6}", "Ng\xE2n h\xE0ng", "vay ti\u1EC1n \xB7 \u0111\u1ED5i v\xE0ng", BANK_AT[0], BANK_AT[1]));
+  const lands = W.LANDS.map((L, i) => S.land[i] ? row(zoneLeft(i) ? "\u{1FA93}" : "\u{1F3E1}", L.n, zoneLeft(i) ? `\u0111\u1ED9i m\xE8o \u0111ang \u0111\u1ED1n \xB7 c\xF2n ${zoneLeft(i)} c\xE2y` : "\u0111\u1EA5t tr\u1ED1ng \u0111\u1EC3 x\xE2y", ...zoneCentre(i)) : "").join("");
+  if (lands) g.push("<h4>\u{1F332} \u0110\u1EA5t \u0111\xE3 mua</h4>" + lands);
+  return g.join("");
+}
+var placesAt = 0;
+function paintPlaces(force = false) {
+  if (!placesEl.classList.contains("on")) return;
+  const h = placesHTML();
+  if (force || placesList.dataset.h !== h) {
+    placesList.innerHTML = h;
+    placesList.dataset.h = h;
+  }
+}
+$("#placesbtn").addEventListener("click", () => {
+  unlockAudio();
+  pluck(67, 0.05);
+  placesEl.classList.toggle("on");
+  paintPlaces(true);
+});
+$("#places-x").addEventListener("click", () => placesEl.classList.remove("on"));
+placesList.addEventListener("click", (ev) => {
+  const b = ev.target.closest(".pi");
+  if (!b) return;
+  unlockAudio();
+  pluck(72, 0.05);
+  cam.goal = [+b.dataset.x, +b.dataset.z + 4];
+  closeSheet();
+  if (innerWidth < 700) placesEl.classList.remove("on");
+});
 var zoneTags = W.LANDS.map((L, i) => ({ kind: "zone", i, built: true, seen: false, labelAt: [zoneCentre(i)[0], 3, zoneCentre(i)[1]] }));
 var tagged = [...Object.values(W.makers), W.boardEnt, T.stallEnt, bankEnt, ...zoneTags];
 var tagEls = /* @__PURE__ */ new Map();
@@ -12376,7 +12803,7 @@ function frameUI(tms) {
   if (!VISIT && S.admin) topUp(S);
   ui.coins.textContent = fmt(S.coins);
   ui.gold.textContent = fmt(S.gold);
-  $("#cattill").textContent = fmt(Math.floor(S.wtill || 0));
+  $("#cattill").textContent = working().length;
   $("#catbtn").classList.toggle("show", !VISIT && (working().length > 0 || S.wtill >= 1));
   $("#axe-n").textContent = S.axe;
   $("#axebtn").classList.toggle("show", S.axe > 0 || chopMode);
@@ -12385,7 +12812,11 @@ function frameUI(tms) {
   for (const [e, el] of tagEls) {
     if (e.kind === "zone") {
       const q = ndc(e.labelAt[0], e.labelAt[2], 0);
-      e.seen = !placing && q.z < 1 && Math.abs(q.x) < 0.85 && q.y > -0.8 && q.y < 0.8 && !(S.land[e.i] && !zoneLeft(e.i));
+      e.seen = !placing && q.z < 1 && Math.abs(q.x) < 0.85 && q.y > -0.8 && q.y < 0.8 && !(S.land[e.i] && !zoneLeft(e.i)) && (S.land[e.i] || landOpen(e.i));
+    }
+    if (e.kind === "maker" && MK[e.id].extra && !S.mk[e.id].own) {
+      el.style.display = "none";
+      continue;
     }
     const at = e.labelAt || [e.x, 5, e.z], p = e.built && e.seen ? project(at[0], at[1], at[2]) : null;
     if (!p) {
@@ -12407,7 +12838,7 @@ function frameUI(tms) {
     if (e.kind === "zone") {
       const L = W.LANDS[e.i], own = S.land[e.i], left = zoneLeft(e.i), tot = zoneTrees[e.i].length;
       el.querySelector(".nm").textContent = L.n;
-      el.querySelector(".st").textContent = own ? `\u{1FA93} ${tot - left}/${tot} c\xE2y` : LV < L.lv ? `\u{1F512} c\u1EA5p ${L.lv}` : `Mua \u0111\u1EA5t \xB7 ${fmt(L.cost)} \u{1FA99}`;
+      el.querySelector(".st").textContent = own ? `\u{1FA93} ${tot - left}/${tot} c\xE2y` : LV < L.lv ? `\u{1F512} c\u1EA5p ${L.lv}` : `Mua \u0111\u1EA5t \xB7 ${fmt(landCost(e.i))} \u{1FA99}`;
       el.classList.toggle("locked", !own);
       el.classList.remove("ready");
       el.classList.add("nobar");
@@ -12442,12 +12873,19 @@ function frameUI(tms) {
       continue;
     }
     el.classList.remove("locked");
+    if (S.cons["mk:" + e.id]) {
+      const c = S.cons["mk:" + e.id], left = consLeft("mk:" + e.id);
+      el.classList.remove("ready", "nobar");
+      el.querySelector(".st").textContent = `\u{1F477} ${fmtT(left)}`;
+      el.querySelector(".bar i").style.width = (1 - left / c.secs) * 100 + "%";
+      continue;
+    }
     const done = jobsDone(e.id), run = st.q.find((x) => x > tn);
     el.classList.toggle("ready", done > 0);
     el.classList.toggle("nobar", !run);
     el.querySelector(".st").textContent = done ? `${ITEMS[m.r.out].i} \xD7${done * m.r.k}` : run ? fmtT((run - tn) / 1e3) : "r\u1EA3nh";
     if (run) {
-      const k = 1 - (run - tn) / (m.r.t * 1e3);
+      const k = 1 - (run - tn) / ((S.work[e.id] !== void 0 ? catSecs(e.id) : m.r.t) * 1e3);
       el.querySelector(".bar i").style.width = Math.max(0, Math.min(1, k)) * 100 + "%";
     }
   }
@@ -12462,12 +12900,16 @@ function frameUI(tms) {
     ui.xpbar.style.width = li.rest / li.need * 100 + "%";
     refreshSheet();
     drawMini();
+    if (tms - placesAt > 1e3) {
+      placesAt = tms;
+      paintPlaces();
+    }
   }
 }
 requestAnimationFrame(frameUI);
 var mini = $("#mini");
 var mg = mini.getContext("2d");
-var MB = { x0: -112, x1: 114, z0: -100, z1: 64 };
+var MB = { x0: Math.min(-112, CAM_BOX.x0 - 12), x1: Math.max(114, CAM_BOX.x1 + 12), z0: Math.min(-100, CAM_BOX.z0 - 10), z1: Math.max(64, CAM_BOX.z1 + 14) };
 var MW = mini.width;
 var MH = mini.height;
 var mx = (x) => (x - MB.x0) / (MB.x1 - MB.x0) * MW;
@@ -12892,7 +13334,7 @@ if (VISIT) {
 }
 var interior = createInterior({ S, save, spend, spendGold, toast, bell: (n) => bell(n), fmt, night: () => nightness(S.clock / DAY2 % 1), tiers: T.HOME_TIERS });
 if (!VISIT) mountTravel({ here: "village", level: () => levelInfo().L, save });
-window.__game = { bank, setWork, collectWork, workRateAll, buyMore, capOf, longPress, pickAt, S, ITEMS, MK, W, H, T, cam, K, startPlacing, confirmPlacing, cancelPlacing, upgradeHome, moveHome, interior, gainGold, setChop, chopAt, whyNot, lotR, snapTo, moveMaker, moveField, placing: () => placing, buyLand, zoneLeft, zoneTrees, listItem, sellSlot, worldTick, seasonNow, weatherNow, give, addXP, startJob, collect, plantField, harvestField, deliver, adopt, levelInfo, plotState, built: () => W.ents.filter((e) => e.built).length, reset: () => {
+window.__game = { bank, setWork, collectWork, catCycle, prepPlan, startCons, finishCons, skipCons, buyPen, buyLand, landCost, landOpen, buyMore, capOf, longPress, pickAt, S, ITEMS, MK, W, H, T, cam, K, startPlacing, confirmPlacing, cancelPlacing, upgradeHome, moveHome, interior, gainGold, setChop, chopAt, whyNot, lotR, snapTo, moveMaker, moveField, placing: () => placing, buyLand, zoneLeft, zoneTrees, listItem, sellSlot, worldTick, seasonNow, weatherNow, give, addXP, startJob, collect, plantField, harvestField, deliver, adopt, levelInfo, plotState, built: () => W.ents.filter((e) => e.built).length, reset: () => {
   noSave = true;
   try {
     localStorage.removeItem(SAVE_KEY);
