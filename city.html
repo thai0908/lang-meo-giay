@@ -233,7 +233,7 @@
   document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
   document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
 </script>
-<script>addEventListener('unhandledrejection',(e)=>{const l=document.getElementById('loading');if(l&&!l.classList.contains('gone')){console.error(e.reason);l.innerHTML='<div style="text-align:center;padding:20px">Không mở được làng giấy 😿<br><small>Trình duyệt cần hỗ trợ WebGL2.</small></div>';}});</script>
+<script>addEventListener('unhandledrejection',(e)=>{const l=document.getElementById('loading');if(l&&!l.classList.contains('gone')){console.error(e.reason);l.innerHTML='<div style="text-align:center;padding:20px">Không mở được trang 😿<br><small>Trình duyệt cần hỗ trợ WebGL2.</small><br><a href="./">Về làng</a></div>';}});</script>
 <script type="module">
 /* papercraft kit: MIT License
 
@@ -1710,7 +1710,7 @@ var FlapSpring = class {
     return this.p;
   }
 };
-function windSway(t, x, z, { amp = 1.5, hz = 0.6, phase = 0, dir = 0.52, heroHeight = 0.6 } = {}) {
+function windSway(t, x, z, { amp = 1.5, hz: hz2 = 0.6, phase = 0, dir = 0.52, heroHeight = 0.6 } = {}) {
   const k = 0.6 / heroHeight;
   x *= k;
   z *= k;
@@ -1718,7 +1718,7 @@ function windSway(t, x, z, { amp = 1.5, hz = 0.6, phase = 0, dir = 0.52, heroHei
   const a = (x * dx + z * dz) * (2 * Math.PI / 14) - t * (2 * Math.PI / 9) + 1.7 * Math.sin((z * dx - x * dz) * (2 * Math.PI / 14) * 0.6);
   const b = (x * 0.31 - z * 0.95) * (2 * Math.PI / 8) - t * (2 * Math.PI / 5.3);
   const g = 0.5 + 0.32 * Math.sin(a) + 0.18 * Math.sin(b);
-  const ph = hz * 2 * Math.PI * t + phase - (x * dx + z * dz) * (2 * Math.PI / 5);
+  const ph = hz2 * 2 * Math.PI * t + phase - (x * dx + z * dz) * (2 * Math.PI / 5);
   const e = 0.35 + 0.65 * g;
   return amp * Math.PI / 180 * (0.5 * (g - 0.3) + e * (0.55 * Math.sin(ph) + 0.1 * Math.sin(2.31 * ph + 1.7)));
 }
@@ -3095,25 +3095,25 @@ function flapParams({ size = 0.5, up = true, seed = 1, lastSt = null }, F = FLAP
 }
 function synthFlap({ size = 0.5, up = true, pitch = 0.7, dur = 0.15, seed = 1, air = 0, sr = 48e3 }, F = FLAP) {
   const s = clamp(size, 0, 1), T = dur, n = Math.ceil((T + 0.012) * sr);
-  const rng2 = mulberry32(seed);
-  const resF = [0, 1, 2].map(() => 1 + (rng2() * 2 - 1) * 0.06), resG = [0, 1, 2].map(() => 1 + (rng2() * 2 - 1) * 0.18);
+  const rng3 = mulberry32(seed);
+  const resF = [0, 1, 2].map(() => 1 + (rng3() * 2 - 1) * 0.06), resG = [0, 1, 2].map(() => 1 + (rng3() * 2 - 1) * 0.18);
   const big01 = smooth((s - F.brightFrom) / (F.brightTo - F.brightFrom));
   const bright = F.brightSmall * Math.pow(F.brightLarge / F.brightSmall, big01) * (up ? 1 : F.downBright);
   const tiltHz = (up ? F.tiltSmall * Math.pow(F.tiltLarge / F.tiltSmall, big01) : F.tiltSmallDown * Math.pow(F.tiltLargeDown / F.tiltSmallDown, big01)) * Math.pow(pitch, 0.5) * (1 - F.airTilt * air);
   const fs = pitch * bright, ts = 1 / Math.sqrt(fs);
-  const noise = noiseGen(rng2() * 4294967296 | 0);
+  const noise = noiseGen(rng3() * 4294967296 | 0);
   const bed = new Float32Array(n), gr = new Float32Array(n), th = new Float32Array(n), out2 = new Float32Array(n);
   const tauE = T / F.decayNepers * (up ? 1 : 1.1), tauF = T / F.decayFast, mixF = F.decayFastMix;
   const E = (t) => (1 - mixF) * Math.exp(-t / tauE) + mixF * Math.exp(-t / tauF);
-  const segN = Math.max(4, Math.round(T / F.lumpEvery * (0.8 + rng2() * 0.4))), segLen = Math.ceil(n / segN);
+  const segN = Math.max(4, Math.round(T / F.lumpEvery * (0.8 + rng3() * 0.4))), segLen = Math.ceil(n / segN);
   const gateEvery = Math.max(2, Math.round(F.gateEvery * sr / fs)), gSmooth = 1 - Math.exp(-2.2 / gateEvery);
   const kSw = up ? 0 : Math.exp(-1 / (F.downSwell * sr));
-  let v0 = up ? 0.7 + rng2() * 0.3 : 0.5 + rng2() * 0.3, v1 = F.lumpMin + rng2() * (1 - F.lumpMin);
+  let v0 = up ? 0.7 + rng3() * 0.3 : 0.5 + rng3() * 0.3, v1 = F.lumpMin + rng3() * (1 - F.lumpMin);
   let gate2 = 1, gTarget = 1, gateLeft = 0, sw = up ? 0 : 1 - F.downSwellFrom;
   for (let i = 0; i < n; i++) {
     if (i > 0 && i % segLen === 0) {
       v0 = v1;
-      v1 = F.lumpMin + rng2() * (1 - F.lumpMin);
+      v1 = F.lumpMin + rng3() * (1 - F.lumpMin);
     }
     if (--gateLeft <= 0) {
       gateLeft = gateEvery;
@@ -3127,44 +3127,44 @@ function synthFlap({ size = 0.5, up = true, pitch = 0.7, dur = 0.15, seed = 1, a
   }
   const nOn = up ? F.onsetGrains : F.onsetGrains - 1;
   for (let k = 0; k < nOn; k++) {
-    const t = (up ? 8e-4 : 14e-4) + rng2() * (up ? 34e-4 : 36e-4);
-    grain(gr, sr, noise, t, F.tick * (k === 0 ? 1 : 0.5 + rng2() * 0.45) * (up ? 1 : F.downTick), (up ? 5e-4 + rng2() * 8e-4 : 1e-3 + rng2() * 1e-3) * ts);
+    const t = (up ? 8e-4 : 14e-4) + rng3() * (up ? 34e-4 : 36e-4);
+    grain(gr, sr, noise, t, F.tick * (k === 0 ? 1 : 0.5 + rng3() * 0.45) * (up ? 1 : F.downTick), (up ? 5e-4 + rng3() * 8e-4 : 1e-3 + rng3() * 1e-3) * ts);
   }
   const dens = up ? 1 : F.downGrains, span = 1 - Math.exp(-F.grainThin);
-  const thin = () => -Math.log(1 - rng2() * span) / F.grainThin * T * 0.84;
-  const tStop = T * (up ? 0.38 + rng2() * 0.24 : F.downStop + rng2() * 0.16);
+  const thin = () => -Math.log(1 - rng3() * span) / F.grainThin * T * 0.84;
+  const tStop = T * (up ? 0.38 + rng3() * 0.24 : F.downStop + rng3() * 0.16);
   let left = Math.round(lerp(F.grainsMin, F.grainsMax, s) * dens);
   while (left > 0) {
-    const tc = rng2() < F.stopShare ? Math.max(3e-3, tStop + (rng2() + rng2() - 1) * T * 0.11) : 3e-3 + thin();
-    const inCl = Math.min(left, 1 + Math.floor(rng2() * rng2() * 7)), width = 12e-4 + rng2() * 6e-3, r = rng2();
+    const tc = rng3() < F.stopShare ? Math.max(3e-3, tStop + (rng3() + rng3() - 1) * T * 0.11) : 3e-3 + thin();
+    const inCl = Math.min(left, 1 + Math.floor(rng3() * rng3() * 7)), width = 12e-4 + rng3() * 6e-3, r = rng3();
     const ac = F.grainAmp * (0.14 + r * r * r) * E(tc);
     let tg = tc;
     for (let k = 0; k < inCl; k++) {
-      grain(gr, sr, noise, tg, ac * (0.45 + 0.55 * rng2()), (15e-5 + rng2() * 8e-4) * ts);
-      tg += -Math.log(1 - rng2() * 0.95) * width / 2.2;
+      grain(gr, sr, noise, tg, ac * (0.45 + 0.55 * rng3()), (15e-5 + rng3() * 8e-4) * ts);
+      tg += -Math.log(1 - rng3() * 0.95) * width / 2.2;
     }
     left -= inCl;
   }
   const nMic = Math.round(lerp(F.microMin, F.microMax, s) * dens);
   for (let k = 0; k < nMic; k++) {
     const t = 1e-3 + thin() * 1.1;
-    grain(gr, sr, noise, t, F.microAmp * (0.2 + rng2()) * E(t), (1e-4 + rng2() * 3e-4) * ts);
+    grain(gr, sr, noise, t, F.microAmp * (0.2 + rng3()) * E(t), (1e-4 + rng3() * 3e-4) * ts);
   }
   if (up) {
-    const k = 3 + Math.floor(rng2() * 3);
-    for (let i = 0; i < k; i++) grain(gr, sr, noise, tStop + rng2() * 3e-3, F.tick * F.stopTick * (0.6 + rng2() * 0.4), (3e-4 + rng2() * 6e-4) * ts);
+    const k = 3 + Math.floor(rng3() * 3);
+    for (let i = 0; i < k; i++) grain(gr, sr, noise, tStop + rng3() * 3e-3, F.tick * F.stopTick * (0.6 + rng3() * 0.4), (3e-4 + rng3() * 6e-4) * ts);
   } else {
-    const k = 2 + Math.floor(rng2() * 2);
-    for (let i = 0; i < k; i++) grain(bed, sr, noise, tStop + rng2() * 4e-3, F.grainAmp * F.patGain * (0.5 + rng2() * 0.5) * E(tStop), 12e-4 + rng2() * 14e-4);
+    const k = 2 + Math.floor(rng3() * 2);
+    for (let i = 0; i < k; i++) grain(bed, sr, noise, tStop + rng3() * 4e-3, F.grainAmp * F.patGain * (0.5 + rng3() * 0.5) * E(tStop), 12e-4 + rng3() * 14e-4);
   }
-  const nq = 2 + Math.floor(rng2() * 4);
+  const nq = 2 + Math.floor(rng3() * 4);
   for (let k = 0; k < nq; k++) {
-    const t = tStop + 7e-3 + rng2() * Math.max(0, 0.88 * T - tStop - 7e-3);
-    grain(gr, sr, noise, t, F.grainAmp * (0.25 + rng2() * 0.5) * E(t), (2e-4 + rng2() * 5e-4) * ts);
+    const t = tStop + 7e-3 + rng3() * Math.max(0, 0.88 * T - tStop - 7e-3);
+    grain(gr, sr, noise, t, F.grainAmp * (0.25 + rng3() * 0.5) * E(t), (2e-4 + rng3() * 5e-4) * ts);
   }
   if (s > 0.3) {
-    const big = (s - 0.3) / 0.7, k = 1 + Math.floor(rng2() * 2);
-    for (let i = 0; i < k; i++) grain(th, sr, noise, 1e-3 + rng2() * 4e-3, F.thump * Math.pow(big, 1.4) * (up ? 1 : F.thumpDown), 35e-4);
+    const big = (s - 0.3) / 0.7, k = 1 + Math.floor(rng3() * 2);
+    for (let i = 0; i < k; i++) grain(th, sr, noise, 1e-3 + rng3() * 4e-3, F.thump * Math.pow(big, 1.4) * (up ? 1 : F.thumpDown), 35e-4);
   }
   const bpBed = new Biquad("bp", F.bedHz * fs, F.bedQ, sr), gBed = up ? F.bedGain : F.bedGainDown;
   const modes = F.resHz.map((h, k) => new Biquad("bp", h * fs * resF[k], F.resQ[k], sr));
@@ -3181,7 +3181,7 @@ function synthFlap({ size = 0.5, up = true, pitch = 0.7, dur = 0.15, seed = 1, a
     out2[i] = hp.run(lp2.run(lp1.run(tl))) + bpTh.run(th[i]);
   }
   const fA = 2 * Math.sin(Math.PI * F.airHz * Math.sqrt(pitch) * (up ? 1 : F.downBright) / sr), qA = 1 / F.airQ;
-  const tr = (up ? F.airRise : F.airRiseDown) * (0.8 + 0.4 * rng2()) * (0.7 + 0.6 * s), kA = Math.exp(-1 / (tr * sr));
+  const tr = (up ? F.airRise : F.airRiseDown) * (0.8 + 0.4 * rng3()) * (0.7 + 0.6 * s), kA = Math.exp(-1 / (tr * sr));
   const gA = (up ? F.airGain : F.airGainDown) * lerp(F.airSmall, 1, big01) * Math.E * (1 - kA);
   const aL = 1 - Math.exp(-2 * Math.PI * F.airLpHz * Math.sqrt(pitch) / sr);
   const lowAmp = F.lowGain * Math.pow(clamp((s - F.lowFrom) / (1 - F.lowFrom), 0, 1), 0.8) * (up ? 1 : F.lowDown);
@@ -4970,6 +4970,468 @@ function scheduleWarmBell(ctx, dest, midi, when = 0, { vel = 0.11, pan = 0, dur 
   }
 }
 
+// area-music.js
+var hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+var rng2 = (s) => () => {
+  s |= 0;
+  s = s + 1831565813 | 0;
+  let t = Math.imul(s ^ s >>> 15, 1 | s);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+};
+var MAJ = [0, 2, 4, 5, 7, 9, 11];
+var triad = (root, q) => q === "m" ? [root, root + 3, root + 7] : q === "7" ? [root, root + 4, root + 7, root + 10] : [root, root + 4, root + 7];
+var STYLES = {
+  vpop: {
+    bpm: 100,
+    steps: 16,
+    beat: 4,
+    key: 62,
+    chords: [[0, ""], [7, ""], [9, "m"], [5, ""], [0, ""], [7, ""], [9, "m"], [5, ""], [9, "m"], [5, ""], [0, ""], [7, ""], [9, "m"], [5, ""], [2, "m"], [7, ""]],
+    rhythms: [[[0, 2], [2, 2], [4, 3], [8, 2], [10, 2], [12, 4]], [[2, 2], [4, 2], [6, 2], [8, 6]], [[0, 3], [3, 3], [6, 2], [10, 2], [12, 2], [14, 2]], [[0, 6], [8, 2], [10, 2], [12, 4]]],
+    range: [69, 86],
+    seed: 2026
+  },
+  beach: {
+    bpm: 92,
+    steps: 16,
+    beat: 4,
+    key: 65,
+    chords: [[0, ""], [9, "m"], [2, "m"], [7, "7"], [0, ""], [9, "m"], [5, ""], [7, "7"]],
+    rhythms: [[[0, 3], [3, 3], [6, 4], [12, 4]], [[2, 2], [4, 2], [6, 2], [8, 8]], [[0, 2], [2, 2], [4, 2], [6, 3], [10, 2], [12, 4]], [[0, 8], [10, 2], [12, 4]]],
+    range: [72, 89],
+    seed: 909
+  },
+  fair: {
+    bpm: 152,
+    steps: 6,
+    beat: 3,
+    key: 67,
+    chords: [[0, ""], [0, ""], [7, "7"], [7, "7"], [7, "7"], [7, "7"], [0, ""], [0, ""], [0, ""], [0, ""], [5, ""], [5, ""], [0, ""], [7, "7"], [0, ""], [0, ""]],
+    rhythms: [[[0, 2], [2, 2], [4, 2]], [[0, 4], [4, 2]], [[0, 1], [1, 1], [2, 2], [4, 2]], [[0, 6]]],
+    range: [74, 91],
+    seed: 7
+  }
+};
+function compose(st) {
+  const r = rng2(st.seed), n = st.chords.length, out2 = [];
+  let prev = st.range[0] + st.range[1] >> 1;
+  const scale = [];
+  for (let m = st.range[0] - 2; m <= st.range[1] + 2; m++) if (MAJ.includes(((m - st.key) % 12 + 12) % 12)) scale.push(m);
+  for (let b = 0; b < n; b++) {
+    if (b % 8 >= 4 && b % 8 < 7 && out2[b - 4]) {
+      const [root2] = st.chords[b], [root0] = st.chords[b - 4], sh = ((root2 - root0) % 12 + 12) % 12, d = sh > 6 ? sh - 12 : sh;
+      out2.push(out2[b - 4].map(([s, m, l]) => {
+        let mm = m + d;
+        if (!MAJ.includes(((mm - st.key) % 12 + 12) % 12)) mm += 1;
+        return [s, Math.max(st.range[0], Math.min(st.range[1], mm)), l];
+      }));
+      prev = out2[b].at(-1)[1];
+      continue;
+    }
+    const [root, q] = st.chords[b], tones = triad(st.key + root, q).map((x) => (x % 12 + 12) % 12);
+    const rh = b % 8 === 7 || b === n - 1 ? st.rhythms[3] : st.rhythms[Math.floor(r() * 3)];
+    const bar = rh.map(([s, l], i) => {
+      const strong = s % (st.steps === 6 ? 6 : 8) === 0 || i === 0 || l >= 4;
+      let cands = scale.filter((m2) => Math.abs(m2 - prev) <= (strong ? 5 : 3) && m2 !== prev);
+      if (strong) {
+        const c = cands.filter((m2) => tones.includes(m2 % 12));
+        if (c.length) cands = c;
+      }
+      if (!cands.length) cands = scale.filter((m2) => tones.includes(m2 % 12));
+      cands.sort((a, b2) => Math.abs(a - prev) - Math.abs(b2 - prev) + (r() - 0.5) * 3);
+      const m = cands[Math.floor(r() * Math.min(3, cands.length))];
+      prev = m;
+      return [s, m, l];
+    });
+    out2.push(bar);
+  }
+  return out2;
+}
+var AreaMusic = class {
+  constructor(ctx, style = "vpop") {
+    this.ctx = ctx;
+    this.style = style;
+    this.st = STYLES[style];
+    this.mel = compose(this.st);
+    this.vol = style === "fair" ? 0.46 : 0.32;
+    this.on = false;
+    this.timer = 0;
+    const out2 = this.out = ctx.createGain();
+    out2.gain.value = 0;
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -16;
+    comp.ratio.value = 3;
+    comp.attack.value = 0.01;
+    comp.release.value = 0.2;
+    out2.connect(comp);
+    comp.connect(ctx.destination);
+    const dl = ctx.createDelay(1);
+    dl.delayTime.value = 60 / this.st.bpm * (style === "fair" ? 0.5 : 0.75);
+    const fb = ctx.createGain();
+    fb.gain.value = 0.22;
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 2400;
+    this.send = ctx.createGain();
+    this.send.gain.value = style === "vpop" ? 0.18 : 0.24;
+    this.send.connect(dl);
+    dl.connect(lp);
+    lp.connect(fb);
+    fb.connect(dl);
+    lp.connect(out2);
+    this.bus = ctx.createGain();
+    this.bus.connect(out2);
+    this.bus.connect(this.send);
+    const len = ctx.sampleRate, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    this.noiseBuf = buf;
+  }
+  setVolume(v) {
+    this.vol = v;
+    if (this.on) this.out.gain.setTargetAtTime(v, this.ctx.currentTime, 0.3);
+  }
+  start() {
+    if (this.on) return;
+    this.on = true;
+    if (this.ctx.state === "suspended") this.ctx.resume?.();
+    const t = this.ctx.currentTime;
+    this.out.gain.cancelScheduledValues(t);
+    this.out.gain.setTargetAtTime(this.vol, t, 0.6);
+    this.step = 0;
+    this.next = t + 0.12;
+    this.bar = 0;
+    if (this.style === "beach") this.waves(true);
+    const tick = () => {
+      if (!this.on) return;
+      this.schedule();
+      this.timer = setTimeout(tick, 30);
+    };
+    tick();
+  }
+  stop() {
+    if (!this.on) return;
+    this.on = false;
+    clearTimeout(this.timer);
+    const t = this.ctx.currentTime;
+    this.out.gain.cancelScheduledValues(t);
+    this.out.gain.setTargetAtTime(0, t, 0.25);
+    this.waves(false);
+  }
+  schedule() {
+    const st = this.st, dt = 60 / st.bpm / (st.steps / st.beat);
+    while (this.next < this.ctx.currentTime + 0.25) {
+      const b = this.bar % st.chords.length, s = this.step;
+      this.play(b, s, this.next, dt);
+      this.next += dt * (this.style === "beach" && s % 2 === 0 ? 1.06 : this.style === "beach" ? 0.94 : 1);
+      if (++this.step >= st.steps) {
+        this.step = 0;
+        this.bar++;
+      }
+    }
+  }
+  // ------------------------------------------------------------------ what each style plays on a step
+  play(b, s, t, dt) {
+    const st = this.st, [root, q] = st.chords[b], ch = triad(st.key + root, q), cyc = Math.floor(this.bar / st.chords.length);
+    const lead = this.mel[b].filter((n) => n[0] === s);
+    if (this.style === "vpop") {
+      const intro = this.bar < 4, drop = b >= 12 && b < 14 && cyc % 2 === 1;
+      if (!intro && !drop) {
+        if (s === 0 || s === 6 || s === 8 || s === 14 && b % 4 === 3) this.kick(t, 0.9);
+        if (s === 4 || s === 12) this.clap(t, 0.5);
+        if (s % 2 === 0) this.hat(t, s % 4 === 2 ? 0.12 : 0.07, s % 8 === 6);
+        if ([0, 3, 6, 8, 11, 14].includes(s)) this.bass(t, st.key - 24 + root + (s === 11 ? 12 : 0), dt * 2.2, "saw");
+      }
+      if (s === 0) this.pad(t, ch.map((m) => m - 12), dt * 16, 0.05);
+      if (s % 2 === 1 && (intro || cyc % 2 === 1)) this.pluck(t, ch[(s >> 1) % ch.length] + 12, dt * 1.5, 0.05, "square");
+      if (!intro) for (const [, m, l] of lead) this.pluck(t, m, dt * l * 0.95, 0.12, "tri-lead");
+      if (s === 0 && b === 0 && !intro) this.crash(t);
+    } else if (this.style === "beach") {
+      if ([0, 4, 6, 10, 12, 14].includes(s)) this.strum(t, ch.map((m) => m - 12 + (m - 12 < st.key - 7 ? 12 : 0)), s === 6 || s === 14 ? -1 : 1, s % 8 === 0 ? 0.11 : 0.07);
+      if (s % 2 === 0) this.shaker(t, s % 4 === 0 ? 0.07 : 0.045);
+      else this.shaker(t, 0.025);
+      if (s === 0 || s === 6 || s === 8 || s === 14) this.kick(t, 0.45);
+      if ([3, 6, 10, 12].includes(s) && b % 2 === 1) this.rim(t);
+      if (s === 0) this.bass(t, st.key - 24 + root, dt * 5, "soft");
+      if (s === 8) this.bass(t, st.key - 24 + root + 7, dt * 5, "soft");
+      if (this.bar >= 2) for (const [, m, l] of lead) this.steel(t, m, dt * l, 0.16);
+    } else {
+      if (s === 0) {
+        this.bass(t, st.key - 24 + root + (b % 2 ? 7 : 0), dt * 1.8, "tuba");
+        this.kick(t, 0.35);
+      }
+      if (s === 2 || s === 4) for (const m of ch) this.organ(t, m - 12, dt * 0.9, 0.035);
+      for (const [, m, l] of lead) {
+        this.organ(t, m, dt * l * 0.92, 0.09, true);
+        if (cyc % 2 === 1 || b >= 8) this.glock(t, m + 12, 0.05);
+      }
+      if (s === 0 && b % 4 === 0) this.cymbal(t);
+      if (b === st.chords.length - 1 && s >= 3) this.snare(t, 0.12);
+    }
+  }
+  // ------------------------------------------------------------------ voices
+  env(g, t, a, peak, d, sus = 1e-4) {
+    g.gain.setValueAtTime(1e-4, t);
+    g.gain.linearRampToValueAtTime(peak, t + a);
+    g.gain.exponentialRampToValueAtTime(Math.max(1e-4, sus), t + a + d);
+  }
+  osc(type, f, t, stop) {
+    const o = this.ctx.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(f, t);
+    o.start(t);
+    o.stop(stop);
+    return o;
+  }
+  noise(t, dur) {
+    const n = this.ctx.createBufferSource();
+    n.buffer = this.noiseBuf;
+    n.start(t, Math.random() * 0.5);
+    n.stop(t + dur);
+    return n;
+  }
+  kick(t, v) {
+    const c = this.ctx, o = this.osc("sine", 150, t, t + 0.35), g = c.createGain();
+    o.frequency.exponentialRampToValueAtTime(42, t + 0.14);
+    this.env(g, t, 4e-3, v * 0.9, 0.3);
+    o.connect(g);
+    g.connect(this.out);
+  }
+  clap(t, v) {
+    const c = this.ctx, n = this.noise(t, 0.25), f = c.createBiquadFilter(), g = c.createGain();
+    f.type = "bandpass";
+    f.frequency.value = 1600;
+    f.Q.value = 0.8;
+    this.env(g, t, 3e-3, v, 0.16);
+    n.connect(f);
+    f.connect(g);
+    g.connect(this.bus);
+  }
+  snare(t, v) {
+    this.clap(t, v);
+    const o = this.osc("triangle", 190, t, t + 0.1), g = this.ctx.createGain();
+    this.env(g, t, 2e-3, v * 0.6, 0.08);
+    o.connect(g);
+    g.connect(this.out);
+  }
+  hat(t, v, open) {
+    const c = this.ctx, n = this.noise(t, open ? 0.3 : 0.08), f = c.createBiquadFilter(), g = c.createGain();
+    f.type = "highpass";
+    f.frequency.value = 7500;
+    this.env(g, t, 2e-3, v, open ? 0.22 : 0.045);
+    n.connect(f);
+    f.connect(g);
+    g.connect(this.out);
+  }
+  shaker(t, v) {
+    const c = this.ctx, n = this.noise(t, 0.12), f = c.createBiquadFilter(), g = c.createGain();
+    f.type = "bandpass";
+    f.frequency.value = 6200;
+    f.Q.value = 1.2;
+    g.gain.setValueAtTime(1e-4, t);
+    g.gain.linearRampToValueAtTime(v, t + 0.025);
+    g.gain.exponentialRampToValueAtTime(1e-4, t + 0.09);
+    n.connect(f);
+    f.connect(g);
+    g.connect(this.out);
+  }
+  rim(t) {
+    const c = this.ctx, o = this.osc("square", 1650, t, t + 0.05), f = c.createBiquadFilter(), g = c.createGain();
+    f.type = "bandpass";
+    f.frequency.value = 1700;
+    this.env(g, t, 1e-3, 0.07, 0.035);
+    o.connect(f);
+    f.connect(g);
+    g.connect(this.bus);
+  }
+  crash(t) {
+    const c = this.ctx, n = this.noise(t, 1.6), f = c.createBiquadFilter(), g = c.createGain();
+    f.type = "highpass";
+    f.frequency.value = 5e3;
+    this.env(g, t, 5e-3, 0.09, 1.4);
+    n.connect(f);
+    f.connect(g);
+    g.connect(this.bus);
+  }
+  cymbal(t) {
+    const c = this.ctx, n = this.noise(t, 0.9), f = c.createBiquadFilter(), g = c.createGain();
+    f.type = "highpass";
+    f.frequency.value = 6500;
+    this.env(g, t, 4e-3, 0.06, 0.7);
+    n.connect(f);
+    f.connect(g);
+    g.connect(this.bus);
+  }
+  bass(t, m, dur, kind) {
+    const c = this.ctx, f = c.createBiquadFilter(), g = c.createGain(), end = t + dur + 0.1;
+    f.type = "lowpass";
+    f.frequency.setValueAtTime(kind === "saw" ? 900 : 500, t);
+    f.frequency.exponentialRampToValueAtTime(kind === "saw" ? 260 : 300, t + dur);
+    const o1 = this.osc(kind === "saw" ? "sawtooth" : kind === "tuba" ? "square" : "triangle", hz(m), t, end), o2 = this.osc("sine", hz(m), t, end);
+    const v = kind === "saw" ? 0.2 : kind === "tuba" ? 0.13 : 0.3;
+    g.gain.setValueAtTime(1e-4, t);
+    g.gain.linearRampToValueAtTime(v, t + 0.012);
+    g.gain.setTargetAtTime(v * 0.6, t + 0.05, 0.1);
+    g.gain.setTargetAtTime(1e-4, t + dur, 0.03);
+    o1.connect(f);
+    o2.connect(f);
+    f.connect(g);
+    g.connect(this.out);
+  }
+  pad(t, ms, dur, v) {
+    const c = this.ctx, f = c.createBiquadFilter(), g = c.createGain(), end = t + dur + 0.6;
+    f.type = "lowpass";
+    f.frequency.value = 1300;
+    for (const m of ms) for (const det of [-7, 7]) {
+      const o = this.osc("sawtooth", hz(m), t, end);
+      o.detune.value = det;
+      o.connect(f);
+    }
+    g.gain.setValueAtTime(1e-4, t);
+    g.gain.linearRampToValueAtTime(v, t + 0.35);
+    g.gain.setValueAtTime(v, t + dur - 0.1);
+    g.gain.linearRampToValueAtTime(1e-4, t + dur + 0.5);
+    f.connect(g);
+    g.connect(this.bus);
+  }
+  pluck(t, m, dur, v, kind) {
+    const c = this.ctx, f = c.createBiquadFilter(), g = c.createGain(), end = t + dur + 0.3;
+    const lead = kind === "tri-lead", o = this.osc(lead ? "triangle" : "square", hz(m), t, end);
+    f.type = "lowpass";
+    f.frequency.setValueAtTime(lead ? 4200 : 2600, t);
+    f.frequency.exponentialRampToValueAtTime(lead ? 1800 : 700, t + Math.min(0.4, dur));
+    if (lead) {
+      const o2 = this.osc("square", hz(m) * 2, t, end), g2 = c.createGain();
+      g2.gain.value = 0.18;
+      o2.connect(g2);
+      g2.connect(f);
+      const lfo = this.osc("sine", 5.5, t, end), lg = c.createGain();
+      lg.gain.setValueAtTime(0, t);
+      lg.gain.linearRampToValueAtTime(9, t + 0.4);
+      lfo.connect(lg);
+      lg.connect(o.detune);
+    }
+    g.gain.setValueAtTime(1e-4, t);
+    g.gain.linearRampToValueAtTime(v, t + 8e-3);
+    if (lead) {
+      g.gain.setTargetAtTime(v * 0.7, t + 0.03, 0.12);
+      g.gain.setTargetAtTime(1e-4, t + dur, 0.06);
+    } else g.gain.exponentialRampToValueAtTime(1e-4, t + dur + 0.2);
+    o.connect(f);
+    f.connect(g);
+    g.connect(this.bus);
+  }
+  strum(t, ms, dir, v) {
+    const notes = dir > 0 ? ms : ms.slice().reverse();
+    notes.forEach((m, i) => {
+      const c = this.ctx, tt = t + i * 0.014, f = c.createBiquadFilter(), g = c.createGain(), end = tt + 0.9;
+      f.type = "lowpass";
+      f.frequency.setValueAtTime(3200, tt);
+      f.frequency.exponentialRampToValueAtTime(900, tt + 0.35);
+      const a = this.osc("triangle", hz(m), tt, end), b = this.osc("sine", hz(m) * 2, tt, end), gb = c.createGain();
+      gb.gain.value = 0.35;
+      a.connect(f);
+      b.connect(gb);
+      gb.connect(f);
+      this.env(g, tt, 3e-3, v, 0.6);
+      f.connect(g);
+      g.connect(this.bus);
+    });
+  }
+  steel(t, m, dur, v) {
+    const c = this.ctx, f0 = hz(m), g = c.createGain(), end = t + Math.max(0.9, dur) + 0.2;
+    for (const [k, a] of [[1, 1], [2, 0.42], [3.01, 0.16], [4.02, 0.06]]) {
+      const o = this.osc("sine", f0 * k, t, end), gg = c.createGain();
+      gg.gain.value = a;
+      o.frequency.setValueAtTime(f0 * k * 1.01, t);
+      o.frequency.exponentialRampToValueAtTime(f0 * k, t + 0.04);
+      o.connect(gg);
+      gg.connect(g);
+    }
+    this.env(g, t, 4e-3, v, Math.max(0.7, dur));
+    g.connect(this.bus);
+  }
+  organ(t, m, dur, v, lead = false) {
+    const c = this.ctx, g = c.createGain(), end = t + dur + 0.12, f0 = hz(m);
+    const lfo = lead ? this.osc("sine", 6.2, t, end) : null, lg = lead ? c.createGain() : null;
+    if (lfo) {
+      lg.gain.value = 14;
+      lfo.connect(lg);
+    }
+    for (const [k, a] of [[1, 1], [2, 0.55], [3, 0.2], [4, 0.28]]) {
+      const o = this.osc(k === 1 && lead ? "triangle" : "sine", f0 * k, t, end), gg = c.createGain();
+      gg.gain.value = a;
+      if (lg) lg.connect(o.detune);
+      o.connect(gg);
+      gg.connect(g);
+    }
+    if (lead) {
+      const n = this.noise(t, 0.06), nf = c.createBiquadFilter(), ng = c.createGain();
+      nf.type = "bandpass";
+      nf.frequency.value = f0 * 3;
+      ng.gain.value = 0.05;
+      n.connect(nf);
+      nf.connect(ng);
+      ng.connect(g);
+    }
+    g.gain.setValueAtTime(1e-4, t);
+    g.gain.linearRampToValueAtTime(v, t + 0.012);
+    g.gain.setValueAtTime(v, t + dur);
+    g.gain.linearRampToValueAtTime(1e-4, t + dur + 0.08);
+    g.connect(this.bus);
+  }
+  glock(t, m, v) {
+    const c = this.ctx, f0 = hz(m), g = c.createGain(), end = t + 1.4;
+    for (const [k, a] of [[1, 1], [2.76, 0.3], [5.4, 0.1]]) {
+      const o = this.osc("sine", f0 * k, t, end), gg = c.createGain();
+      gg.gain.value = a;
+      o.connect(gg);
+      gg.connect(g);
+    }
+    this.env(g, t, 2e-3, v, 1.2);
+    g.connect(this.bus);
+  }
+  waves(on) {
+    if (!on) {
+      if (this.surf) {
+        const t = this.ctx.currentTime;
+        this.surf.g.gain.setTargetAtTime(0, t, 0.4);
+        const s = this.surf;
+        setTimeout(() => {
+          try {
+            s.n.stop();
+            s.l.stop();
+          } catch {
+          }
+        }, 2500);
+        this.surf = null;
+      }
+      return;
+    }
+    const c = this.ctx, n = c.createBufferSource();
+    n.buffer = this.noiseBuf;
+    n.loop = true;
+    const f = c.createBiquadFilter();
+    f.type = "lowpass";
+    f.frequency.value = 650;
+    const g = c.createGain();
+    g.gain.value = 1e-4;
+    const l = c.createOscillator();
+    l.frequency.value = 0.09;
+    const lg = c.createGain();
+    lg.gain.value = 0.05;
+    l.connect(lg);
+    lg.connect(g.gain);
+    g.gain.setTargetAtTime(0.06, c.currentTime, 1.5);
+    n.connect(f);
+    f.connect(g);
+    g.connect(this.out);
+    n.start();
+    l.start();
+    this.surf = { n, l, g };
+  }
+};
+
 // bank.js
 var GOLD_RATE = 1e3;
 var DAY_MS = 24 * 3600 * 1e3;
@@ -6106,6 +6568,574 @@ function mountTravel({ here, level, save: save2 }) {
   return { open };
 }
 
+// landmarks.js
+var cache = /* @__PURE__ */ new Map();
+function createLandmarks(THREE4) {
+  function tex(key, w, h, draw) {
+    if (cache.has(key)) return cache.get(key);
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const g = c.getContext("2d");
+    draw(g, w, h);
+    const t = new THREE4.CanvasTexture(c);
+    t.colorSpace = THREE4.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE4.RepeatWrapping;
+    t.anisotropy = 4;
+    cache.set(key, t);
+    return t;
+  }
+  const arch = (g, x, y, w, h) => {
+    g.beginPath();
+    g.moveTo(x, y + h);
+    g.lineTo(x, y + w / 2);
+    g.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0);
+    g.lineTo(x + w, y + h);
+    g.closePath();
+  };
+  const colonial = (wall2, { trim = "#fbf6ea", glass: glass2 = "#5f6f78", shutter = "#6f9a72", arched = true, balcony = false } = {}) => tex(`col${wall2}${trim}${shutter}${arched}${balcony}`, 128, 128, (g, W2, H2) => {
+    g.fillStyle = wall2;
+    g.fillRect(0, 0, W2, H2);
+    g.fillStyle = "rgba(0,0,0,.05)";
+    for (let y = 0; y < H2; y += 8) g.fillRect(0, y, W2, 1);
+    g.fillStyle = trim;
+    g.fillRect(0, 0, W2, 10);
+    g.fillRect(0, 8, W2, 3);
+    g.fillStyle = "rgba(0,0,0,.12)";
+    g.fillRect(0, 11, W2, 3);
+    const wx = 40, wy = 30, ww = 48, wh = 76;
+    g.fillStyle = trim;
+    arched ? arch(g, wx - 6, wy - 6, ww + 12, wh + 10) : g.fillRect(wx - 6, wy - 6, ww + 12, wh + 10);
+    g.fill();
+    g.fillStyle = glass2;
+    arched ? arch(g, wx, wy, ww, wh) : g.fillRect(wx, wy, ww, wh);
+    g.fill();
+    g.fillStyle = "rgba(255,255,255,.25)";
+    g.fillRect(wx + 6, wy + 10, 8, wh - 14);
+    if (shutter) {
+      g.fillStyle = shutter;
+      g.fillRect(wx - 20, wy + 6, 14, wh - 6);
+      g.fillRect(wx + ww + 6, wy + 6, 14, wh - 6);
+      g.fillStyle = "rgba(0,0,0,.2)";
+      for (let y = wy + 10; y < wy + wh; y += 6) {
+        g.fillRect(wx - 20, y, 14, 1.5);
+        g.fillRect(wx + ww + 6, y, 14, 1.5);
+      }
+    }
+    if (balcony) {
+      g.fillStyle = trim;
+      g.fillRect(wx - 14, wy + wh - 18, ww + 28, 5);
+      for (let x = wx - 12; x < wx + ww + 14; x += 7) g.fillRect(x, wy + wh - 16, 2, 16);
+    }
+    g.fillStyle = "rgba(0,0,0,.18)";
+    g.fillRect(0, H2 - 4, W2, 4);
+  });
+  const brick = () => tex("brick", 128, 128, (g, W2, H2) => {
+    g.fillStyle = "#b4553c";
+    g.fillRect(0, 0, W2, H2);
+    for (let y = 0, r = 0; y < H2; y += 8, r++) for (let x = r % 2 * 10; x < W2; x += 20) {
+      g.fillStyle = ["#bd5d42", "#a94f37", "#c46a4e"][(x + y) % 3];
+      g.fillRect(x + 1, y + 1, 18, 6);
+    }
+    g.fillStyle = "#efe2c8";
+    arch(g, 46, 22, 36, 92);
+    g.fill();
+    g.fillStyle = "#3c3a44";
+    arch(g, 50, 26, 28, 84);
+    g.fill();
+    g.fillStyle = "#7a6aa0";
+    g.fillRect(56, 50, 16, 40);
+    g.fillStyle = "#efe2c8";
+    g.fillRect(0, 0, W2, 5);
+  });
+  const glass = (tint = "#7fa8c4") => tex("glass" + tint, 64, 64, (g, W2, H2) => {
+    const gr = g.createLinearGradient(0, 0, W2, H2);
+    gr.addColorStop(0, tint);
+    gr.addColorStop(1, "#c8dce8");
+    g.fillStyle = gr;
+    g.fillRect(0, 0, W2, H2);
+    g.fillStyle = "rgba(230,240,246,.9)";
+    g.fillRect(0, 0, W2, 4);
+    g.fillRect(0, 0, 3, H2);
+    g.fillStyle = "rgba(255,255,255,.25)";
+    g.fillRect(8, 8, 10, 50);
+  });
+  const fins = () => tex("fins", 128, 128, (g, W2, H2) => {
+    g.fillStyle = "#3e4650";
+    g.fillRect(0, 0, W2, H2);
+    for (let x = 4; x < W2; x += 16) {
+      g.fillStyle = "#f2efe6";
+      g.fillRect(x, 0, 8, H2);
+      g.fillStyle = "#d8d2c4";
+      g.fillRect(x + 6, 0, 2, H2);
+      for (let y = 20; y < H2; y += 42) {
+        g.fillStyle = "#c8c2b4";
+        g.fillRect(x, y, 8, 3);
+      }
+    }
+    g.fillStyle = "#f2efe6";
+    g.fillRect(0, 0, W2, 8);
+  });
+  const balconies = (cols) => tex("balc" + cols.join(), 128, 128, (g, W2, H2) => {
+    g.fillStyle = "#e8e2d6";
+    g.fillRect(0, 0, W2, H2);
+    cols.forEach((c, i) => {
+      const x = i * (W2 / cols.length);
+      g.fillStyle = c;
+      g.fillRect(x + 3, 24, W2 / cols.length - 6, 74);
+      g.fillStyle = "#3b2618";
+      g.fillRect(x + 10, 40, W2 / cols.length - 20, 50);
+      g.fillStyle = "#fff1b8";
+      g.fillRect(x + 12, 44, W2 / cols.length - 24, 12);
+    });
+    g.fillStyle = "#fbf6ea";
+    g.fillRect(0, 96, W2, 8);
+    g.fillStyle = "#6f9a52";
+    for (let x = 4; x < W2; x += 12) {
+      g.beginPath();
+      g.arc(x, 96, 5, Math.PI, 0);
+      g.fill();
+    }
+  });
+  const market = () => tex("market", 128, 128, (g, W2, H2) => {
+    g.fillStyle = "#ecdcb2";
+    g.fillRect(0, 0, W2, H2);
+    g.fillStyle = "#f8efd6";
+    g.fillRect(0, 0, W2, 10);
+    g.fillStyle = "#7a6a4a";
+    arch(g, 30, 34, 68, 94);
+    g.fill();
+    g.fillStyle = "#4a3a2a";
+    for (let x = 36; x < 96; x += 10) g.fillRect(x, 64, 4, 64);
+    g.fillStyle = "#c9b48a";
+    g.fillRect(0, 0, 6, H2);
+    g.fillRect(W2 - 6, 0, 6, H2);
+  });
+  const clockFace = () => tex("clock", 128, 128, (g, W2) => {
+    g.fillStyle = "#f8f4e8";
+    g.beginPath();
+    g.arc(64, 64, 60, 0, 7);
+    g.fill();
+    g.lineWidth = 7;
+    g.strokeStyle = "#3b2618";
+    g.stroke();
+    g.fillStyle = "#3b2618";
+    for (let k = 0; k < 12; k++) {
+      const a = k / 12 * Math.PI * 2;
+      g.fillRect(64 + Math.sin(a) * 48 - 3, 64 - Math.cos(a) * 48 - 3, 6, 6);
+    }
+    g.lineWidth = 6;
+    g.beginPath();
+    g.moveTo(64, 64);
+    g.lineTo(64, 26);
+    g.moveTo(64, 64);
+    g.lineTo(92, 70);
+    g.stroke();
+  });
+  const rose = () => tex("rose", 128, 128, (g) => {
+    g.fillStyle = "#efe2c8";
+    g.beginPath();
+    g.arc(64, 64, 62, 0, 7);
+    g.fill();
+    for (let k = 0; k < 12; k++) {
+      const a = k / 12 * Math.PI * 2;
+      g.fillStyle = ["#5a7ac0", "#c04a4a", "#e8c25a"][k % 3];
+      g.beginPath();
+      g.moveTo(64, 64);
+      g.arc(64, 64, 52, a, a + 0.42);
+      g.fill();
+    }
+    g.fillStyle = "#efe2c8";
+    g.beginPath();
+    g.arc(64, 64, 14, 0, 7);
+    g.fill();
+  });
+  const mats = /* @__PURE__ */ new Map();
+  const mat = (color, map = null, o = {}) => {
+    const k = color + (map ? map.uuid : "") + JSON.stringify(o);
+    if (!mats.has(k)) mats.set(k, new THREE4.MeshStandardMaterial({ color, map, roughness: 0.9, metalness: 0, ...o }));
+    return mats.get(k);
+  };
+  const mesh = (geo, m) => {
+    const o = new THREE4.Mesh(geo, m);
+    o.castShadow = true;
+    o.receiveShadow = true;
+    return o;
+  };
+  function wall(w, h, d, map, bay = 4, floor = 4, color = "#ffffff", topColor = null) {
+    const geo = new THREE4.BoxGeometry(w, h, d), uv = geo.attributes.uv, sizes = [[d, h], [d, h], null, null, [w, h], [w, h]];
+    for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) {
+      const k = f * 4 + i, s = sizes[f];
+      if (s) uv.setXY(k, uv.getX(k) * s[0] / bay, uv.getY(k) * s[1] / floor);
+      else uv.setXY(k, 0.02, 0.97);
+    }
+    const side = mat(color, map), top = mat(topColor || "#" + new THREE4.Color(color).multiplyScalar(0.8).getHexString());
+    const m = new THREE4.Mesh(geo, [side, side, top, top, side, side]);
+    m.castShadow = m.receiveShadow = true;
+    return m;
+  }
+  const at = (o, x, y, z, ry = 0) => {
+    o.position.set(x, y, z);
+    o.rotation.y = ry;
+    return o;
+  };
+  function gable(w, h, d, color) {
+    const s = new THREE4.Shape([new THREE4.Vector2(-w / 2, 0), new THREE4.Vector2(w / 2, 0), new THREE4.Vector2(0, h)]);
+    const geo = new THREE4.ExtrudeGeometry(s, { depth: d, bevelEnabled: false });
+    geo.translate(0, 0, -d / 2);
+    return mesh(geo, mat(color));
+  }
+  function hip(w, d, h, color, top = 0) {
+    const geo = new THREE4.CylinderGeometry(top * Math.SQRT1_2, Math.SQRT1_2, h, 4, 1);
+    geo.rotateY(Math.PI / 4);
+    geo.scale(w, 1, d);
+    geo.translate(0, h / 2, 0);
+    return mesh(geo, mat(color, null, { flatShading: true }));
+  }
+  const cone = (r, h, seg, color) => {
+    const g = new THREE4.ConeGeometry(r, h, seg);
+    g.translate(0, h / 2, 0);
+    return mesh(g, mat(color, null, { flatShading: seg < 9 }));
+  };
+  const cyl = (r0, r1, h, seg, color, map = null) => {
+    const g = new THREE4.CylinderGeometry(r1, r0, h, seg);
+    g.translate(0, h / 2, 0);
+    return mesh(g, mat(color, map));
+  };
+  const dome = (r, color, squash = 1) => {
+    const g = new THREE4.SphereGeometry(r, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+    g.scale(1, squash, 1);
+    return mesh(g, mat(color));
+  };
+  const disc = (r, map) => {
+    const m = new THREE4.Mesh(new THREE4.CircleGeometry(r, 24), mat("#ffffff", map));
+    return m;
+  };
+  const cross = (h, color) => {
+    const g = new THREE4.Group();
+    g.add(at(mesh(new THREE4.BoxGeometry(0.25, h, 0.25), mat(color)), 0, h / 2, 0));
+    g.add(at(mesh(new THREE4.BoxGeometry(h * 0.6, 0.25, 0.25), mat(color)), 0, h * 0.68, 0));
+    return g;
+  };
+  const vault = (len, r, color) => {
+    const g = new THREE4.CylinderGeometry(r, r, len, 20, 1, false, 0, Math.PI);
+    g.rotateZ(Math.PI / 2);
+    return mesh(g, mat(color));
+  };
+  function figure(h, color, arms = 0) {
+    const g = new THREE4.Group(), k = h / 32;
+    const prof = [[0, 3.3], [3, 3.1], [10, 2.7], [18, 2.4], [22.5, 2.6], [24.6, 2.3], [25.6, 1.1], [26.4, 0.9]].map(([y, r]) => new THREE4.Vector2(r * k, y * k));
+    g.add(mesh(new THREE4.LatheGeometry(prof, 18), mat(color)));
+    g.add(at(mesh(new THREE4.SphereGeometry(1.7 * k, 14, 10), mat(color)), 0, 28.2 * k, 0));
+    if (arms) {
+      const a = mesh(new THREE4.CylinderGeometry(1.3 * k, 1.5 * k, arms * k, 10), mat(color));
+      a.rotation.z = Math.PI / 2;
+      a.position.set(0, 23.6 * k, 0);
+      g.add(a);
+      for (const s of [-1, 1]) {
+        const sl = mesh(new THREE4.ConeGeometry(1.6 * k, 4 * k, 10), mat(color));
+        sl.rotation.z = s * Math.PI / 2;
+        sl.position.set(s * (arms / 2 - 1.5) * k, 23.2 * k, 0);
+        g.add(sl);
+      }
+    }
+    return g;
+  }
+  const B = {
+    // Nhà thờ Đức Bà: red brick nave with aisles and a transept, a round apse, two square bell towers with slate spires (57 m)
+    nhatho(W2, D2) {
+      const g = new THREE4.Group(), br = brick(), slate = "#575c68";
+      const nw = Math.min(14, W2 * 0.42), aw = Math.max(5, (W2 - nw) / 2 - 1);
+      g.add(at(wall(nw, 21, D2 * 0.78, br, 5, 10), 0, 10.5, -D2 * 0.06));
+      for (const s of [-1, 1]) {
+        g.add(at(wall(aw, 12, D2 * 0.62, br, 5, 10), s * (nw / 2 + aw / 2), 6, -D2 * 0.02));
+        const r = gable(aw * 2, 3, D2 * 0.62, slate);
+        r.scale.x = 0.5;
+        g.add(at(r, s * (nw / 2 + aw / 2), 12, -D2 * 0.02));
+      }
+      g.add(at(gable(nw + 1, 8, D2 * 0.78, slate), 0, 21, -D2 * 0.06));
+      g.add(at(wall(W2, 19, 12, br, 5, 10), 0, 9.5, -D2 * 0.22));
+      const tr = gable(13, 7, W2, slate);
+      tr.rotation.y = Math.PI / 2;
+      g.add(at(tr, 0, 19, -D2 * 0.22));
+      const ap = cyl(nw / 2, nw / 2, 19, 16, "#b4553c", br);
+      ap.scale.z = 0.9;
+      g.add(at(ap, 0, 0, -D2 / 2 + nw / 2));
+      g.add(at(cone(nw / 2 + 0.5, 6, 16, slate), 0, 19, -D2 / 2 + nw / 2));
+      const tw = Math.min(9, W2 * 0.27);
+      for (const s of [-1, 1]) {
+        const x = s * (W2 / 2 - tw / 2), z = D2 / 2 - tw / 2;
+        g.add(at(wall(tw, 36, tw, br, 4.5, 9), x, 18, z));
+        g.add(at(wall(tw + 0.8, 1.2, tw + 0.8, null, 4, 4, "#efe2c8"), x, 24, z));
+        g.add(at(wall(tw + 0.8, 1.2, tw + 0.8, null, 4, 4, "#efe2c8"), x, 36, z));
+        g.add(at(cone(tw * 0.62, 20, 8, slate), x, 36.6, z));
+        g.add(at(cross(2.2, "#3b3b3b"), x, 56.4, z));
+        for (const c of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.add(at(cone(0.5, 3.2, 6, slate), x + c[0] * tw / 2, 36.6, z + c[1] * tw / 2));
+      }
+      g.add(at(wall(W2 - 2 * tw, 23, 2, br, 5, 10), 0, 11.5, D2 / 2 - 1));
+      g.add(at(gable(W2 - 2 * tw, 6, 2, "#b4553c"), 0, 23, D2 / 2 - 1));
+      const rw = disc(3.6, rose());
+      g.add(at(rw, 0, 15.5, D2 / 2 + 0.05));
+      const door = mesh(new THREE4.PlaneGeometry(4, 7), mat("#4a2c20"));
+      g.add(at(door, 0, 3.5, D2 / 2 + 0.06));
+      const st = new THREE4.Group();
+      st.add(at(wall(3.2, 3.4, 3.2, null, 4, 4, "#d8d2c6"), 0, 1.7, 0));
+      const f = figure(5, "#f4f1ea");
+      f.position.y = 3.4;
+      st.add(f);
+      g.add(at(st, 0, 0, D2 / 2 + 22));
+      return g;
+    },
+    // Bưu điện Trung tâm: long yellow front with arched windows and green shutters, a raised central bay with the clock,
+    // end pavilions under hipped roofs, the great vaulted hall behind
+    buudien(W2, D2) {
+      const g = new THREE4.Group(), y = "#efc56a", tx = colonial(y, { shutter: "#5f8a62" }), roof = "#a85a42";
+      g.add(at(wall(W2, 12, Math.min(D2, 22), tx, 4.2, 6), 0, 6, D2 / 2 - Math.min(D2, 22) / 2));
+      g.add(at(hip(W2, Math.min(D2, 22), 3.2, roof, 0.75), 0, 12, D2 / 2 - Math.min(D2, 22) / 2));
+      const cw = W2 * 0.2;
+      g.add(at(wall(cw, 17, 12, tx, 4.2, 6), 0, 8.5, D2 / 2 - 6));
+      const arc = vault(1.2, cw / 2, y);
+      arc.rotation.y = Math.PI / 2;
+      g.add(at(arc, 0, 17, D2 / 2 - 0.6));
+      g.add(at(disc(2.6, clockFace()), 0, 15.2, D2 / 2 + 0.05));
+      for (const s of [-1, 1]) {
+        g.add(at(wall(W2 * 0.1, 14, Math.min(D2, 22) + 1, tx, 4.2, 6), s * (W2 / 2 - W2 * 0.05), 7, D2 / 2 - Math.min(D2, 22) / 2));
+        g.add(at(hip(W2 * 0.1, Math.min(D2, 22) + 1, 4, roof, 0.3), s * (W2 / 2 - W2 * 0.05), 14, D2 / 2 - Math.min(D2, 22) / 2));
+      }
+      if (D2 > 26) {
+        g.add(at(wall(W2 * 0.7, 13, D2 - 22, tx, 4.2, 6), 0, 6.5, -11));
+        const v = vault(W2 * 0.66, Math.min(9, (D2 - 22) / 2), "#8a9aa0");
+        g.add(at(v, 0, 13, -11));
+      }
+      return g;
+    },
+    // Chợ Bến Thành: long low market halls under stepped roofs, the south gate with its four-faced clock tower (28 m)
+    benthanh(W2, D2) {
+      const g = new THREE4.Group(), tx = market(), cream = "#ecdcb2", roof = "#9a8a72";
+      g.add(at(wall(W2, 8, D2, tx, 6, 8, cream), 0, 4, 0));
+      g.add(at(wall(W2 * 0.5, 4, D2 * 0.92, tx, 6, 8, cream), 0, 10, 0));
+      g.add(at(gable(W2 * 0.5, 3, D2 * 0.92, roof), 0, 12, 0));
+      for (const s of [-1, 1]) g.add(at(gable(W2 * 0.25, 2, D2 * 0.95, roof), s * W2 * 0.375, 8, 0));
+      const tz = D2 / 2 - 5;
+      g.add(at(wall(16, 10, 10, tx, 6, 8, cream), 0, 5, tz + 2));
+      g.add(at(wall(9, 22, 9, colonial(cream, { shutter: null, arched: true, trim: "#f8efd6" }), 4.5, 6), 0, 11, tz));
+      for (const [dx, dz, ry] of [[0, 4.56, 0], [0, -4.56, Math.PI], [4.56, 0, Math.PI / 2], [-4.56, 0, -Math.PI / 2]]) g.add(at(disc(2.8, clockFace()), dx, 18.5, tz + dz, ry));
+      g.add(at(wall(10, 1, 10, null, 4, 4, "#f8efd6"), 0, 22.5, tz));
+      g.add(at(wall(6.5, 3, 6.5, null, 4, 4, cream), 0, 24.5, tz));
+      g.add(at(hip(6.5, 6.5, 2.4, roof, 0.4), 0, 26, tz));
+      g.add(at(cyl(0.08, 0.08, 5, 4, "#555555"), 0, 28.4, tz));
+      const flag = mesh(new THREE4.PlaneGeometry(2, 1.3), mat("#da251d", null, { side: THREE4.DoubleSide }));
+      g.add(at(flag, 1, 32.6, tz));
+      return g;
+    },
+    // Nhà hát Thành phố: a cream front with the great entrance arch, the crowning half-moon, statues either side
+    nhahat(W2, D2) {
+      const g = new THREE4.Group(), c = "#f1e8d6", tx = colonial(c, { shutter: null, trim: "#fbf6ea" });
+      g.add(at(wall(W2, 17, D2, tx, 4.5, 6, c, "#8a8f96"), 0, 8.5, 0));
+      for (const s of [-1, 1]) {
+        g.add(at(wall(W2 * 0.22, 21, 6, tx, 4.5, 7, c), s * (W2 / 2 - W2 * 0.11), 10.5, D2 / 2 - 3));
+        g.add(at(dome(W2 * 0.07, "#d6c8a8", 0.7), s * (W2 / 2 - W2 * 0.11), 21, D2 / 2 - 3));
+      }
+      g.add(at(wall(W2 * 0.42, 18, 4, null, 4, 4, c), 0, 9, D2 / 2 - 1));
+      const shape2 = new THREE4.Shape();
+      const aw = W2 * 0.3, ah = 15;
+      shape2.moveTo(-aw / 2, 0);
+      shape2.lineTo(-aw / 2, ah - aw / 2);
+      shape2.absarc(0, ah - aw / 2, aw / 2, Math.PI, 0, true);
+      shape2.lineTo(aw / 2, 0);
+      shape2.closePath();
+      const opening = mesh(new THREE4.ShapeGeometry(shape2), mat("#5a4a40"));
+      g.add(at(opening, 0, 0, D2 / 2 + 1.05));
+      const crown = vault(1, W2 * 0.2, "#e8dcc0");
+      crown.rotation.y = Math.PI / 2;
+      g.add(at(crown, 0, 18, D2 / 2 - 1));
+      for (const s of [-1, 1]) {
+        const f = figure(4.2, "#f4f1ea");
+        g.add(at(f, s * W2 * 0.24, 18, D2 / 2 - 1));
+      }
+      return g;
+    },
+    // UBND Thành phố (Hôtel de Ville): yellow and white, mansard roofs, the central clock tower with its tall dome
+    uy(W2, D2) {
+      const g = new THREE4.Group(), y = "#f2cf6e", tx = colonial(y, { shutter: "#7a9a8a", balcony: true }), slate = "#5f6f80";
+      g.add(at(wall(W2, 16, D2, tx, 4.4, 5.3), 0, 8, 0));
+      g.add(at(hip(W2, D2, 5, slate, 0.7), 0, 16, 0));
+      for (const s of [-1, 1]) {
+        g.add(at(wall(W2 * 0.14, 19, D2 + 2, tx, 4.4, 6.3), s * (W2 / 2 - W2 * 0.07), 9.5, 0));
+        g.add(at(hip(W2 * 0.14, D2 + 2, 7, slate, 0.45), s * (W2 / 2 - W2 * 0.07), 19, 0));
+      }
+      g.add(at(wall(W2 * 0.2, 20, D2 + 3, tx, 4.4, 6.6), 0, 10, 0));
+      g.add(at(gable(W2 * 0.2, 5, 1.5, y), 0, 20, D2 / 2 + 0.8));
+      g.add(at(wall(8, 12, 8, colonial(y, { shutter: null }), 4, 4), 0, 26, 0));
+      g.add(at(disc(2.2, clockFace()), 0, 28, 4.05));
+      g.add(at(hip(8, 8, 9, slate, 0.35), 0, 32, 0));
+      g.add(at(cone(0.9, 4, 8, slate), 0, 41, 0));
+      return g;
+    },
+    // Bitexco Financial Tower: the lotus-bud tower in glass, the helipad jutting from its side (262 m)
+    bitexco(W2, D2, H2) {
+      const g = new THREE4.Group(), gl = glass("#7fa8c4");
+      g.add(at(wall(W2, 26, D2, glass("#9ab8cc"), 6, 6), 0, 13, 0));
+      const prof = [];
+      const top = 262;
+      for (let i = 0; i <= 24; i++) {
+        const t = i / 24, y = t * top, r = (1 + 0.12 * Math.sin(t * Math.PI * 0.9)) * (1 - Math.pow(t, 3.2) * 0.72);
+        prof.push(new THREE4.Vector2(Math.max(0.5, r * 22), y));
+      }
+      const geo = new THREE4.LatheGeometry(prof, 28);
+      geo.scale(1, 1, 0.72);
+      const uvs = geo.attributes.uv;
+      for (let i = 0; i < uvs.count; i++) uvs.setXY(i, uvs.getX(i) * 30, uvs.getY(i) * 60);
+      g.add(mesh(geo, mat("#ffffff", gl)));
+      const pad = cyl(11, 11, 1.2, 24, "#d8dde2");
+      g.add(at(pad, 0, 191, 22));
+      g.add(at(cyl(10.5, 3, 4, 16, "#b8c0c8"), 0, 187, 19));
+      const ring = mesh(new THREE4.TorusGeometry(6, 0.25, 6, 24), mat("#f2c46a"));
+      ring.rotation.x = Math.PI / 2;
+      g.add(at(ring, 0, 191.7, 22));
+      g.add(at(cyl(0.3, 0.1, 14, 6, "#c8ccd2"), 0, top - 2, 0));
+      return g;
+    },
+    // Dinh Độc Lập: a white modernist palace behind a screen of stone fins, a broad roof slab, the forecourt canopy
+    dinh(W2, D2) {
+      const g = new THREE4.Group(), w2 = W2 * 0.9, d2 = D2 * 0.55;
+      g.add(at(wall(w2, 5, d2, glass("#6f7f88"), 5, 5, "#f2efe6"), 0, 2.5, 0));
+      g.add(at(wall(w2 + 2, 18, d2 + 1, fins(), 6, 6, "#f2efe6"), 0, 14, 0));
+      g.add(at(wall(w2 + 6, 1.2, d2 + 5, null, 4, 4, "#f6f3ec"), 0, 23.6, 0));
+      g.add(at(wall(w2 * 0.4, 3, d2 * 0.4, null, 4, 4, "#f2efe6"), 0, 25.6, 0));
+      g.add(at(wall(W2 * 0.36, 0.8, 14, null, 4, 4, "#f6f3ec"), 0, 5.4, d2 / 2 + 7));
+      for (const s of [-1, 1]) g.add(at(cyl(0.4, 0.4, 5, 8, "#f2efe6"), s * W2 * 0.16, 0, d2 / 2 + 13));
+      const lawn = mesh(new THREE4.CircleGeometry(Math.min(W2, 60) * 0.3, 28), mat("#8fb468"));
+      lawn.rotation.x = -Math.PI / 2;
+      g.add(at(lawn, 0, 0.08, D2 / 2 + Math.min(W2, 60) * 0.25));
+      const pool = mesh(new THREE4.CircleGeometry(4, 20), mat("#8fd0dc"));
+      pool.rotation.x = -Math.PI / 2;
+      g.add(at(pool, 0, 0.12, D2 / 2 + Math.min(W2, 60) * 0.25));
+      return g;
+    },
+    // the old hotels on Nguyễn Huệ and Đồng Khởi
+    rex(W2, D2, H2) {
+      const g = new THREE4.Group(), c = "#f4ecd8", h = Math.max(H2, 26);
+      g.add(at(wall(W2, h, D2, colonial(c, { shutter: "#c9a85a", arched: false, balcony: true }), 4, 3.6), 0, h / 2, 0));
+      const cr = new THREE4.Group();
+      cr.add(cyl(3.2, 3.2, 1.6, 16, "#e8b830"));
+      for (let k = 0; k < 8; k++) {
+        const sp = cone(0.5, 2.2, 6, "#f2c84a");
+        const a = k / 8 * Math.PI * 2;
+        sp.position.set(Math.cos(a) * 2.8, 1.6, Math.sin(a) * 2.8);
+        cr.add(sp);
+      }
+      g.add(at(cr, W2 * 0.25, h, D2 * 0.2));
+      return g;
+    },
+    continental(W2, D2, H2) {
+      const g = new THREE4.Group(), c = "#f8f2e4", h = Math.max(H2, 16);
+      g.add(at(wall(W2, h, D2, colonial(c, { shutter: "#6f8a7a", balcony: true }), 4, 4.2), 0, h / 2, 0));
+      g.add(at(hip(W2, D2, 3, "#a85a42", 0.7), 0, h, 0));
+      return g;
+    },
+    majestic(W2, D2, H2) {
+      const g = new THREE4.Group(), c = "#f2e2c0", h = Math.max(H2, 30);
+      g.add(at(wall(W2, h, D2, colonial(c, { shutter: null, trim: "#fbf6ea" }), 4, 3.6), 0, h / 2, 0));
+      g.add(at(cyl(4, 4, 8, 12, c, colonial(c, { shutter: null })), W2 / 2 - 4, h, D2 / 2 - 4));
+      g.add(at(dome(4.4, "#c9a85a", 1.2), W2 / 2 - 4, h + 8, D2 / 2 - 4));
+      return g;
+    },
+    caravelle(W2, D2, H2) {
+      const g = new THREE4.Group(), h = Math.max(H2, 80);
+      g.add(at(wall(W2 * 0.8, h, D2 * 0.8, glass("#8fa8b8"), 4, 3.6, "#f2ece0"), 0, h / 2, 0));
+      g.add(at(wall(W2, 14, D2, colonial("#efe6d6", { shutter: null, arched: false }), 4, 4.6), 0, 7, 0));
+      return g;
+    },
+    cc42(W2, D2, H2) {
+      const h = Math.max(H2, 30);
+      const g = new THREE4.Group();
+      g.add(at(wall(W2, h, D2, balconies(["#f6c9c0", "#cfe3c8", "#f2d27a", "#cfdcef", "#e8d0ec"]), W2, 3.4), 0, h / 2, 0));
+      return g;
+    },
+    // ------------------------------------------------------------------ Vũng Tàu
+    // Tượng Chúa Kitô Vua on Núi Nhỏ: 32 m, arms spread 18.4 m, on a broad terrace, looking out over the sea
+    chuakito() {
+      const g = new THREE4.Group();
+      g.add(at(cyl(9, 8, 3, 24, "#d8d2c6"), 0, 0, 0));
+      g.add(at(wall(5, 4, 5, null, 4, 4, "#e6e0d4"), 0, 5, 0));
+      const f = figure(32, "#f4f1ea", 18.4);
+      f.position.y = 7;
+      g.add(f);
+      return g;
+    },
+    // the lighthouse on Núi Nhỏ: a white tower, its gallery and lantern, the keeper's house beside it
+    haidang() {
+      const g = new THREE4.Group();
+      g.add(at(cyl(2.6, 2, 16, 8, "#fbf6ea"), 0, 0, 0));
+      g.add(at(cyl(2.8, 2.8, 0.5, 12, "#3b3b3b"), 0, 16, 0));
+      const lan = cyl(1.4, 1.4, 2.6, 12, "#fff3c4");
+      lan.material = new THREE4.MeshStandardMaterial({ color: "#fff6d0", emissive: new THREE4.Color("#fff0a0"), emissiveIntensity: 0, roughness: 0.4 });
+      lan.userData.lamp = true;
+      g.add(at(lan, 0, 16.5, 0));
+      g.add(at(dome(1.6, "#c9483a", 1), 0, 19.1, 0));
+      g.add(at(wall(12, 5, 7, colonial("#fbf6ea", { shutter: "#3f7fa8", arched: false }), 4, 5), 9, 2.5, 0));
+      g.add(at(hip(12, 7, 2.6, "#c8603e", 0.3), 9, 5, 0));
+      return g;
+    },
+    // Bạch Dinh: the white villa on the slope of Núi Lớn, two floors under a tiled hip roof, a front stair
+    bachdinh(W2, D2) {
+      const g = new THREE4.Group(), tx = colonial("#f8f2e6", { shutter: "#c9b07a", trim: "#fbf8f0", balcony: true });
+      g.add(at(wall(W2, 10, D2, tx, 4, 5), 0, 5, 0));
+      g.add(at(hip(W2 + 1.5, D2 + 1.5, 5, "#b8573e", 0.25), 0, 10, 0));
+      g.add(at(wall(W2 * 0.3, 11.5, 4, tx, 4, 5.75), 0, 5.75, D2 / 2 + 1.5));
+      g.add(at(gable(W2 * 0.3, 3, 4.5, "#b8573e"), 0, 11.5, D2 / 2 + 1.5));
+      for (let k = 0; k < 4; k++) g.add(at(wall(W2 * 0.3, 0.4, 1, null, 4, 4, "#e6e0d4"), 0, k * 0.4, D2 / 2 + 4 + k));
+      return g;
+    },
+    // Niết Bàn Tịnh Xá: a yellow temple hall under two tiers of curving roofs, a tiered tower beside it
+    niet(W2, D2) {
+      const g = new THREE4.Group(), y = "#f2d48a", roof = "#9a5a3a";
+      const tiered = (w, d, h, n) => {
+        const t = new THREE4.Group();
+        let yy = 0;
+        for (let i = 0; i < n; i++) {
+          const k = 1 - i * 0.18;
+          t.add(at(wall(w * k * 0.8, h, d * k * 0.8, null, 4, 4, y), 0, yy + h / 2, 0));
+          const r = hip(w * k * 1.12, d * k * 1.12, h * 0.55, roof, 0.55);
+          t.add(at(r, 0, yy + h, 0));
+          for (const c of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+            const tip = cone(0.35, 1.4, 5, roof);
+            tip.rotation.z = c[0] * 0.6;
+            tip.rotation.x = -c[1] * 0.6;
+            t.add(at(tip, c[0] * w * k * 0.56, yy + h + 0.1, c[1] * d * k * 0.56));
+          }
+          yy += h + h * 0.55 * 0.6;
+        }
+        return t;
+      };
+      g.add(tiered(W2, D2, 6, 2));
+      g.add(at(tiered(7, 7, 3.2, 5), W2 / 2 + 6, 0, D2 / 2 - 4));
+      return g;
+    },
+    pullman(W2, D2, H2) {
+      const g = new THREE4.Group(), h = Math.max(H2, 40);
+      g.add(at(wall(W2, h, D2, glass("#8fb0c4"), 4, 3.4, "#eef2f4"), 0, h / 2, 0));
+      g.add(at(wall(W2 * 1.1, 1.2, D2 * 1.1, null, 4, 4, "#fbfbfb"), 0, h + 0.6, 0));
+      return g;
+    },
+    imperial(W2, D2, H2) {
+      const g = new THREE4.Group(), c = "#f4e8d2", h = Math.max(H2, 24);
+      g.add(at(wall(W2, h, D2, colonial(c, { shutter: "#c9a85a", balcony: true }), 4, 4), 0, h / 2, 0));
+      for (const s of [-1, 1]) {
+        g.add(at(cyl(3, 3, 6, 12, c), s * (W2 / 2 - 3), h, D2 / 2 - 3));
+        g.add(at(dome(3.2, "#c9a85a", 1.3), s * (W2 / 2 - 3), h + 6, D2 / 2 - 3));
+      }
+      return g;
+    }
+  };
+  function model(key, W2, D2, H2) {
+    const f = B[key];
+    return f ? f(W2, D2, H2) : null;
+  }
+  return { model, has: (k) => !!B[k], clockFace };
+}
+
 // city-map.js
 var AREA_C = { park: "#b3c88a", wood: "#98b27a", meadow: "#c4d29a", beach: "#f1dfa8", pitch: "#a6c486", plaza: "#ece3cf", pool: "#8fd0dc", water: "#79aec2", rock: "#bfb4a2", military: "#d2ccb6", religious: "#e2d6c0", pier: "#b98a5a" };
 var ROAD_C = { primary: "#8a8580", secondary: "#8f8a84", tertiary: "#97928b", trunk: "#86817c", motorway: "#86817c", residential: "#a19c94", unclassified: "#a19c94", living_street: "#b3ada3", service: "#b8b2a7", pedestrian: "#efe4cc", footway: "#e7dcc4", path: "#e2d6bc", steps: "#e2d6bc", cycleway: "#d6e2c4", track: "#cbbf9f" };
@@ -6327,11 +7357,151 @@ function buildCity(H2, map, { onRise } = {}) {
   emap.colorSpace = THREE4.SRGBColorSpace;
   emap.wrapS = emap.wrapT = THREE4.RepeatWrapping;
   const BAY = 3.6 / M * 4, FLOOR = 3.4 / M * 4;
+  const PEAK = { chuakito: 170, haidang: 170, bachdinh: 245 }, hills = [];
+  const pipR = (x, z, r) => {
+    let c = false;
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      const [xi, zi] = r[i], [xj, zj] = r[j];
+      if (zi > z !== zj > z && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c;
+    }
+    return c;
+  };
+  const segD = (px, pz, [ax, az], [bx, bz]) => {
+    const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / L));
+    return Math.hypot(px - ax - dx * t, pz - az - dz * t);
+  };
+  for (const l of map.lms) {
+    if (!PEAK[l.k]) continue;
+    for (const a of map.areas) {
+      if (a.t !== "wood") continue;
+      const r = unflat(a.r[0]);
+      if (!pipR(l.x, l.z, r) || hills.some((h) => h.ring === a.r[0])) continue;
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+      for (const [x, z] of r) {
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x);
+        z0 = Math.min(z0, z);
+        z1 = Math.max(z1, z);
+      }
+      const C2 = 4, nx = Math.ceil((x1 - x0) / C2) + 3, nz = Math.ceil((z1 - z0) / C2) + 3, d = new Float32Array(nx * nz);
+      let dmax = 0;
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+        const x = x0 + (i - 1) * C2, z = z0 + (j - 1) * C2;
+        if (!pipR(x, z, r)) {
+          d[j * nx + i] = -1;
+          continue;
+        }
+        let m = 1e9;
+        for (let k = 0; k < r.length; k++) m = Math.min(m, segD(x, z, r[k], r[(k + 1) % r.length]));
+        d[j * nx + i] = m;
+        dmax = Math.max(dmax, m);
+      }
+      hills.push({ ring: a.r[0], r, x0, z0, C: C2, nx, nz, d, dmax, peak: PEAK[l.k] / M });
+    }
+  }
+  const hillH = (hl, i, j) => {
+    const v = hl.d[Math.max(0, Math.min(hl.nz - 1, j)) * hl.nx + Math.max(0, Math.min(hl.nx - 1, i))];
+    return v < 0 ? -0.3 : hl.peak * Math.pow(Math.sin(Math.min(1, v / hl.dmax) * Math.PI / 2), 1.25);
+  };
+  const heightAt = (x, z) => {
+    for (const hl of hills) {
+      const fi = (x - hl.x0) / hl.C + 1, fj = (z - hl.z0) / hl.C + 1;
+      if (fi < 0 || fj < 0 || fi > hl.nx - 1 || fj > hl.nz - 1) continue;
+      const i = Math.floor(fi), j = Math.floor(fj), a = fi - i, b = fj - j;
+      const h = (1 - a) * (1 - b) * hillH(hl, i, j) + a * (1 - b) * hillH(hl, i + 1, j) + (1 - a) * b * hillH(hl, i, j + 1) + a * b * hillH(hl, i + 1, j + 1);
+      if (h > 0) return h;
+    }
+    return 0;
+  };
+  for (const hl of hills) {
+    const P = [], Cc = [], I = [], c = new THREE4.Color();
+    for (let j = 0; j < hl.nz; j++) for (let i = 0; i < hl.nx; i++) {
+      const h = hillH(hl, i, j), x = hl.x0 + (i - 1) * hl.C, z = hl.z0 + (j - 1) * hl.C;
+      P.push(x, h, z);
+      const n = hash(i * 7919 + j * 104729);
+      c.set(h > hl.peak * 0.82 ? "#8fae6a" : n < 0.5 ? "#6f9652" : "#7aa05a");
+      c.multiplyScalar(0.92 + n * 0.12);
+      Cc.push(c.r, c.g, c.b);
+    }
+    for (let j = 0; j + 1 < hl.nz; j++) for (let i = 0; i + 1 < hl.nx; i++) {
+      const a = j * hl.nx + i, b = a + 1, cc = a + hl.nx, dd = cc + 1;
+      if (hl.d[a] < 0 && hl.d[b] < 0 && hl.d[cc] < 0 && hl.d[dd] < 0) continue;
+      I.push(a, cc, b, b, cc, dd);
+    }
+    const geo2 = new THREE4.BufferGeometry();
+    geo2.setAttribute("position", new THREE4.Float32BufferAttribute(P, 3));
+    geo2.setAttribute("color", new THREE4.Float32BufferAttribute(Cc, 3));
+    geo2.setIndex(I);
+    geo2.computeVertexNormals();
+    const hm = new THREE4.Mesh(geo2, new THREE4.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, flatShading: true }));
+    hm.receiveShadow = true;
+    hm.castShadow = true;
+    H2.scene.add(hm);
+    hl.mesh = hm;
+  }
+  const LMK = createLandmarks(THREE4);
+  const PREF = { nhatho: /Đồng Khởi/, buudien: /Công xã Paris/, benthanh: /Quách Thị Trang|Lê Lợi/, nhahat: /Lê Lợi/, uy: /Nguyễn Huệ/, dinh: /Lê Duẩn/, rex: /Nguyễn Huệ/, continental: /Đồng Khởi/, majestic: /Tôn Đức Thắng/, caravelle: /Lam Sơn|Đồng Khởi/, cc42: /Nguyễn Huệ/, bitexco: /Hải Triều|Hồ Tùng Mậu/, bachdinh: /Trần Phú/, imperial: /Thùy Vân/, pullman: /Thi Sách|Thùy Vân/ };
+  const segs = [];
+  for (const r of map.roads) if (CAR.has(r.c) || r.c === "pedestrian") {
+    const p = unflat(r.p);
+    for (let i = 0; i + 1 < p.length; i++) segs.push([p[i], p[i + 1], r.n || ""]);
+  }
+  const modelled = /* @__PURE__ */ new Set(), models = [], lamps = [], topOf = {};
+  for (const l of map.lms) {
+    if (l.b === void 0 || !LMK.has(l.k)) continue;
+    const vx = -l.uz, vz = l.ux, cand = [[vx, vz, l.hu, l.hv], [-vx, -vz, l.hu, l.hv], [l.ux, l.uz, l.hv, l.hu], [-l.ux, -l.uz, l.hv, l.hu]];
+    let best = null;
+    for (const [dx, dz, half, deep] of cand) {
+      const mx = l.x + dx * deep, mz = l.z + dz * deep;
+      let dPref = 1e9, dAny = 1e9;
+      for (const [a, b, n] of segs) {
+        const d = segD(mx, mz, a, b);
+        if (d < dAny) dAny = d;
+        if (PREF[l.k]?.test(n) && d < dPref) dPref = d;
+      }
+      const sc = l.k === "chuakito" ? -dx : l.k === "benthanh" ? -dz * 100 + Math.min(dPref, 400) * 0.01 : Math.min(dPref, 1e6) * 1 + dAny * 0.05;
+      if (!best || sc < best.sc) best = { sc, dx, dz, half, deep };
+    }
+    const W2 = best.half * 2 * M, D2 = best.deep * 2 * M, Hm = map.bld[l.b].h * M, g2 = LMK.model(l.k, W2, D2, Hm);
+    if (!g2) continue;
+    const y0 = heightAt(l.x, l.z);
+    g2.scale.setScalar(1 / M);
+    g2.rotation.y = Math.atan2(best.dx, best.dz);
+    g2.position.set(l.x, y0, l.z);
+    g2.traverse((o) => {
+      if (o.isMesh) {
+        o.userData.lmBi = l.b;
+        if (o.userData.lamp) lamps.push(o);
+      }
+    });
+    H2.scene.add(g2);
+    models.push(g2);
+    modelled.add(l.b);
+    const box = new THREE4.Box3().setFromObject(g2);
+    topOf[l.k] = box.max.y;
+  }
   const pos = [], nor = [], uv = [], col = [], delay = [], owner = [], ranges = [];
   const c3 = new THREE4.Color(), lmOf = new Map(map.lms.filter((l) => l.b !== void 0).map((l) => [l.b, l.k]));
   const [sx, sz] = map.start;
   map.bld.forEach((b, bi) => {
+    if (modelled.has(bi)) {
+      ranges.push([pos.length / 3, 0, b.h]);
+      return;
+    }
     const ring = unflat(b.p), lm = lmOf.get(bi);
+    let yb = 0;
+    if (hills.length) {
+      let cx = 0, cz = 0;
+      for (const [x, z] of ring) {
+        cx += x;
+        cz += z;
+      }
+      yb = heightAt(cx / ring.length, cz / ring.length);
+    }
+    if (b.f && yb > 0.4) {
+      ranges.push([pos.length / 3, 0, b.h]);
+      return;
+    }
     let h = b.h;
     if (lm && LM_H[lm] && h * M < LM_H[lm] * 0.8) h = LM_H[lm] / M;
     const wall = lm ? LM_C[lm] : b.k === "office" && h > 8 ? hash(bi) < 0.5 ? "#b9cbd6" : "#c9d4d6" : b.k === "hotel" ? "#f6f1e6" : b.f ? TUBE[Math.floor(hash(bi) * TUBE.length)] : WALL[Math.floor(hash(bi) * WALL.length)];
@@ -6344,7 +7514,7 @@ function buildCity(H2, map, { onRise } = {}) {
       if (L < 1e-4) continue;
       const nx = (z1 - z0) / L, nz = -(x1 - x0) / L;
       const u0 = s / BAY, u1 = (s + L) / BAY, v1 = h / FLOOR, sh = 0.86 + 0.14 * Math.abs(nx);
-      const quad = [[x0, 0, z0, u0, 0], [x1, h, z1, u1, v1], [x1, 0, z1, u1, 0], [x0, 0, z0, u0, 0], [x0, h, z0, u0, v1], [x1, h, z1, u1, v1]];
+      const quad = [[x0, yb - 1, z0, u0, 0], [x1, yb + h, z1, u1, v1], [x1, yb - 1, z1, u1, 0], [x0, yb - 1, z0, u0, 0], [x0, yb + h, z0, u0, v1], [x1, yb + h, z1, u1, v1]];
       for (const [x, y, z, u, v] of quad) {
         pos.push(x, y, z);
         nor.push(nx, 0, nz);
@@ -6359,7 +7529,7 @@ function buildCity(H2, map, { onRise } = {}) {
     c3.set(roof);
     for (const t of tris) for (const k of [t[0], t[2], t[1]]) {
       const [x, z] = ring[k];
-      pos.push(x, h, z);
+      pos.push(x, yb + h, z);
       nor.push(0, 1, 0);
       uv.push(0.01, 0.01);
       col.push(c3.r, c3.g, c3.b);
@@ -6393,57 +7563,9 @@ function buildCity(H2, map, { onRise } = {}) {
   mesh.customDepthMaterial = depth;
   H2.scene.add(mesh);
   const extras = new THREE4.Group();
+  for (const g2 of models) extras.add(g2);
   H2.scene.add(extras);
-  const xmat = (c, e) => new THREE4.MeshStandardMaterial({ color: c, roughness: 0.9, ...e ? { emissive: new THREE4.Color(e), emissiveIntensity: 0 } : {} });
-  const lamps = [];
-  const at = (k) => map.lms.find((l) => l.k === k);
-  const tower = (x, z, w, h, c, cap, capH, yaw = 0) => {
-    const t = new THREE4.Mesh(new THREE4.BoxGeometry(w, h, w), xmat(c));
-    t.position.set(x, h / 2, z);
-    t.rotation.y = yaw;
-    t.castShadow = true;
-    extras.add(t);
-    const r = new THREE4.Mesh(new THREE4.ConeGeometry(w * 0.72, capH, 4), xmat(cap));
-    r.position.set(x, h + capH / 2, z);
-    r.rotation.y = yaw + Math.PI / 4;
-    r.castShadow = true;
-    extras.add(r);
-  };
-  const ends = (l) => [[l.x + l.ux * l.hu * 0.85, l.z + l.uz * l.hu * 0.85], [l.x - l.ux * l.hu * 0.85, l.z - l.uz * l.hu * 0.85]];
-  const yawOf = (l) => -Math.atan2(l.uz, l.ux);
-  if (map.key === "q1") {
-    const nt = at("nhatho"), bd = at("buudien"), bt = at("benthanh"), uy = at("uy");
-    if (nt) {
-      const [e0, e1] = ends(nt), f = bd && Math.hypot(e0[0] - bd.x, e0[1] - bd.z) < Math.hypot(e1[0] - bd.x, e1[1] - bd.z) ? e0 : e1, vx = -nt.uz, vz = nt.ux;
-      for (const sd of [-1, 1]) tower(f[0] + vx * nt.hv * 0.7 * sd, f[1] + vz * nt.hv * 0.7 * sd, 7.5 / M, 37 / M, "#c46a4e", "#6a6e78", 20 / M, yawOf(nt));
-    }
-    if (bt) {
-      const [e0, e1] = ends(bt), f = e0[1] > e1[1] ? e0 : e1;
-      tower(f[0], f[1], 9 / M, 28 / M, "#eadcb6", "#7a6a5a", 6 / M, yawOf(bt));
-    }
-    if (uy) tower(uy.x, uy.z, 8 / M, 30 / M, "#f2d070", "#5a6a7a", 9 / M, yawOf(uy));
-  } else {
-    const hd = at("haidang"), ck = at("chuakito");
-    if (hd) {
-      const lamp = new THREE4.Mesh(new THREE4.CylinderGeometry(1.2 / M * 2, 1.2 / M * 2, 3 / M, 8), xmat("#fff6d0", "#fff2b0"));
-      lamp.position.set(hd.x, hd.h + 1.5 / M, hd.z);
-      extras.add(lamp);
-      lamps.push(lamp);
-      const cap = new THREE4.Mesh(new THREE4.ConeGeometry(1.8 / M * 2, 2.4 / M, 8), xmat("#c9483a"));
-      cap.position.set(hd.x, hd.h + 4 / M, hd.z);
-      extras.add(cap);
-    }
-    if (ck) {
-      const arms = new THREE4.Mesh(new THREE4.BoxGeometry(18.4 / M, 2.4 / M, 2.4 / M), xmat("#f4f1ea"));
-      arms.position.set(ck.x, ck.h * 0.82, ck.z);
-      arms.rotation.y = yawOf(ck);
-      arms.castShadow = true;
-      extras.add(arms);
-      const head = new THREE4.Mesh(new THREE4.SphereGeometry(1.6 / M, 10, 8), xmat("#f4f1ea"));
-      head.position.set(ck.x, ck.h + 1 / M, ck.z);
-      extras.add(head);
-    }
-  }
+  const xmat = (c) => new THREE4.MeshStandardMaterial({ color: c, roughness: 0.9 });
   const trees = map.trees, kinds = [[], [], []];
   trees.forEach((t) => kinds[t[2] || 0].push(t));
   const tm = new THREE4.Matrix4(), q = new THREE4.Quaternion(), sv = new THREE4.Vector3(), pv = new THREE4.Vector3(), tc = new THREE4.Color();
@@ -6454,9 +7576,10 @@ function buildCity(H2, map, { onRise } = {}) {
     list.forEach(([x, z], i) => {
       const r = hash(Math.round(x * 13 + z * 7)), s = scaleFn(r);
       q.setFromAxisAngle(sv.set(0, 1, 0), r * 6.28);
-      tm.compose(pv.set(x, trunkY * s, z), q, sv.set(s, s, s));
+      const y0 = hills.length ? heightAt(x, z) : 0;
+      tm.compose(pv.set(x, y0 + trunkY * s, z), q, sv.set(s, s, s));
       trunk.setMatrixAt(i, tm);
-      tm.compose(pv.set(x, crownY * s, z), q, sv.set(s, s * (0.85 + r * 0.3), s));
+      tm.compose(pv.set(x, y0 + crownY * s, z), q, sv.set(s, s * (0.85 + r * 0.3), s));
       crown.setMatrixAt(i, tm);
       crown.setColorAt(i, tc.set(cols[Math.floor(r * cols.length)]));
     });
@@ -6518,8 +7641,8 @@ function buildCity(H2, map, { onRise } = {}) {
     tex.colorSpace = THREE4.SRGBColorSpace;
     const sp = new THREE4.Sprite(new THREE4.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
     sp.renderOrder = 10;
-    const bi = l.b, h = bi !== void 0 ? Math.max(map.bld[bi].h, (LM_H[l.k] || 0) / M) : 4;
-    sp.position.set(l.x, Math.min(h, 40) + 3.2, l.z);
+    const bi = l.b, h = topOf[l.k] ?? (bi !== void 0 ? Math.max(map.bld[bi].h, (LM_H[l.k] || 0) / M) : 4) + heightAt(l.x, l.z);
+    sp.position.set(l.x, Math.min(h, heightAt(l.x, l.z) + 40) + 3.2, l.z);
     sp.userData.base = [w / 64, 1];
     sp.userData.lm = l.k;
     H2.scene.add(sp);
@@ -6533,12 +7656,18 @@ function buildCity(H2, map, { onRise } = {}) {
     lamps,
     ranges,
     risers,
+    heightAt,
+    hills,
     owner: (faceIndex) => owner[faceIndex * 3],
     /** rise: 0 → everything flat on the page; grows with time */
     setRise(t) {
       rise.value = t;
       for (const m of risers) m.visible = t > 0.15;
-      extras.visible = t > 1.2;
+      extras.visible = t > 0.6;
+      for (const g2 of models) {
+        const k = Math.min(1, Math.max(0.01, (t - 0.6) / 0.8));
+        g2.scale.y = 1 / M * (k < 1 ? 1 - Math.pow(1 - k, 3) : 1);
+      }
       for (const s of labels) s.visible = t > 1.4;
     },
     setNight(v) {
@@ -7177,9 +8306,13 @@ var cam = { x: LAY.start[0], z: LAY.start[1], vx: 0, vz: 0, dist: BASE_DIST, tdi
 if (Array.isArray(C.cam)) [cam.x, cam.z] = C.cam;
 var PITCH = THREE3.MathUtils.degToRad(50);
 var CAM_BOX = LAY.box;
+var camY = 0;
 function placeCam(c = H.camera, t = H.target) {
-  t.set(cam.x, 1.5, cam.z);
-  c.position.set(cam.x, 1.5 + Math.sin(PITCH) * cam.dist, cam.z + Math.cos(PITCH) * cam.dist);
+  const gy = CITY.heightAt ? CITY.heightAt(cam.x, cam.z) : 0;
+  camY += (gy - camY) * 0.15;
+  if (Math.abs(gy - camY) > 40) camY = gy;
+  t.set(cam.x, 1.5 + camY, cam.z);
+  c.position.set(cam.x, 1.5 + camY + Math.sin(PITCH) * cam.dist, cam.z + Math.cos(PITCH) * cam.dist);
   c.lookAt(t);
   c.updateMatrixWorld();
 }
@@ -7309,6 +8442,10 @@ function tap(cx, cy) {
       if (tapBuilding(CITY.owner(h.faceIndex))) return;
       break;
     }
+    if (h.object.userData.lmBi !== void 0) {
+      if (tapBuilding(h.object.userData.lmBi)) return;
+      break;
+    }
     let e = null;
     for (let q = h.object; q && !e; q = q.parent) e = q.userData.ent || null;
     if (!e || !h.object.visible) continue;
@@ -7345,14 +8482,43 @@ function tap(cx, cy) {
   }
 }
 var audio = null;
+var bgm = null;
 function unlockAudio() {
   if (audio) return;
   try {
     audio = new (window.AudioContext || window.webkitAudioContext)();
+    bgm = new AreaMusic(audio, MODE === "q1" ? "vpop" : "beach");
+    if (S.music !== false) bgm.start();
   } catch {
     audio = null;
   }
+  paintMusic();
 }
+var musicBtn = document.createElement("button");
+musicBtn.className = "card";
+musicBtn.title = "Nh\u1EA1c n\u1EC1n";
+musicBtn.style.cssText = "pointer-events:auto";
+var paintMusic = () => {
+  musicBtn.textContent = S.music !== false ? "\u{1F3B5}" : "\u{1F507}";
+};
+musicBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  S.music = S.music === false;
+  save();
+  if (!audio) unlockAudio();
+  else if (bgm) {
+    if (S.music) bgm.start();
+    else bgm.stop();
+  }
+  paintMusic();
+});
+document.querySelector("#right .tools")?.prepend(musicBtn);
+paintMusic();
+document.addEventListener("visibilitychange", () => {
+  if (!bgm) return;
+  if (document.hidden) bgm.stop();
+  else if (S.music !== false) bgm.start();
+});
 var lastPluck = 0;
 function pluck(midi, vel = 0.1) {
   if (!audio || S.sound === false) return;
@@ -7905,11 +9071,11 @@ H.onStep((t, dt) => {
         e.s = Math.max(0, Math.min(r2.L, e.s));
       }
     }
-    const [x, z, hx0, hz0] = G.at(r2, e.s), hl = Math.hypot(hx0, hz0) || 1, hx = hx0 / hl * e.dir, hz = hz0 / hl * e.dir, off = r2.w * 0.26;
-    posOf(e, x - hz * off, z + hx * off);
+    const [x, z, hx0, hz0] = G.at(r2, e.s), hl = Math.hypot(hx0, hz0) || 1, hx = hx0 / hl * e.dir, hz2 = hz0 / hl * e.dir, off = r2.w * 0.26;
+    posOf(e, x - hz2 * off, z + hx * off);
     if (e.built) {
       if (e.inner) {
-        const want = Math.atan2(-hz, hx);
+        const want = Math.atan2(-hz2, hx);
         let d = want - e.hd;
         d = Math.atan2(Math.sin(d), Math.cos(d));
         e.hd += d * Math.min(1, dt * 6);
@@ -7925,11 +9091,11 @@ H.onStep((t, dt) => {
     }
     let i = 1;
     while (i < e.acc.length - 1 && e.acc[i] < e.s) i++;
-    const a = e.pts[i - 1], b = e.pts[i], k = (e.s - e.acc[i - 1]) / (e.acc[i] - e.acc[i - 1] || 1), hx = (b[0] - a[0]) * e.dir, hz = (b[1] - a[1]) * e.dir, hl = Math.hypot(hx, hz) || 1;
-    posOf(e, a[0] + (b[0] - a[0]) * k - hz / hl * 4, a[1] + (b[1] - a[1]) * k + hx / hl * 4);
+    const a = e.pts[i - 1], b = e.pts[i], k = (e.s - e.acc[i - 1]) / (e.acc[i] - e.acc[i - 1] || 1), hx = (b[0] - a[0]) * e.dir, hz2 = (b[1] - a[1]) * e.dir, hl = Math.hypot(hx, hz2) || 1;
+    posOf(e, a[0] + (b[0] - a[0]) * k - hz2 / hl * 4, a[1] + (b[1] - a[1]) * k + hx / hl * 4);
     if (e.built) {
       e.hs[0].group.position.y = Math.sin(t * 1.2 + e.s) * 0.05;
-      const want = Math.atan2(-hz, hx);
+      const want = Math.atan2(-hz2, hx);
       let d = want - e.hd;
       d = Math.atan2(Math.sin(d), Math.cos(d));
       e.hd += d * Math.min(1, dt * 2);

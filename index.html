@@ -250,7 +250,7 @@
   document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
   document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
 </script>
-<script>addEventListener('unhandledrejection',(e)=>{const l=document.getElementById('loading');if(l&&!l.classList.contains('gone')){console.error(e.reason);l.innerHTML='<div style="text-align:center;padding:20px">Không mở được làng giấy 😿<br><small>Trình duyệt cần hỗ trợ WebGL2.</small></div>';}});</script>
+<script>addEventListener('unhandledrejection',(e)=>{const l=document.getElementById('loading');if(l&&!l.classList.contains('gone')){console.error(e.reason);l.innerHTML='<div style="text-align:center;padding:20px">Không mở được trang 😿<br><small>Trình duyệt cần hỗ trợ WebGL2.</small><br><a href="./">Về làng</a></div>';}});</script>
 <script type="module">
 /* papercraft kit: MIT License
 
