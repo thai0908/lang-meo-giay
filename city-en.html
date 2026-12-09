@@ -8,6 +8,7 @@
 <title>City · Paper Cat Village</title>
 <meta name="description" content="A chill farming game: a pop-up paper valley, crops, animals, cooking and stray cats to find.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js" } }</script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js" crossorigin>
@@ -239,7 +240,6 @@
   body[data-night="1"] .title { color: #fff3c4; }
 #credit { position: fixed; right: 8px; bottom: 2px; z-index: 6; font: 600 10px/1.2 sans-serif; color: rgba(60,40,30,.75); background: rgba(251,246,234,.7); padding: 1px 5px; border-radius: 6px; pointer-events: none; }
 </style>
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js" } }</script>
 </head>
 <body>
 <div id="loading"><div class="ld"><div class="ldcat"><div class="ear l"></div><div class="ear r"></div><div class="face"><i class="eye l"></i><i class="eye r"></i><i class="cheek l"></i><i class="cheek r"></i><b class="nose"></b></div></div><div class="shadow"></div><div class="papers"><i></i><i></i><i></i><i></i></div><div class="lt">Folding paper…</div><div class="lbar"><i></i></div><div class="tips"><span>Tip: keep fields and machines busy to earn more coins</span><span>Cats at work keep making goods while you're away</span><span>Look for ❗ in the woods to open treasure chests</span></div></div><div class="walk"><i style="left:8%;bottom:0px;animation-delay:0.00s;transform:rotate(80deg)">🐾</i><i style="left:19%;bottom:10px;animation-delay:0.35s;transform:rotate(80deg)">🐾</i><i style="left:30%;bottom:0px;animation-delay:0.70s;transform:rotate(80deg)">🐾</i><i style="left:41%;bottom:10px;animation-delay:1.05s;transform:rotate(80deg)">🐾</i><i style="left:52%;bottom:0px;animation-delay:1.40s;transform:rotate(80deg)">🐾</i><i style="left:63%;bottom:10px;animation-delay:1.75s;transform:rotate(80deg)">🐾</i><i style="left:74%;bottom:0px;animation-delay:2.10s;transform:rotate(80deg)">🐾</i><i style="left:85%;bottom:10px;animation-delay:2.45s;transform:rotate(80deg)">🐾</i></div></div>
@@ -267,7 +267,7 @@
   document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
   document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
 </script>
-<script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.Capacitor)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 navigator.serviceWorker?.addEventListener('message',(e)=>{if(e.data?.type!=='lmg-update'||document.getElementById('lmgupd'))return;const b=document.createElement('button');b.id='lmgupd';b.textContent='✨ Có bản mới — chạm để tải lại';b.style.cssText='position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;font:800 14px "Baloo 2",system-ui,sans-serif;padding:7px 14px 5px;border-radius:99px;border:2px solid #5a3a28;background:#ffd66b;color:#3b2618;box-shadow:0 3px 0 rgba(90,58,40,.25)';b.onclick=()=>location.reload();document.body.appendChild(b);});</script><script>addEventListener('unhandledrejection',(e)=>{const l=document.getElementById('loading');if(l&&!l.classList.contains('gone')){console.error(e.reason);l.innerHTML='<div style="text-align:center;padding:20px">Không mở được trang 😿<br><small>Trình duyệt cần hỗ trợ WebGL2.</small><br><a href="./">Về làng</a></div>';}});</script>
 <script type="module">
 /* papercraft kit: MIT License

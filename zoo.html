@@ -8,6 +8,7 @@
 <title>Whiskerland · Làng Mèo Giấy</title>
 <meta name="description" content="Game nông trại chill: thung lũng giấy pop-up, trồng trọt, chăn nuôi, nấu ăn và tìm mèo hoang.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js" } }</script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js" crossorigin>
@@ -260,7 +261,6 @@
   #places .pi span { flex: 1; } #places .pi small { font-size: 11.5px; color: var(--ink2, #7a5a44); font-weight: 700; }
   #places .pi.ready { border-color: #6fbf73; background: #eaf7e4; } #places .pi.cons { border-color: #f2c230; background: #fff6d6; }
 </style>
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js" } }</script>
 </head>
 <body>
 <div id="loading"><div class="ld"><div class="ldcat"><div class="ear l"></div><div class="ear r"></div><div class="face"><i class="eye l"></i><i class="eye r"></i><i class="cheek l"></i><i class="cheek r"></i><b class="nose"></b></div></div><div class="shadow"></div><div class="papers"><i></i><i></i><i></i><i></i></div><div class="lt">Đang dựng Whiskerland…</div><div class="lbar"><i></i></div><div class="tips"><span>Mẹo: càng nhiều thú, càng đông khách mua vé</span><span>Trò chơi công viên mang thêm xu mỗi phút</span><span>Thuê mèo nhân viên để công viên tự vận hành</span></div></div><div class="walk"><i style="left:8%;bottom:0px;animation-delay:0.00s;transform:rotate(80deg)">🐾</i><i style="left:19%;bottom:10px;animation-delay:0.35s;transform:rotate(80deg)">🐾</i><i style="left:30%;bottom:0px;animation-delay:0.70s;transform:rotate(80deg)">🐾</i><i style="left:41%;bottom:10px;animation-delay:1.05s;transform:rotate(80deg)">🐾</i><i style="left:52%;bottom:0px;animation-delay:1.40s;transform:rotate(80deg)">🐾</i><i style="left:63%;bottom:10px;animation-delay:1.75s;transform:rotate(80deg)">🐾</i><i style="left:74%;bottom:0px;animation-delay:2.10s;transform:rotate(80deg)">🐾</i><i style="left:85%;bottom:10px;animation-delay:2.45s;transform:rotate(80deg)">🐾</i></div></div>
@@ -297,7 +297,7 @@
   document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
   document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
 </script>
-<script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.Capacitor)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 navigator.serviceWorker?.addEventListener('message',(e)=>{if(e.data?.type!=='lmg-update'||document.getElementById('lmgupd'))return;const b=document.createElement('button');b.id='lmgupd';b.textContent='✨ Có bản mới — chạm để tải lại';b.style.cssText='position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;font:800 14px "Baloo 2",system-ui,sans-serif;padding:7px 14px 5px;border-radius:99px;border:2px solid #5a3a28;background:#ffd66b;color:#3b2618;box-shadow:0 3px 0 rgba(90,58,40,.25)';b.onclick=()=>location.reload();document.body.appendChild(b);});</script><script>addEventListener('unhandledrejection',(e)=>{const l=document.getElementById('loading');if(l&&!l.classList.contains('gone')){console.error(e.reason);l.innerHTML='<div style="text-align:center;padding:20px">Không mở được trang 😿<br><small>Trình duyệt cần hỗ trợ WebGL2.</small><br><a href="./">Về làng</a></div>';}});</script>
 <script type="module">
 /* papercraft kit: MIT License
