@@ -171,6 +171,7 @@
   #acct-body button.x { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; padding: 0; font-size: 15px; }
   #acct-body button:disabled { opacity: .55; cursor: default; }
   #acct-body .err { color: #c0392b; font-weight: 700; font-size: 14px; min-height: 0; }
+  #acct-body .mailhint { display: block; margin: -4px 2px 8px; color: #7a5a40; font-size: 12.5px; line-height: 1.35; }
   #acct-body .err:empty { display: none; }
   #f-mailbox { display: flex; flex-direction: column; gap: 8px; } #f-mailbox small { text-align: left; }
   #loading { position: fixed; inset: 0; display: grid; place-items: center; z-index: 90; color: var(--ink); transition: opacity .6s, transform .6s; overflow: hidden;
@@ -654,6 +655,7 @@ body.guiding .dock button:not(.g-ok), body.guiding #travelbtn:not(.g-ok), body.g
 #gate .tabs button.on { opacity: 1; background: #ffd66b; }
 #gate input { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; font-weight: 700; padding: 9px 12px 7px; margin: 0 0 8px; border-radius: 10px; border: 2px solid rgba(90,58,40,.45); background: #fffaf0; }
 #gate .err { min-height: 18px; color: #c0392b; font-size: 13.5px; font-weight: 800; text-align: center; }
+#gate .mailhint { display: block; margin: -4px 2px 2px; color: #7a5a40; font-size: 12.5px; line-height: 1.35; }
 #gate .go { width: 100%; font-size: 18px; font-weight: 800; padding: 10px 0 8px; border-radius: 12px; border: 2px solid var(--edge, #5a3a28); background: #ffd66b; box-shadow: 0 3px 0 rgba(90,58,40,.3); }
 #gate .go:active { transform: translateY(2px); box-shadow: none; }
 #gate .forgot { display: block; margin: 8px auto 0; background: none; border: 0; font-size: 13.5px; color: #8a6a4a; text-decoration: underline; }
@@ -673,7 +675,7 @@ body.guiding .dock button:not(.g-ok), body.guiding #travelbtn:not(.g-ok), body.g
       <input id="g-user" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="${T?20:80}" placeholder="${T||!r?"Username":"Username or linked email"}">
       <input id="g-pass" type="password" autocomplete="${T?"new-password":"current-password"}" placeholder="Password (at least 6 characters)">
       ${T?'<input id="g-name" maxlength="24" placeholder="Your name in the game">':""}
-      ${T&&r?'<input id="g-mail" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="Recovery email (optional)">':""}
+      ${T&&r?'<input id="g-mail" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="\u{1F4E7} Recovery email (recommended)"><small class="mailhint">If you forget your password, the game sends a code to this email to get your account back. You can leave it empty and add it later in \u2699\uFE0F \u203A Account.</small>':""}
       <div class="err" id="g-err"></div><button class="go">${T?"Create account":"Sign in"}</button>
       ${T||!r?"":'<button class="forgot">Forgot password?</button>'}<button class="guest">Play now without an account \u279C</button></div>`,u.querySelectorAll("[data-m]").forEach(Z=>Z.addEventListener("click",()=>S(Z.dataset.m)));let P=u.querySelector(".go"),L=Z=>{u.querySelector("#g-err").textContent=Z||""},C=async()=>{let Z=u.querySelector("#g-user").value,Y=u.querySelector("#g-pass").value,N=u.querySelector("#g-name")?.value||"",et=u.querySelector("#g-mail")?.value.trim()||"";L(""),P.disabled=!0;try{T?await a(Z,Y,N,et):await o(Z,Y),E()}catch(it){L(it.message),P.disabled=!1}};P.addEventListener("click",C),u.querySelectorAll("input").forEach(Z=>Z.addEventListener("keydown",Y=>{Y.stopPropagation(),Y.key==="Enter"&&C()})),u.querySelector(".guest").addEventListener("click",E),u.querySelector(".forgot")?.addEventListener("click",()=>{E(),r()}),setTimeout(()=>u.querySelector("#g-user")?.focus(),80)}let E=()=>vd()?b():x();return s?S():x(),!0}var Iu=`
 #gear { font-size: 24px; }
@@ -741,7 +743,7 @@ body.guiding .dock button:not(.g-ok), body.guiding #travelbtn:not(.g-ok), body.g
       <input id="f-user" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="${r?20:80}" placeholder="${r||!Ws()?"Username (plain letters, numbers, _)":"Username or linked email"}">
       <input id="f-pass" type="password" autocomplete="${r?"new-password":"current-password"}" placeholder="Password (at least 6 characters)">
       ${r?`<input id="f-name" maxlength="24" placeholder="Your name in the game" value="${qe(d.name)}">`:""}
-      ${r&&Ws()?'<input id="f-mail" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="Recovery email (optional)">':""}
+      ${r&&Ws()?'<input id="f-mail" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="\u{1F4E7} Recovery email (recommended)"><small class="mailhint">If you forget your password, the game sends a code to this email to get your account back. You can leave it empty and add it later in \u2699\uFE0F \u203A Account.</small>':""}
       <div class="err" id="f-err"></div><button class="pri" data-a="${r?"do-signup":"do-login"}">${r?"Create account":"Sign in"}</button>
       <button class="link" data-a="${r?"login":"signup"}">${r?"Have an account? Sign in":"No account? Create one"}</button>${r||!Ws()?"":'<button class="link" data-a="forgot">Forgot password?</button>'}
       <small>${r?"The progress on this device will be saved into the new account.":"The guest progress on this device will be replaced by the account's progress."}</small>`}else if(t==="forgot")a=`<h2>Forgot your password?</h2><p>Type the email linked to your account and we will send a <b>6-digit code</b> to set a new password.</p>

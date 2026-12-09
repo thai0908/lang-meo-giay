@@ -171,6 +171,7 @@
   #acct-body button.x { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; padding: 0; font-size: 15px; }
   #acct-body button:disabled { opacity: .55; cursor: default; }
   #acct-body .err { color: #c0392b; font-weight: 700; font-size: 14px; min-height: 0; }
+  #acct-body .mailhint { display: block; margin: -4px 2px 8px; color: #7a5a40; font-size: 12.5px; line-height: 1.35; }
   #acct-body .err:empty { display: none; }
   #f-mailbox { display: flex; flex-direction: column; gap: 8px; } #f-mailbox small { text-align: left; }
   #loading { position: fixed; inset: 0; display: grid; place-items: center; z-index: 90; color: var(--ink); transition: opacity .6s, transform .6s; overflow: hidden;
@@ -654,6 +655,7 @@ body.guiding .dock button:not(.g-ok), body.guiding #travelbtn:not(.g-ok), body.g
 #gate .tabs button.on { opacity: 1; background: #ffd66b; }
 #gate input { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; font-weight: 700; padding: 9px 12px 7px; margin: 0 0 8px; border-radius: 10px; border: 2px solid rgba(90,58,40,.45); background: #fffaf0; }
 #gate .err { min-height: 18px; color: #c0392b; font-size: 13.5px; font-weight: 800; text-align: center; }
+#gate .mailhint { display: block; margin: -4px 2px 2px; color: #7a5a40; font-size: 12.5px; line-height: 1.35; }
 #gate .go { width: 100%; font-size: 18px; font-weight: 800; padding: 10px 0 8px; border-radius: 12px; border: 2px solid var(--edge, #5a3a28); background: #ffd66b; box-shadow: 0 3px 0 rgba(90,58,40,.3); }
 #gate .go:active { transform: translateY(2px); box-shadow: none; }
 #gate .forgot { display: block; margin: 8px auto 0; background: none; border: 0; font-size: 13.5px; color: #8a6a4a; text-decoration: underline; }
@@ -673,7 +675,7 @@ body.guiding .dock button:not(.g-ok), body.guiding #travelbtn:not(.g-ok), body.g
       <input id="g-user" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="${T?20:80}" placeholder="${T||!i?"T\xEAn \u0111\u0103ng nh\u1EADp":"T\xEAn \u0111\u0103ng nh\u1EADp ho\u1EB7c email \u0111\xE3 g\u1EAFn"}">
       <input id="g-pass" type="password" autocomplete="${T?"new-password":"current-password"}" placeholder="M\u1EADt kh\u1EA9u (\xEDt nh\u1EA5t 6 k\xFD t\u1EF1)">
       ${T?'<input id="g-name" maxlength="24" placeholder="T\xEAn hi\u1EC3n th\u1ECB trong game">':""}
-      ${T&&i?'<input id="g-mail" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="Email kh\xF4i ph\u1EE5c (kh\xF4ng b\u1EAFt bu\u1ED9c)">':""}
+      ${T&&i?'<input id="g-mail" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="\u{1F4E7} Email kh\xF4i ph\u1EE5c (n\xEAn \u0111i\u1EC1n)"><small class="mailhint">Qu\xEAn m\u1EADt kh\u1EA9u th\xEC game g\u1EEDi m\xE3 v\u1EC1 email n\xE0y \u0111\u1EC3 l\u1EA5y l\u1EA1i t\xE0i kho\u1EA3n. B\u1ECF tr\u1ED1ng c\u0169ng \u0111\u01B0\u1EE3c, g\u1EAFn sau trong \u2699\uFE0F \u203A T\xE0i kho\u1EA3n.</small>':""}
       <div class="err" id="g-err"></div><button class="go">${T?"T\u1EA1o t\xE0i kho\u1EA3n":"\u0110\u0103ng nh\u1EADp"}</button>
       ${T||!i?"":'<button class="forgot">Qu\xEAn m\u1EADt kh\u1EA9u?</button>'}<button class="guest">Ch\u01A1i ngay kh\xF4ng c\u1EA7n t\xE0i kho\u1EA3n \u279C</button></div>`,u.querySelectorAll("[data-m]").forEach(Z=>Z.addEventListener("click",()=>k(Z.dataset.m)));let P=u.querySelector(".go"),I=Z=>{u.querySelector("#g-err").textContent=Z||""},R=async()=>{let Z=u.querySelector("#g-user").value,X=u.querySelector("#g-pass").value,j=u.querySelector("#g-name")?.value||"",et=u.querySelector("#g-mail")?.value.trim()||"";I(""),P.disabled=!0;try{T?await o(Z,X,j,et):await n(Z,X),E()}catch(rt){I(rt.message),P.disabled=!1}};P.addEventListener("click",R),u.querySelectorAll("input").forEach(Z=>Z.addEventListener("keydown",X=>{X.stopPropagation(),X.key==="Enter"&&R()})),u.querySelector(".guest").addEventListener("click",E),u.querySelector(".forgot")?.addEventListener("click",()=>{E(),i()}),setTimeout(()=>u.querySelector("#g-user")?.focus(),80)}let E=()=>vf()?b():x();return s?k():x(),!0}var Lu=`
 #gear { font-size: 24px; }
@@ -741,7 +743,7 @@ body.guiding .dock button:not(.g-ok), body.guiding #travelbtn:not(.g-ok), body.g
       <input id="f-user" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="${i?20:80}" placeholder="${i||!Ns()?"T\xEAn \u0111\u0103ng nh\u1EADp (ch\u1EEF kh\xF4ng d\u1EA5u, s\u1ED1, _)":"T\xEAn \u0111\u0103ng nh\u1EADp ho\u1EB7c email \u0111\xE3 g\u1EAFn"}">
       <input id="f-pass" type="password" autocomplete="${i?"new-password":"current-password"}" placeholder="M\u1EADt kh\u1EA9u (\xEDt nh\u1EA5t 6 k\xFD t\u1EF1)">
       ${i?`<input id="f-name" maxlength="24" placeholder="T\xEAn hi\u1EC3n th\u1ECB trong game" value="${Ue(f.name)}">`:""}
-      ${i&&Ns()?'<input id="f-mail" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="Email kh\xF4i ph\u1EE5c (kh\xF4ng b\u1EAFt bu\u1ED9c)">':""}
+      ${i&&Ns()?'<input id="f-mail" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="\u{1F4E7} Email kh\xF4i ph\u1EE5c (n\xEAn \u0111i\u1EC1n)"><small class="mailhint">Qu\xEAn m\u1EADt kh\u1EA9u th\xEC game g\u1EEDi m\xE3 v\u1EC1 email n\xE0y \u0111\u1EC3 l\u1EA5y l\u1EA1i t\xE0i kho\u1EA3n. B\u1ECF tr\u1ED1ng c\u0169ng \u0111\u01B0\u1EE3c, g\u1EAFn sau trong \u2699\uFE0F \u203A T\xE0i kho\u1EA3n.</small>':""}
       <div class="err" id="f-err"></div><button class="pri" data-a="${i?"do-signup":"do-login"}">${i?"T\u1EA1o t\xE0i kho\u1EA3n":"\u0110\u0103ng nh\u1EADp"}</button>
       <button class="link" data-a="${i?"login":"signup"}">${i?"\u0110\xE3 c\xF3 t\xE0i kho\u1EA3n? \u0110\u0103ng nh\u1EADp":"Ch\u01B0a c\xF3 t\xE0i kho\u1EA3n? T\u1EA1o m\u1EDBi"}</button>${i||!Ns()?"":'<button class="link" data-a="forgot">Qu\xEAn m\u1EADt kh\u1EA9u?</button>'}
       <small>${i?"Ti\u1EBFn \u0111\u1ED9 \u0111ang ch\u01A1i tr\xEAn m\xE1y n\xE0y s\u1EBD \u0111\u01B0\u1EE3c l\u01B0u v\xE0o t\xE0i kho\u1EA3n m\u1EDBi.":"Ti\u1EBFn \u0111\u1ED9 kh\xE1ch tr\xEAn m\xE1y n\xE0y s\u1EBD \u0111\u01B0\u1EE3c thay b\u1EB1ng ti\u1EBFn \u0111\u1ED9 trong t\xE0i kho\u1EA3n."}</small>`}else if(t==="forgot")o=`<h2>Qu\xEAn m\u1EADt kh\u1EA9u?</h2><p>Nh\u1EADp email b\u1EA1n \u0111\xE3 g\u1EAFn v\xE0o t\xE0i kho\u1EA3n, ch\xFAng t\xF4i s\u1EBD g\u1EEDi m\u1ED9t <b>m\xE3 6 s\u1ED1</b> \u0111\u1EC3 \u0111\u1EB7t m\u1EADt kh\u1EA9u m\u1EDBi.</p>
