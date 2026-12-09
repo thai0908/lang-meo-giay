@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Làng Mèo Giấy: game nông trại giấy cắt</title>
+<meta name="description" content="Trồng lúa, xây làng, mở sở thú cùng những chú mèo giấy cắt đáng yêu. Chơi miễn phí ngay trên trình duyệt.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cookiebuy.com/gioi-thieu.html">
+<meta property="og:title" content="Làng Mèo Giấy: game nông trại giấy cắt 🐾">
+<meta property="og:description" content="Trồng lúa, xây làng, mở sở thú cùng những chú mèo giấy cắt đáng yêu. Chơi miễn phí ngay!">
+<meta property="og:image" content="https://cookiebuy.com/promo/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f3e6cc">
+<link rel="icon" type="image/png" href="https://cookiebuy.com/pwa/icon-192.png">
+<link rel="apple-touch-icon" href="https://cookiebuy.com/pwa/icon-180.png">
+<style>
+  :root { --paper: #f3e6cc; --card: #fffaf0; --ink: #4a3020; --line: #5a3a28; --orange: #f0b050; --deep: #e6a94c; --pink: #f4a3a0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background-image: radial-gradient(rgba(90,58,40,.05) 1px, transparent 1px); background-size: 6px 6px; }
+  a { color: inherit; }
+  .hero { position: relative; min-height: min(78vh, 720px); background: #efe2c4 url(https://cookiebuy.com/promo/hero-tall.jpg) center top / cover no-repeat; display: flex; align-items: flex-end; justify-content: center; }
+  @media (min-aspect-ratio: 1/1) { .hero { background-image: url(https://cookiebuy.com/promo/hero.jpg); background-position: center 30%; min-height: min(70vh, 760px); } }
+  .hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 26px; background: var(--paper);
+    -webkit-mask: radial-gradient(14px 14px at 14px 0, transparent 13px, #000 14px) 0 0 / 28px 26px repeat-x; mask: radial-gradient(14px 14px at 14px 0, transparent 13px, #000 14px) 0 0 / 28px 26px repeat-x; }
+  .cta { position: relative; z-index: 1; margin: 0 16px 44px; text-align: center; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 26px; border: 3px solid var(--line); border-radius: 18px; background: var(--orange); color: var(--ink);
+    font-weight: 900; font-size: 20px; text-decoration: none; box-shadow: 0 6px 0 var(--line); transition: transform .12s, box-shadow .12s; }
+  .btn:hover { transform: translateY(2px); box-shadow: 0 4px 0 var(--line); }
+  .btn:active { transform: translateY(6px); box-shadow: 0 0 0 var(--line); }
+  .cta small { display: block; margin-top: 12px; font-weight: 800; background: rgba(255,250,240,.9); border-radius: 99px; padding: 4px 14px; display: inline-block; }
+  main { max-width: 980px; margin: 0 auto; padding: 8px 16px 40px; }
+  h2 { text-align: center; font-size: 26px; margin: 34px 0 6px; }
+  .sub { text-align: center; color: #7a5a44; margin: 0 0 18px; font-weight: 600; }
+  .links { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+  .link { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--card); border: 2.5px solid var(--line); border-radius: 16px;
+    text-decoration: none; box-shadow: 0 5px 0 rgba(90,58,40,.25); transform: rotate(var(--r, 0deg)); transition: transform .15s; }
+  .link:hover { transform: rotate(0) translateY(-2px); }
+  .link .ic { width: 46px; height: 46px; flex: none; border-radius: 12px; display: grid; place-items: center; color: #fff; border: 2px solid var(--line); }
+  .link .ic svg { width: 26px; height: 26px; fill: currentColor; }
+  .link b { display: block; font-size: 17px; } .link span { font-size: 13px; color: #7a5a44; font-weight: 600; }
+  .link.soon { opacity: .62; pointer-events: none; }
+  .web .ic { background: var(--orange); color: var(--ink); } .fb .ic { background: #1877f2; } .tt .ic { background: #111; } .gp .ic { background: #2e9e5b; } .yt .ic { background: #e33; }
+  .shots { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 6px 4px 18px; -webkit-overflow-scrolling: touch; }
+  .shots img { width: min(240px, 62vw); flex: none; border-radius: 16px; border: 3px solid var(--line); box-shadow: 0 6px 0 rgba(90,58,40,.25); scroll-snap-align: center; background: #fff; }
+  .feat { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+  .feat div { background: var(--card); border: 2.5px dashed #c9a878; border-radius: 16px; padding: 14px 16px; }
+  .feat b { display: block; font-size: 17px; margin-bottom: 2px; }
+  footer { text-align: center; padding: 26px 16px 40px; color: #7a5a44; font-size: 14px; }
+  footer a { margin: 0 8px; font-weight: 700; color: #8a4f1c; }
+  footer img { width: 56px; height: 56px; border-radius: 14px; border: 2px solid var(--line); display: block; margin: 0 auto 8px; }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="cta">
+    <a class="btn" href="./">🎮 Chơi ngay miễn phí</a><br>
+    <small>Chơi trên trình duyệt · không cần cài đặt</small>
+  </div>
+</header>
+
+<main>
+  <h2>Theo dõi Làng Mèo Giấy</h2>
+  <p class="sub">Tin mới, quà tặng và sự kiện đều đăng ở đây 🐾</p>
+  <div class="links" id="links"></div>
+
+  <h2>Có gì trong làng?</h2>
+  <p class="sub">Một thế giới nông trại nơi mọi thứ đều cắt, gấp và dán từ giấy màu</p>
+  <div class="shots">
+    <img src="https://cookiebuy.com/promo/s1.jpg" alt="Trồng lúa, thu hoạch cùng mèo giấy" loading="lazy">
+    <img src="https://cookiebuy.com/promo/s2.jpg" alt="Xây ngôi làng của riêng bạn" loading="lazy">
+    <img src="https://cookiebuy.com/promo/s3.jpg" alt="Mở sở thú Whiskerland" loading="lazy">
+    <img src="https://cookiebuy.com/promo/s4.jpg" alt="Giao hàng, kiếm xu, nâng cấp" loading="lazy">
+    <img src="https://cookiebuy.com/promo/s5.jpg" alt="Bốn mùa, ngày và đêm" loading="lazy">
+  </div>
+
+  <div class="feat">
+    <div><b>🌾 Trồng trọt</b>Lúa mì, ngô, chè, cà rốt, dâu rừng. Nuôi gà, bò, heo, cừu và thả cá.</div>
+    <div><b>🏡 Xây làng</b>Hàng chục công trình giấy, tự do sắp xếp theo ý thích.</div>
+    <div><b>🦁 Sở thú Whiskerland</b>Hươu cao cổ, voi, gấu trúc, chim cánh cụt và vòng đu quay.</div>
+    <div><b>🌸 Bốn mùa</b>Xuân, hạ, thu, đông, ngày và đêm, nhạc nền thư giãn.</div>
+    <div><b>🐱 Mèo đi làm</b>Ruộng và máy vẫn chạy khi bạn vắng nhà.</div>
+    <div><b>👫 Bạn bè</b>Ghé thăm làng nhau và tặng quà mỗi ngày.</div>
+  </div>
+
+  <p style="text-align:center;margin-top:34px"><a class="btn" href="./">🐾 Vào làng ngay</a></p>
+</main>
+
+<footer>
+  <img src="https://cookiebuy.com/pwa/icon-192.png" alt="">
+  <b>Làng Mèo Giấy</b> · cookiebuy.com<br>
+  <a href="./privacy.html">Quyền riêng tư</a><a href="./delete-account.html">Xoá tài khoản</a>
+</footer>
+
+<script>
+  // Điền link vào đây khi có. Để trống thì nút hiện "Sắp ra mắt".
+  const LINKS = {
+    facebook: '',
+    tiktok: '',
+    youtube: '',
+    googleplay: '',
+  };
+  const ICON = {
+    web: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm6.9 6h-2.9a15 15 0 0 0-1.4-3.6A8 8 0 0 1 18.9 8ZM12 4a13 13 0 0 1 1.9 4h-3.8A13 13 0 0 1 12 4ZM4.3 14a8 8 0 0 1 0-4h3.4a16 16 0 0 0 0 4H4.3Zm.8 2h2.9a15 15 0 0 0 1.4 3.6A8 8 0 0 1 5.1 16ZM8 8H5.1a8 8 0 0 1 4.3-3.6A15 15 0 0 0 8 8Zm4 12a13 13 0 0 1-1.9-4h3.8A13 13 0 0 1 12 20Zm2.3-6H9.7a14 14 0 0 1 0-4h4.6a14 14 0 0 1 0 4Zm.3 5.6a15 15 0 0 0 1.4-3.6h2.9a8 8 0 0 1-4.3 3.6ZM16.3 14a16 16 0 0 0 0-4h3.4a8 8 0 0 1 0 4h-3.4Z"/></svg>',
+    fb: '<svg viewBox="0 0 24 24"><path d="M14 8.5V6.8c0-.8.5-1 1-1h2.6V2h-3.5C10.5 2 9.8 4.6 9.8 6.3v2.2H7.5V12h2.3v10H14V12h3.1l.4-3.5H14Z"/></svg>',
+    tt: '<svg viewBox="0 0 24 24"><path d="M16.6 2h-3.4v13.3a2.9 2.9 0 1 1-2.9-2.9c.3 0 .6 0 .9.1V9a6.4 6.4 0 1 0 5.4 6.3V8.6a8 8 0 0 0 4.6 1.5V6.7A4.6 4.6 0 0 1 16.6 2Z"/></svg>',
+    yt: '<svg viewBox="0 0 24 24"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.7 15V9l5.8 3-5.8 3Z"/></svg>',
+    gp: '<svg viewBox="0 0 24 24"><path d="M3.6 2.3 13.4 12l-9.8 9.7c-.4-.2-.6-.7-.6-1.2V3.5c0-.5.2-1 .6-1.2Zm11 8.5 2.6-2.6L5 1.4l9.6 9.4Zm0 2.4L5 22.6l12.2-6.8-2.6-2.6Zm3.9-4.2-2.9 2.9 2.9 3 3-1.7c.9-.5.9-1.9 0-2.4l-3-1.8Z"/></svg>',
+  };
+  const items = [
+    ['web', 'Chơi trên web', 'cookiebuy.com', './', ICON.web],
+    ['fb', 'Fanpage Facebook', 'Tin mới & quà tặng', LINKS.facebook, ICON.fb],
+    ['tt', 'TikTok', 'Video làng giấy', LINKS.tiktok, ICON.tt],
+    ['yt', 'YouTube', 'Hướng dẫn chơi', LINKS.youtube, ICON.yt],
+    ['gp', 'Google Play', 'Ứng dụng Android', LINKS.googleplay, ICON.gp],
+  ];
+  const tilt = ['-1.2deg', '.8deg', '-.6deg', '1.1deg', '-.9deg'];
+  document.getElementById('links').innerHTML = items.map(([k, t, s, href, ic], i) =>
+    `<a class="link ${k}${href ? '' : ' soon'}" style="--r:${tilt[i]}" ${href ? `href="${href}"${href.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}` : ''}>
+      <span class="ic">${ic}</span><div><b>${t}</b><span>${href ? s : 'Sắp ra mắt'}</span></div></a>`).join('');
+</script>
+</body>
+</html>
