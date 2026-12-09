@@ -543,6 +543,7 @@ attribute float aHide;
 #guide button { margin-top: 8px; float: right; font-size: 15px; font-weight: 800; padding: 6px 16px 4px; border-radius: 99px; border: 2px solid var(--edge, #5a3a28); background: #ffd66b; }
 #guide .gw { font-size: 12.5px; color: var(--ink2, #7a5a44); font-weight: 700; margin-top: 4px; }
 #guide::after { content: ''; display: block; clear: both; }
+body:has(#modal.on) #guide, body:has(#acct.on) #guide, body:has(.sx-back.on) #guide, body:has(#modal.on) #gpoint { display: none !important; }
 #gpoint { position: fixed; z-index: 29; font-size: 38px; pointer-events: none; display: none; transform: translate(-50%, -100%); filter: drop-shadow(0 3px 2px rgba(0,0,0,.3)); animation: gBob .8s ease-in-out infinite; }
 #gpoint.on { display: block; }
 .g-ring { outline: 4px solid #ffcf3f !important; outline-offset: 2px; border-radius: 14px; animation: gGlow 1s ease-in-out infinite; position: relative; z-index: 31 !important; }
