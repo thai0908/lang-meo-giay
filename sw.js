@@ -2,7 +2,7 @@
 // second time. Pages and data: show the kept copy straight away and fetch a fresh one behind it (when the page itself
 // changed, the open tabs are told, and they offer a reload). three.js and the font never change: kept copy first.
 // Anything else (the cloud save, sign-in) goes to the network untouched.
-const CACHE = 'lmg-v6';
+const CACHE = 'lmg-v7';
 const FOREVER = ['https://cdn.jsdelivr.net/', 'https://fonts.gstatic.com/', 'https://fonts.googleapis.com/'];
 
 self.addEventListener('install', () => self.skipWaiting());
