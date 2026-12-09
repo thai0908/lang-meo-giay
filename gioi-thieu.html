@@ -30,6 +30,10 @@
     font-weight: 900; font-size: 20px; text-decoration: none; box-shadow: 0 6px 0 var(--line); transition: transform .12s, box-shadow .12s; }
   .btn:hover { transform: translateY(2px); box-shadow: 0 4px 0 var(--line); }
   .btn:active { transform: translateY(6px); box-shadow: 0 0 0 var(--line); }
+  .btn.alt { background: #fffaf0; font-size: 17px; padding: 11px 20px; margin-top: 14px; }
+  .apk-how { max-width: 420px; margin: 10px auto 0; text-align: left; background: rgba(255,250,240,.94); border: 2px solid rgba(90,58,40,.25); border-radius: 14px; padding: 6px 14px; font-size: 14px; }
+  .apk-how summary { cursor: pointer; font-weight: 800; padding: 4px 0; }
+  .apk-how ol { margin: 6px 0 8px; padding-left: 20px; }
   .cta small { display: block; margin-top: 12px; font-weight: 800; background: rgba(255,250,240,.9); border-radius: 99px; padding: 4px 14px; display: inline-block; }
   main { max-width: 980px; margin: 0 auto; padding: 8px 16px 40px; }
   h2 { text-align: center; font-size: 26px; margin: 34px 0 6px; }
@@ -57,7 +61,13 @@
 <header class="hero">
   <div class="cta">
     <a class="btn" href="./">🎮 Chơi ngay miễn phí</a><br>
-    <small>Chơi trên trình duyệt · không cần cài đặt</small>
+    <small>Chơi trên trình duyệt · không cần cài đặt</small><br>
+    <a class="btn alt" href="./download/LangMeoGiay.apk" download="LangMeoGiay.apk">🤖 Tải cho Android · APK 10 MB</a>
+    <details class="apk-how"><summary>Cách cài file APK</summary>
+      <ol><li>Bấm nút trên, đợi tải xong rồi mở file <b>LangMeoGiay.apk</b>.</li>
+        <li>Nếu máy hỏi, cho phép <b>“Cài ứng dụng không rõ nguồn”</b> cho trình duyệt (chỉ cần 1 lần).</li>
+        <li>Bấm <b>Cài đặt</b>. Đăng nhập cùng tài khoản để chơi tiếp tiến trình trên web.</li></ol>
+      <small>Bản trên CH Play sẽ ra mắt sau.</small></details>
   </div>
 </header>
 
