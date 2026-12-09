@@ -1,0 +1,17 @@
+{
+  "name": "Làng Mèo Giấy",
+  "short_name": "Làng Mèo Giấy",
+  "description": "Trồng trọt, xây làng và mở sở thú cùng mèo giấy",
+  "lang": "vi",
+  "start_url": "../index.html",
+  "scope": "../",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#f3e6cc",
+  "theme_color": "#f3e6cc",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
